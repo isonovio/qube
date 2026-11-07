@@ -1,0 +1,15 @@
+- [ ] Retrieve true publication time and all creators for known Bilibili videos, including a collaboration example; establish multipart identity and progress semantics.
+- [ ] Validate live history progress for partial, completed, and replayed videos, including missing and zero durations.
+- [ ] Finalize shared records and manual watched-override representation; add the three IndexedDB stores, unique keys, and publication-time index; verify persistence and mapping deduplication.
+- [ ] Persist paginated history imports atomically before advancing cursors; verify end-of-history and repeated-cursor behavior, interrupted/repeated imports, retention, manual overrides, and incomplete progress.
+- [ ] Import followed creators and support local priority/label editing; preserve edits on reimport and do not treat history authors as followed subscriptions.
+- [ ] Discover unwatched releases from subscriptions, normalize publication dates and creator mappings, deduplicate collaborations, and document feed/backfill coverage limits.
+- [ ] Implement the default newest-first queue, watched/ignored actions, and platform links; verify each matching video appears once and subscription conditions apply to the same creator.
+- [ ] Add saved smart playlists with structured filters for labels, priorities, and watch state, ordered newest first.
+- [ ] Validate logged-out responses, account-change detection before mixing personal state, rate limits, and interrupted requests/imports.
+- [ ] Add automatic platform refresh with visible last success/failure, no overlapping runs, and interruption recovery.
+- [ ] Add versioned manual backup export/import.
+- [ ] Later: add automatic backup.
+- [ ] Later: investigate YouTube and Nebula integrations separately.
+- [ ] Later: investigate richer subscription types and additional video formats.
+- [ ] Later: investigate two-way history, subscription, and playlist synchronization.
