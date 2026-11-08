@@ -9,3 +9,6 @@ run = "npm run check"
 
 [tasks.build]
 run = "npm run build"
+
+[tasks.test]
+run = "npm test"

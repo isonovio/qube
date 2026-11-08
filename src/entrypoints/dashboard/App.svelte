@@ -1,6 +1,7 @@
 <script lang="ts">
   import DashboardLayout from '../../layouts/DashboardLayout.svelte';
   import VideoQueue from '../../components/VideoQueue.svelte';
+  import HistoryExperiment from '../../experiments/components/HistoryExperiment.svelte';
 </script>
 
 <svelte:head>
@@ -9,4 +10,5 @@
 
 <DashboardLayout>
   <VideoQueue />
+  <HistoryExperiment />
 </DashboardLayout>
