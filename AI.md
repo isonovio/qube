@@ -25,7 +25,7 @@ still needs validation before importing automatic completion.
 Stack: Svelte 5, TypeScript, Tailwind, WXT, npm lockfile, mise-pinned Node 24.22.1.
 Use mise run check, mise run test, and mise run build. Load .output/chrome-mv3 as an
 unpacked extension in Brave Beta. After rebuilding, reload at brave://extensions and
-refresh the dashboard. Last checks: zero type errors/warnings, 22 tests, production build.
+refresh the dashboard. Last checks: zero type errors/warnings, 29 tests, production build.
 Fixture tests are not live validation. The new component dispatch is build-checked;
 its appearance should be reviewed in Brave Beta.
 
@@ -56,30 +56,36 @@ This supersedes the earlier platform-specific core video/part/store proposals.
   and bilibili:up:<MID> with encoded identifiers. Never merge by title.
 - ItemFeed links itemId/feedId. One collaboration item can map to several feeds and
   still has one user state. Discovering a feed does not mean following it.
-- ItemUserState owns itemId and ignored. FeedUserState owns feedId, followed, priority,
-  and categories. priority is positive or null; unassigned fails priority filters;
-  categories are unique user strings. New feed state is unfollowed/unassigned.
-- BilibiliVideoState extends ItemUserState with its tag and per-CID PartUserState records.
-  Each part state holds manualWatched (true/false/null), latestPlayback, and completedAt.
-  A missing part state means no viewing evidence or manual decision yet.
-- ItemStatus exposes the common watched boolean. The integration computes it; the core
-  does not interpret parts, progress, or completion sentinels. Do not persist a duplicate
-  whole-item watched flag that can become stale after metadata refresh.
+- ItemStatus is the single stored item status: itemId, ignored, watched. There is no
+  separate ItemUserState or computed whole-item status projection.
+- FeedUserState owns feedId, followed, priority, and categories. Priority is positive
+  or null; categories are unique strings. New feed state is unfollowed/unassigned.
+- BilibiliVideoStatus extends ItemStatus with its tag, per-CID PartProgress records,
+  and knownPartIds. PartProgress retains latestPlayback and cumulative completedAt.
+  There are no per-part manual watched overrides. Missing progress means unknown.
+- Mark watched/unwatched directly sets status.watched to true/false. No translation
+  into per-part decisions or fabricated completion evidence is needed.
+- Imported completion may set watched=true again after a manual unwatched action.
+  This deliberately supersedes the earlier persistent manual-unwatched override policy.
 
 Fetched metadata and user state are separate serializable records. Metadata reconciliation
 has no user-state argument, so it cannot overwrite priorities, categories, ignored flags,
-manual decisions, or playback evidence. Both tagged item data and tagged user-state
+manual decisions, or playback evidence. Both tagged item data and tagged status
 extensions must be persisted losslessly when storage is implemented. Raw API transport
 DTOs remain private to integration normalization/conversion and are not storage records.
 No credentials or full raw API payloads are retained.
 
 ## Behavior and presentation
 
-src/models/integration.ts defines the typed reconcile/createState/summarize/markWatched
-contract. The Bilibili implementation lives in integrations/bilibili/index.ts.
-Integration-specific fields are useful both to UI and to behavior: new parts can change
-watched status. The core consumes the resulting common status rather than reimplementing
-platform rules.
+src/models/integration.ts defines exactly two integration operations:
+reconcileMetadata(previous, snapshot) and reconcileStatus(previous, incoming, item).
+The second receives current metadata because Bilibili needs the active part inventory
+to interpret completion and discover additions. Both return new records without mutating
+the inputs. The Bilibili implementations live in models/video-refresh.ts and
+models/video-status.ts and are registered by integrations/bilibili/index.ts.
+
+Core queries read status.watched directly. The item UI can display part completion
+counts as additional information, but those counts do not replace the stored boolean.
 
 src/app is the composition boundary. It declares the known tagged types (currently only
 Bilibili), registers behavior and Svelte views by tag, and dispatches through ItemView
@@ -91,44 +97,61 @@ shared core contracts, never on app composition.
 The existing experiment passes a rendering snippet from dashboard composition through
 to the detail preview. It now exercises ItemView/FeedView and Bilibili-owned components.
 History diagnostics stay separate from the reusable item/feed presentation. Loading
-metadata does not yet import the history row into BilibiliVideoState.
+metadata does not yet import the history row into BilibiliVideoStatus.
 
 ## Bilibili reconciliation and watch semantics
 
 A BilibiliVideo owns metadata, creator feeds, part metadata/lifecycle, partsComplete,
 firstSeenAt, and metadataFetchedAt. Its parts are not separate core items. Part identity
 is CID within a BVID; position/page is mutable ordering information. Part metadata holds
-title, duration, active, firstSeenAt, lastSeenAt, and contentChangedAt. Viewing evidence
-and manual decisions live only in the separate BilibiliVideoState.
+title, duration, active, firstSeenAt, lastSeenAt, and contentChangedAt. Separate status
+holds watched, ignored, and integration-specific progress evidence.
 
-- Reconcile validated snapshots with explicit partsComplete/creatorsComplete flags.
-  Partial responses may add/update but cannot retire missing parts or remove creators.
-- Same CID: preserve identity and update title/order/known duration. New CID: add an
-  active part with no viewing state; a previously watched item becomes eligible again.
-- A missing CID in a complete snapshot becomes inactive but is retained. Its user state
-  remains intact. Returning identical CIDs reactivate; different CIDs at the same position
-  never inherit watch state.
-- A changed known duration flags contentChangedAt. Retain old playback evidence, but
-  completion predating that observation no longer automatically marks the part watched.
-  Manual true/false wins; fresh validated completion can establish watched again.
-  Repeated unchanged snapshots do not move the marker. Learning an unknown duration
-  does not imply an edit. Unknown duration/date/thumbnail does not erase a known value.
-- A duration change is only a possible edit signal, and local observation is not the
-  actual edit time. Unchanged metadata cannot prove unchanged content.
-- Capture fetchedAt at request start. Ignore equal/older snapshots so slower old
-  requests cannot roll metadata back. Reject malformed and empty purportedly complete
-  snapshots. Failed/private/unavailable responses never retire data.
-- An item is watched only with a complete part inventory, at least one active part,
-  and every active part watched. Show counts, not an average of part percentages.
-- Mark watched/unwatched applies to current active CIDs only. It preserves inactive
-  states, playback evidence, and ignored. New parts receive no inherited override.
-  Ignored applies to the item including future parts.
-- Latest playback can decrease on rewatch without erasing completedAt. Manual false
-  is distinct from no override. Clearing an override restores evidence-based behavior.
-- History assignment must use validated CID/video identity and duration/completion
-  semantics; a number-only match is diagnostic. Do not round partial viewing to complete.
+Metadata reconciliation:
+- Validate explicit partsComplete/creatorsComplete flags. Partial responses may
+  add/update but cannot retire missing parts or remove creators.
+- Same CID retains identity across title/order/duration updates. New CID creates an
+  active part. Missing CIDs in a complete snapshot become inactive but remain retained.
+  Returning identical CIDs reactivate; replacement CIDs at the same position are new parts.
+- Changed known duration flags contentChangedAt. Unknown duration/date/thumbnail does
+  not erase known values. Repeated identical snapshots do not move the edit marker;
+  learning a previously unknown duration is not an edit signal.
+- Duration is only a possible edit signal, not proof of actual content change. The
+  observation time is not the actual edit time.
+- Capture fetchedAt at request start. Ignore equal/older snapshots. Reject malformed,
+  private/unavailable, and empty purportedly complete responses without retiring data.
 
-Core queries use integration.summarize(item, state).watched plus ignored and linked feed
+Status reconciliation:
+- Previous ignored is always preserved. Incoming watched/ignored booleans do not
+  overwrite local flags; Bilibili promotes watched from validated completion evidence.
+- Merge playback by newest viewedAt; retain cumulative completedAt through partial
+  rewatches and stale imports. Completion can come from a validated completion sentinel
+  or exact position==duration with a positive duration matching known part metadata.
+  Never round partial progress to completion. Incoming completedAt is already-normalized
+  cumulative evidence, not an unvalidated raw API field.
+- A completion import sets watched=true only with a complete, nonempty active part
+  inventory and valid completion evidence for every active part. One completed part
+  cannot establish whole-video completion. Pre-edit evidence cannot promote a changed
+  part to complete. History attribution still requires validated CID/video identity;
+  number-only matching remains diagnostic.
+- Partial progress does not reset watched. A metadata-only refresh with no new parts
+  also preserves it, including a manual false decision. Reimporting completion can
+  overwrite that manual false; there is no provenance/override distinction.
+- knownPartIds records all metadata CIDs already reconciled into status. An unseen
+  active CID reopens a watched item; a reorder or returning known CID does not. Record
+  additions once, so a subsequent manual watched=true remains true on unchanged metadata.
+  Incoming knownPartIds is not trusted to mark newly discovered parts as already known.
+- A duration edit does not by itself clear an existing watched boolean. With the
+  simplified model there is no distinction between a manual and an automatic true.
+  The edit marker still blocks stale evidence from promoting an unwatched item.
+- Run reconcileStatus after metadata refresh, supplying an empty evidence status when
+  there is no history import. Initialize status as watched=false, ignored=false, empty
+  progress/known IDs, then reconcile the initial inventory before user actions.
+- Mark watched/unwatched is a direct boolean edit. It leaves progress unchanged.
+  Ignoring an item continues to cover future parts. Pending live completion/replay
+  validation remains in TODO.md before wiring automatic history ingestion.
+
+Core queries use status.watched plus status.ignored and linked feed
 preferences. Default queue: a linked followed feed has priority <= 2, item is not watched,
 and not ignored. Evaluate all feed predicates against the same feed; return each item
 once. Sort publication time descending, unknown last, then ID for deterministic ties.
@@ -138,11 +161,11 @@ time for a possible later view without pretending it is publication time.
 
 ## Persistence and remaining implementation
 
-Plan storage around items, feeds, itemFeeds, itemUserStates, and feedUserStates. Persist
+Plan storage around items, feeds, itemFeeds, itemStatuses, and feedUserStates. Persist
 whole typed payloads, including integration-owned fields. The physical IndexedDB schema
 and indexes will be implemented next, replacing the old creators/videos/parts-centric
-schema plan. Any watched-status cache must be recomputed transactionally after metadata
-or user-state changes, not treated as a second source of truth.
+schema plan. ItemStatus.watched is authoritative stored state. Run metadata/status reconciliation
+within the persistence transaction, reading current status to avoid losing direct user edits.
 
 Apply reconciled metadata, feeds, and relationships atomically against current stored
 records. User-state edits must be isolated from metadata updates. Store account identity,
