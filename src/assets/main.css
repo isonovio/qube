@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../integrations";
 
 @theme {
   --font-sans: system-ui, sans-serif;
