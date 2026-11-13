@@ -2,11 +2,8 @@
 @source "../../integrations";
 
 @theme {
-  --font-sans: system-ui, sans-serif;
-  --color-canvas: #f7f8f5;
-  --color-ink: #20332a;
-  --color-muted: #5b685f;
-  --color-line: #dce2da;
-  --color-accent: #537a43;
-  --color-accent-soft: #edf2e8;
+    --font-sans: system-ui, sans-serif;
 }
+
+button:not(:disabled) { cursor: pointer; }
+button:disabled { opacity: 0.5; }

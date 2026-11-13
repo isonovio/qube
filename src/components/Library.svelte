@@ -1,0 +1,119 @@
+<script lang="ts">
+    import { loadSavedItems, setItemFlags, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
+    import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
+    import { filterItems, groupFeeds, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
+    import { createMetadataQueue } from "../app/metadata-queue";
+    import { onDestroy } from "svelte";
+    import { libraryStorage } from "../app/storage";
+    import type { ItemStatus } from "../models/item";
+    import { fetchVideo } from "../../integrations/bilibili/api/video";
+    import { videoSnapshot } from "../../integrations/bilibili/api/video-snapshot";
+    import QueueFilters from "./QueueFilters.svelte";
+    import VideoCard from "./VideoCard.svelte";
+    import HistoryControls from "./HistoryControls.svelte";
+
+    let items = $state<AppItemRecord[]>([]);
+    let feeds = $state<AppFeedRecord[]>([]);
+    let selected = $state<QueueFilter>({ type: "all" });
+    let status = $state<StatusFilter>("unwatched");
+    let loading = $state(true);
+    let error = $state("");
+    let pending = $state<string[]>([]);
+    let savingPriority = $state(false);
+    let request = 0;
+    const groups = $derived(groupFeeds(items, feeds));
+    const visible = $derived(filterItems(items, feeds, selected, status));
+    const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed }) => selected.type === "feed" && feed.id === selected.feedId) : undefined);
+    const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? `Priority ${selected.priority}` : "All videos"));
+
+    async function refresh(): Promise<void> {
+        const current = ++request;
+        loading = true;
+        error = "";
+        try {
+            const storage = await libraryStorage();
+            const [nextItems, nextFeeds] = await Promise.all([loadSavedItems(storage), loadSavedFeeds(storage)]);
+            if (current === request) { items = nextItems; feeds = nextFeeds; }
+        } catch (cause) {
+            if (current === request) error = cause instanceof Error ? cause.message : "Could not load the library.";
+        } finally { if (current === request) loading = false; }
+    }
+
+    async function changeItem(id: string, operation: () => Promise<unknown>): Promise<void> {
+        if (pending.includes(id)) return;
+        pending = [...pending, id];
+        error = "";
+        try { await operation(); await refresh(); }
+        catch (cause) { error = cause instanceof Error ? cause.message : "Could not update video."; }
+        finally { pending = pending.filter((itemId) => itemId !== id); }
+    }
+
+    async function update(id: string, flags: Partial<Pick<ItemStatus, "watched" | "ignored">>): Promise<void> {
+        await changeItem(id, async () => setItemFlags(await libraryStorage(), id, flags));
+    }
+
+    let destroyed = false;
+    onDestroy(() => { destroyed = true; });
+    const ensureMetadata = createMetadataQueue(async (record) => {
+        if (destroyed) return;
+        const storage = await libraryStorage();
+        const current = await storage.read((access) => access.loadItemRecord(record.item.id)) as AppItemRecord | null;
+        if (!current || (current.item.metadata.thumbnailUrl && current.item.metadata.publishedAt !== null && current.item.partsComplete)) return;
+        const started = Date.now();
+        const metadata = await fetchVideo(current.item.bvid);
+        await saveVideoSnapshot(storage, videoSnapshot(metadata, started));
+        if (!destroyed) await refresh();
+    });
+
+    async function assignPriority(feedId: string, priority: number): Promise<void> {
+        if (savingPriority) return;
+        savingPriority = true;
+        error = "";
+        try {
+            await setFeedPreferences(await libraryStorage(), { feedId, priority });
+            await refresh();
+        } catch (cause) { error = cause instanceof Error ? cause.message : "Could not update priority."; }
+        finally { savingPriority = false; }
+    }
+
+    $effect(() => { void refresh(); });
+</script>
+
+<div class="flex min-h-screen flex-col font-sans">
+    <header class="flex flex-wrap items-start justify-between gap-3 border-b p-4">
+        <h1 class="text-xl font-bold">Qube</h1>
+        <div class="flex flex-wrap items-start gap-2">
+            <HistoryControls changed={refresh} />
+            <button class="rounded border p-2" disabled={loading} onclick={refresh}>Refresh library</button>
+        </div>
+    </header>
+    <div class="grid flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside class="border-r p-3"><QueueFilters {groups} selected={selected} select={(filter) => selected = filter} /></aside>
+        <main class="flex min-w-0 flex-col gap-4 p-4">
+            <div class="flex items-center gap-4 overflow-x-auto">
+                <h2 class="shrink-0 text-xl font-bold">{title}</h2>
+            {#if activeFeed}
+                <div class="flex shrink-0 items-center gap-2" role="group" aria-label="Assign feed priority">
+                    <span>Priority</span>
+                    {#each priorities as priority}
+                        <button class="rounded border p-2 aria-pressed:font-bold aria-pressed:underline" aria-label={`Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority}</button>
+                    {/each}
+                </div>
+            {/if}
+            </div>
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
+                {#each ["all", "unwatched", "watched"] as choice}
+                    <button class="rounded border p-2 capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice}</button>
+                {/each}
+                <span role="status">{loading ? "Loading…" : `${visible.length} video(s)`}</span>
+            </div>
+            {#if error}<p role="alert">{error}</p>{/if}
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-4">
+                {#each visible as record (record.item.id)}
+                    <VideoCard {record} busy={pending.includes(record.item.id)} {update} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
+                {/each}
+            </div>
+            {#if !loading && !error && visible.length === 0}<p>{items.length === 0 ? "No videos yet. Load history to add videos." : "No videos match these filters."}</p>{/if}
+        </main>
+    </div>
+</div>

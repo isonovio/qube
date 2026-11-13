@@ -485,3 +485,68 @@ check pass. Tests cover fresh/reopened version-4 databases, unchanged rejected v
 1–3, partial preference edits with concurrent follow changes, normalization, clearing
 priority, and persisted creator preferences after reopening. Browser review of the new
 creator editor remains pending.
+
+
+## Permanent library UI (2026-11-13; current)
+
+The user verified saved-creator preferences and requested replacing the experiment UI.
+The dashboard now renders Library, QueueFilters, VideoCard, and compact HistoryControls;
+no experiment components are mounted. Older experiments remain isolated in their folders.
+The shell uses simple borders, sizes, font weights, padding, and gap, without the old
+color theme. Thumbnail overlays use the system canvas background solely for legibility.
+
+Sidebar: ALL, exact priority buttons 1–7, then feeds linked to any known video grouped
+by priority (unassigned last), sorted within groups by integration/platform then name.
+Not limited to followed feeds yet. Main panel: All/Unwatched/Watched, default Unwatched;
+Unwatched excludes both watched and ignored. All includes ignored; Watched requires
+watched even if ignored. Feed pages provide seven priority assignment buttons. Priorities
+are now validated as 1–7. Collaborations match any linked feed but render once.
+
+Cards use a left-to-right, top-to-bottom responsive grid, thumbnail first, metadata below,
+and watched/ignored toggles over the thumbnail's top-left. Missing thumbnails have a
+placeholder; Refresh details fetches metadata without an automatic request fan-out.
+Sorting uses the latest known publication or part contentChangedAt, unknown last, with
+ID tie-breaks. metadataFetchedAt is not treated as publication/update time. All writes
+are followed by a database reload. History loading, resume, and unknown-account
+confirmation remain available in the header. Creator category editing is not exposed
+in the new layout; stored categories are preserved.
+
+Validation: 67 tests pass, including exact priority/collaboration matching, status rules,
+linked-feed grouping, and publication/content-update sorting. Type checking and production
+build pass. Browser layout review remains pending; no visual browser verification claimed.
+
+## Next API investigation
+
+Source inspected: https://github.com/NanmiCoder/MediaCrawler/blob/main/media_platform/bilibili/client.py
+Its creator-followings method uses GET /x/relation/followings with vmid, pn, ps.
+Its creator-video method uses GET /x/space/wbi/arc/search with mid, pn, ps, order.
+The client signs requests using WBI keys, falling back to /x/web-interface/nav for keys,
+and carries session headers. These are implementation evidence, not a live Qube test.
+Next: validate followed feeds for an approved account, then creator upload pagination
+independent of history. Confirm pagination completeness and session/signing behavior
+in Brave before persisting follow removals or claiming complete upload coverage.
+
+
+## Automatic details and UI refinements (2026-11-13; current)
+
+Bilibili Infinite History's current history importer maps cover from item.cover or
+item.covers[0], along with view_at; its history snapshot does not include publication
+time. Source: https://github.com/mundane799699/bilibili-history-wxt/blob/main/entrypoints/background.ts
+Qube now retains and normalizes history cover URLs to HTTPS. Source updates fill a
+missing thumbnail without replacing richer existing metadata. Publication time still
+comes from video details, not viewing time.
+
+Manual details loading is no longer part of the normal card flow. Cards near the viewport
+request missing metadata automatically (thumbnail, publication date, or complete parts).
+A per-library queue serializes and deduplicates requests, checks stored completeness
+before fetching, and stops queued work on component destruction. Failures remain visible
+on the card with an explicit Retry details control; no automatic retry loop. Existing
+partial saved records are filled as they enter view without a migration. Saves still
+reconcile against the latest stored status and reload the library afterward.
+
+Watch/ignore overlays are borderless with translucent backgrounds. Cards and controls
+use small rounded corners. Dates render local time as yyyy-mm-dd hh:mm:ss in 24-hour
+format. Feed name and seven priority buttons share one horizontal row (scrollable if
+needed). Validation: 72 tests, type checking, and production build pass. Tests include
+queue serialization/deduplication/retry, fixed date format, history covers, and preserving
+richer metadata when filling covers. Browser visual verification remains pending.

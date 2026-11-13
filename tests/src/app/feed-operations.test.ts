@@ -71,6 +71,7 @@ test("partial preference edits preserve concurrent follow changes and normalize 
     await setFeedPreferences(storage, { feedId, priority: null });
     assert.deepEqual(await db.get("feedUserStates", feedId), { feedId, followed: true, priority: null, categories: ["coding", "music"] });
     await assert.rejects(setFeedPreferences(storage, { feedId, priority: 1.5 }), /positive integer/);
+    await assert.rejects(setFeedPreferences(storage, { feedId, priority: 8 }), /1 to 7/);
 });
 
 test("saved creators are read with their preferences and persist across reopen", async (context) => {

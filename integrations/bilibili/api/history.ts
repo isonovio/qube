@@ -3,6 +3,7 @@ import { request } from "./request.ts";
 export interface HistoryRecord {
     identifier: string;
     title: string;
+    thumbnailUrl?: string | null;
     author: string | null;
     authorId: string | null;
     part: number | null;
@@ -87,9 +88,14 @@ export function normalizeHistory(payload: unknown): HistoryPage {
         const position = number(row.progress);
         const duration = number(row.duration);
         const viewedAt = number(row.view_at);
+        const cover = typeof row.cover === "string" && row.cover ? row.cover
+            : Array.isArray(row.covers) ? row.covers[0] : null;
+        const thumbnailUrl = typeof cover === "string" && /^(https?:)?\/\//.test(cover)
+            ? cover.replace(/^http:/, "https:").replace(/^\/\//, "https://") : null;
         page.records.push({
             identifier: history.bvid,
             title: row.title,
+            thumbnailUrl,
             author: typeof row.author_name === "string" ? row.author_name : null,
             authorId: authorId !== null && authorId > 0 ? String(authorId) : null,
             part: part !== null && Number.isInteger(part) && part > 0 ? part : null,

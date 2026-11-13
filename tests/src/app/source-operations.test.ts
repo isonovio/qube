@@ -131,3 +131,19 @@ test("resume sends the saved account cursor and commits only after final account
     assert.equal(new URL(urls[2]!).searchParams.get("max"), "5");
     assert.equal(resumed.accountStatus.historyCursor, null);
 });
+
+test("history fills a missing thumbnail without overwriting richer metadata or an existing cover", async (context) => {
+    const { storage } = await setup(context);
+    const saved = await saveVideoSnapshot(storage, snapshot());
+    const source = page();
+    source.records[0]!.thumbnailUrl = "https://i0.hdslb.com/history.jpg";
+    const first = await applyPage(storage, "1", source, null, true, 2000);
+    let [record] = await loadSavedItems(storage);
+    assert.equal(record!.item.metadata.thumbnailUrl, source.records[0]!.thumbnailUrl);
+    assert.equal(record!.item.metadata.title, saved.item.metadata.title);
+    assert.equal(record!.item.metadata.publishedAt, saved.item.metadata.publishedAt);
+    source.records[0]!.thumbnailUrl = "https://i0.hdslb.com/older.jpg";
+    await applyPage(storage, "1", source, first, true, 3000);
+    [record] = await loadSavedItems(storage);
+    assert.equal(record!.item.metadata.thumbnailUrl, "https://i0.hdslb.com/history.jpg");
+});

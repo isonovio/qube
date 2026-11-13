@@ -22,7 +22,7 @@ test("history retains part identity, leaves publication unknown, and counts skip
     ] } });
     assert.deepEqual(result, {
         received: 4, unsupported: 1, invalid: 2, nextCursor: null,
-        records: [{ identifier: "BV1Example", title: "Example", author: "Creator", authorId: "123",
+        records: [{ identifier: "BV1Example", title: "Example", thumbnailUrl: null, author: "Creator", authorId: "123",
             part: 2, contentId: null, positionSeconds: null, durationSeconds: null, completionReported: true, progress: 1, viewedAt: 1700000000000, publishedAt: null }],
     });
 });
@@ -76,4 +76,15 @@ test("next-page requests forward the server cursor with its business type", asyn
     assert.equal(url.searchParams.get("max"), "123");
     assert.equal(url.searchParams.get("view_at"), "1700000000");
     assert.equal(url.searchParams.get("business"), "live");
+});
+
+test("history retains covers without inventing publication dates", () => {
+    const row = { title: "Video", history: { business: "archive", bvid: "BVtest" } };
+    const result = normalizeHistory({ code: 0, data: { list: [
+        { ...row, cover: "http://i0.hdslb.com/cover.jpg" },
+        { ...row, covers: ["//i0.hdslb.com/fallback.jpg"] },
+        { ...row, cover: "javascript:invalid" },
+    ] } });
+    assert.deepEqual(result.records.map((record) => record.thumbnailUrl), ["https://i0.hdslb.com/cover.jpg", "https://i0.hdslb.com/fallback.jpg", null]);
+    assert.ok(result.records.every((record) => record.publishedAt === null));
 });

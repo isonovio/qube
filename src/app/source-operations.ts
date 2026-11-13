@@ -16,7 +16,11 @@ export async function applyVideoUpdates(storage: Storage, status: BilibiliAccoun
             const stored = await access.loadItemRecord(update.item.id);
             if (stored && (!("type" in stored.item) || stored.item.type !== "bilibili_video"
                 || !("type" in stored.status) || stored.status.type !== "bilibili_video")) throw new Error("Unsupported stored video or status.");
-            const item = stored ? stored.item as BilibiliVideo : update.item;
+            const previousItem = stored?.item as BilibiliVideo | undefined;
+            const item = previousItem ? {
+                ...previousItem,
+                metadata: { ...previousItem.metadata, thumbnailUrl: previousItem.metadata.thumbnailUrl ?? update.item.metadata.thumbnailUrl },
+            } : update.item;
             const previous: BilibiliVideoStatus = stored ? stored.status as BilibiliVideoStatus : {
                 itemId: item.id, type: "bilibili_video", watched: false, ignored: false, parts: {}, knownPartIds: [],
             };

@@ -11,8 +11,8 @@ export async function saveFeedMetadata(access: WriteAccess, feed: Feed, fetchedA
 }
 
 export async function setFeedPreferences(storage: Storage, state: Pick<FeedUserState, "feedId"> & Partial<Omit<FeedUserState, "feedId">>): Promise<void> {
-    if (state.priority !== undefined && state.priority !== null && (!Number.isSafeInteger(state.priority) || state.priority < 1)) {
-        throw new Error("Feed priority must be a positive integer or unassigned.");
+    if (state.priority !== undefined && state.priority !== null && (!Number.isSafeInteger(state.priority) || state.priority < 1 || state.priority > 7)) {
+        throw new Error("Feed priority must be a positive integer from 1 to 7 or unassigned.");
     }
     await storage.write(async (access) => {
         const feed = await access.loadFeed(state.feedId);

@@ -6,7 +6,7 @@ import { videoId, type BilibiliVideo, type BilibiliVideoStatus } from "../models
 export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliVideo {
     return reconcileMetadata(null, {
         id: videoId(record.identifier), type: "bilibili_video", bvid: record.identifier, fetchedAt,
-        metadata: { title: record.title, url: `https://www.bilibili.com/video/${encodeURIComponent(record.identifier)}/`, thumbnailUrl: null, publishedAt: null },
+        metadata: { title: record.title, url: `https://www.bilibili.com/video/${encodeURIComponent(record.identifier)}/`, thumbnailUrl: record.thumbnailUrl ?? null, publishedAt: null },
         creators: record.authorId && record.author?.trim() ? [bilibiliUp(record.authorId, record.author, null)] : [],
         creatorsComplete: false, parts: [], partsComplete: false,
     });
