@@ -1,19 +1,19 @@
-import { fetchAccount, type BilibiliAccount } from "./account.ts";
+import { fetchAccount, type BilibiliSession } from "./account.ts";
 import { fetchHistoryPage, type HistoryCursor, type HistoryPage } from "./history.ts";
 
-export type AccountHistoryPage = { account: BilibiliAccount; page: HistoryPage };
+export type AccountHistoryPage = { account: BilibiliSession; page: HistoryPage };
 
 export class UnknownAccountError extends Error {
-    account: BilibiliAccount;
+    account: BilibiliSession;
 
-    constructor(account: BilibiliAccount) {
+    constructor(account: BilibiliSession) {
         super("Confirm this account before loading its history.");
         this.account = account;
     }
 }
 
 export async function fetchAccountHistoryPage(
-    isKnown: (account: BilibiliAccount) => Promise<boolean>,
+    isKnown: (account: BilibiliSession) => Promise<boolean>,
     cursor: HistoryCursor | null = null,
     expectedAccountId: string | null = null,
 ): Promise<AccountHistoryPage> {

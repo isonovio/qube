@@ -21,13 +21,13 @@ test("known accounts persist independently across accounts and integrations", as
     await approveAccount(storage, second, "Second");
     await approveAccount(storage, other, null);
     const renamed = await approveAccount(storage, first, "Renamed");
-    assert.equal(renamed.approvedAt, approved.approvedAt);
+    assert.equal(renamed.status.approvedAt, approved.status.approvedAt);
     db.close();
     const reopened = await openLibrary(name);
     context.after(() => reopened.close());
-    assert.equal(await reopened.count("knownAccounts"), 3);
+    assert.equal(await reopened.count("accounts"), 3);
     for (const identity of [first, second, other]) assert.equal(await isKnownAccount(createStorage(reopened), identity), true);
-    assert.equal((await reopened.get("knownAccounts", [first.integration, first.accountId]))?.name, "Renamed");
+    assert.equal((await reopened.get("accounts", [first.integration, first.accountId]))?.metadata.name, "Renamed");
 });
 
 test("account-derived writes require known identity and roll back as one transaction", async (context) => {

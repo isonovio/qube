@@ -2,8 +2,11 @@
     import DashboardLayout from "../../layouts/DashboardLayout.svelte";
     import VideoQueue from "../../components/VideoQueue.svelte";
     import SavedItems from "../../experiments/components/SavedItems.svelte";
-    import { isKnownAccount, approveAccount } from "../../app/account-operations";
-    import type { BilibiliAccount } from "../../../integrations/bilibili/api/account";
+    import { approveAccount } from "../../app/account-operations";
+    import type { BilibiliSession } from "../../../integrations/bilibili/api/account";
+    import { historyAccess } from "../../app/source-operations";
+    import { loadHistory as loadBilibiliHistory } from "../../../integrations/bilibili/history-source";
+    import type { HistoryLoadRequest, HistoryLoadResult } from "../../../integrations/bilibili/history-source";
     import { libraryStorage } from "../../app/storage";
     import { saveVideoSnapshot } from "../../app/item-operations";
     import type { VideoSnapshot } from "../../../integrations/bilibili/models/video-refresh";
@@ -12,11 +15,13 @@
     import HistoryExperiment from "../../../integrations/bilibili/experiments/components/HistoryExperiment.svelte";
     let libraryRevision = $state(0);
 
-    async function knownAccount(account: BilibiliAccount): Promise<boolean> {
-        return isKnownAccount(await libraryStorage(), { integration: "bilibili", accountId: account.id });
+    async function loadHistory(request: HistoryLoadRequest): Promise<HistoryLoadResult> {
+        const result = await loadBilibiliHistory(historyAccess(await libraryStorage()), request);
+        libraryRevision++;
+        return result;
     }
 
-    async function rememberAccount(account: BilibiliAccount): Promise<void> {
+    async function rememberAccount(account: BilibiliSession): Promise<void> {
         await approveAccount(await libraryStorage(), { integration: "bilibili", accountId: account.id }, account.name);
     }
 
@@ -33,7 +38,7 @@
 
 <DashboardLayout>
     <VideoQueue />
-    <HistoryExperiment {saveMetadata} isKnownAccount={knownAccount} approveAccount={rememberAccount}>
+    <HistoryExperiment {saveMetadata} loadHistorySource={loadHistory} approveAccount={rememberAccount}>
         {#snippet renderItem(item, status)}
             <ItemView {item} {status} />
         {/snippet}

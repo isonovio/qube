@@ -5,7 +5,7 @@ function validTime(value: number | null): value is number {
 }
 
 function completionTime(part: BilibiliPart | undefined, evidence: PlaybackEvidence | null): number | null {
-    if (!part || !evidence || !validTime(evidence.viewedAt)) return null;
+    if (!part || !evidence || evidence.completionVerified === false || !validTime(evidence.viewedAt)) return null;
     if (part.contentChangedAt !== null && evidence.viewedAt < part.contentChangedAt) return null;
     if (evidence.durationSeconds !== null && part.durationSeconds !== null
         && evidence.durationSeconds !== part.durationSeconds) return null;
@@ -45,6 +45,9 @@ export function reconcileStatus(previous: BilibiliVideoStatus, incoming: Bilibil
         parts[cid] = {
             latestPlayback,
             completedAt: latestCompletion(old?.completedAt ?? null, completedAt),
+            ...(old?.reportedCompletedAt != null || progress.reportedCompletedAt != null ? {
+                reportedCompletedAt: latestCompletion(old?.reportedCompletedAt ?? null, progress.reportedCompletedAt ?? null),
+            } : {}),
         };
     }
     const knownPartIds = new Set(previous.knownPartIds);
@@ -52,8 +55,12 @@ export function reconcileStatus(previous: BilibiliVideoStatus, incoming: Bilibil
     const addedParts = active.some((part) => !knownPartIds.has(part.identifier));
     for (const part of item.parts) knownPartIds.add(part.identifier);
     const allComplete = item.partsComplete && active.length > 0 && active.every((part) => isPartComplete(part, parts[part.identifier]));
+    const unattributed = incoming.unattributedPlayback;
     return {
         ...previous,
+        ...(unattributed && validTime(unattributed.viewedAt)
+            && (!previous.unattributedPlayback || unattributed.viewedAt > previous.unattributedPlayback.viewedAt)
+            ? { unattributedPlayback: { ...unattributed } } : {}),
         parts,
         knownPartIds: [...knownPartIds],
         watched: (previous.watched && !addedParts) || (receivedCompletion && allComplete),

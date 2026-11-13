@@ -1,10 +1,11 @@
 import type { DBSchema, IDBPDatabase } from "idb";
 import type { Item, ItemFeed, ItemStatus } from "../../models/item.ts";
 import type { Feed, FeedUserState } from "../../models/feed.ts";
-import type { KnownAccount } from "../../models/account.ts";
+import type { AccountRecord } from "../../models/account.ts";
 
 export interface LibrarySchema extends DBSchema {
-    knownAccounts: { key: [string, string]; value: KnownAccount };
+    accounts: { key: [string, string]; value: AccountRecord["account"] };
+    accountStatuses: { key: [string, string]; value: AccountRecord["status"] };
     items: { key: string; value: Item; indexes: { publishedAt: number } };
     feeds: { key: string; value: { id: string; data: Feed; fetchedAt: number } };
     itemFeeds: { key: [string, string]; value: ItemFeed; indexes: { itemId: string; feedId: string } };
@@ -13,5 +14,5 @@ export interface LibrarySchema extends DBSchema {
 }
 
 export type LibraryDatabase = IDBPDatabase<LibrarySchema>;
-export const storeNames = ["items", "itemStatuses", "feeds", "feedUserStates", "itemFeeds", "knownAccounts"] as const;
+export const storeNames = ["items", "itemStatuses", "feeds", "feedUserStates", "itemFeeds", "accounts", "accountStatuses"] as const;
 

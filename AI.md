@@ -20,7 +20,7 @@ single-part collaboration and multipart examples on 2026-11-07 (evidence below).
 The item/feed refactor and IndexedDB persistence are implemented. Loading video details
 saves metadata and initialized/reconciled status locally; the saved-items experiment
 restores them on dashboard startup and supports watched/ignored edits. There is no
-functional default queue or automatic history ingestion yet. Browser persistence was confirmed by the user on 2026-11-12. Next is paginated history persistence. Completed/replayed live evidence
+functional default queue or automatic background history ingestion yet; manual history loading updates video/status records. Browser persistence was confirmed by the user on 2026-11-12. History is a source of video/status updates; account status carries its cursor. Browser migration verification is pending. Completed/replayed live evidence
 still needs validation before importing automatic completion.
 
 Stack: Svelte 5, TypeScript, Tailwind, WXT, npm lockfile, mise-pinned Node 24.22.1.
@@ -162,8 +162,8 @@ time for a possible later view without pretending it is publication time.
 
 ## Persistence and remaining implementation
 
-Database qube, version 2, uses idb for promise-based IndexedDB access. Storage access contracts live in src/storage/access.ts. Application operations in
-src/app/item-operations.ts and feed-operations.ts compose those accesses, including
+Database qube, version 4, uses idb for promise-based IndexedDB access. Storage access contracts live in src/storage/access.ts. Application operations in
+src/app/item-operations.ts, feed-operations.ts, account-operations.ts, and source-operations.ts compose those accesses, including
 registered integration reconciliation, feed freshness, and preference rules.
 src/app/storage.ts connects the app to IndexedDB. Backend schema, creation, accesses,
 and transaction handling are separate modules under src/storage/indexeddb. Core storage imports no Bilibili types and stores full structured-cloned
@@ -177,7 +177,7 @@ records, retaining integration fields.
 - itemStatuses: key itemId, full tagged status including watched/ignored and per-part evidence.
 - feedUserStates: key feedId, followed/priority/categories and retained extension fields.
 
-saveItem uses storage.write with transaction-scoped accesses across all six stores, reads current metadata
+saveItem uses storage.write with transaction-scoped accesses across all seven stores, reads current metadata
 and status, synchronously reconciles, and replaces that item's links from the reconciled
 result. Partial snapshots therefore preserve known links. Feed preferences are created
 unfollowed/unassigned only when absent. Removed relationships never delete feed records
@@ -197,9 +197,8 @@ see updates; automatic cross-tab UI synchronization is not implemented.
 
 Tests use fake-indexeddb in Node and verify close/reopen round trips, all-store rollback,
 concurrent flag edits, partial/stale metadata, new-part reopening, unique relationships,
-shared feed freshness, and retained status/preference extensions. The user confirmed the Brave Beta persistence checklist passed on 2026-11-12: saved details and watched/ignored flags survive reload, reopen, and metadata refresh without duplication. The history preview is still
-in-memory: no personal history evidence or credentials are persisted in this checkpoint.
-Account-change detection is required before future personal-history import.
+shared feed freshness, and retained status/preference extensions. The user confirmed the Brave Beta persistence checklist passed on 2026-11-12: saved details and watched/ignored flags survive reload, reopen, and metadata refresh without duplication. History contributes typed playback fields to shared video status; credentials and raw history rows are not persisted.
+Account identity is checked before/after fetching and known status is checked again in the page-write transaction.
 
 Future work remains in TODO.md: history persistence, followed feeds/preferences,
 release discovery, queue, smart playlists, scheduled refresh, backup. Two-way sync and
@@ -385,3 +384,79 @@ migration, retained indexes/data, independent same-platform accounts and equal I
 different integrations, reopen persistence, unknown-account refusal, atomic rollback,
 and switching accounts between confirmation and the fresh request. Live confirmation
 and reload behavior remains to be verified in Brave Beta.
+
+
+## Manual history persistence (current)
+
+The user confirmed known-account behavior. Each manual history page now saves all
+supported records, account-attributed raw history evidence, and the next cursor in one
+transaction through writeAccountUpdates. The UI advances only after commit and refreshes
+the saved-items list from the database. Version 3 adds importCheckpoints keyed by
+(integration, accountId, kind); history checkpoints include a revision, next cursor,
+seen cursors, page count, and stop reason. Concurrent/stale writes fail on revision
+mismatch. Resume loads the current account's checkpoint after reopening. Recent-history
+reload starts a new traversal without deleting retained observations or older items.
+Empty pages finish; absent/malformed and repeated cursors stop with an explanation.
+Unsupported-only pages can continue. Fetch and account verification failures do not
+advance checkpoints. Existing known accounts and library records survive migration.
+
+New videos get incomplete metadata from history (unknown publication, no inferred parts,
+a reported creator if present, unfollowed by default). Existing richer item/feed metadata
+is preserved. Status.history holds normalized observations per account; exact observations
+are deduplicated. Raw CID, position, duration, timestamp, and completion report survive
+reload and are displayed in each saved item's expandable Saved history section. No history
+observation changes watched/ignored or becomes validated per-part completion yet; live
+completion/replay validation remains necessary. Later metadata refreshes preserve history.
+The previous sections describing in-memory-only history are historical checkpoints;
+this section supersedes their persistence status.
+
+Validated with 58 tests, type checking, and production build. Tests cover restart/reopen,
+reimport deduplication, manual watched/unwatched and ignored preservation, metadata
+preservation, separate account checkpoints sharing items, atomic rollback, concurrent
+checkpoint revisions, end/repeated cursors, failed final account verification, resume,
+and version-2 account retention during the version-3 migration. Live browser persistence
+and resume verification remains pending.
+
+
+## Account/status and source-update design (current; supersedes history persistence design above)
+
+History is an external source, not an entity. HistoryRecord is a transient API DTO only.
+Do not persist raw history rows or introduce a separate import/checkpoint entity.
+Core account contracts mirror item contracts: Account identity (integration, accountId),
+AccountMetadata, and AccountStatus. Persisted account presence means known/approved;
+there is no redundant known flag. Metadata currently includes name; status holds
+approval time and a revision used for concurrent-update detection. Accounts on the
+same platform are independent and feed one shared item library.
+
+BilibiliAccountStatus extends core status with historyCursor, historySeenCursors,
+historyStopReason, and historyPages. No separate cursor store. Storage exposes
+loadAccountRecord/saveAccountRecord, with physical accounts and accountStatuses stores.
+API session summaries are named BilibiliSession, distinct from persisted BilibiliAccount.
+
+Integration history-source.ts owns account checking, fetching, pagination, and conversion
+through api/history-update.ts. It depends on injected loadAccountStatus/applyUpdates
+accesses supplied by application composition. src/app/source-operations.ts applies
+video/status updates and the next account status atomically, checking approval and
+revision inside that transaction. Existing richer metadata is retained; initial partial
+video metadata is used only for new items. No source DTO reaches storage.
+
+BilibiliVideoStatus retains latestPlayback per CID, reportedCompletedAt for cumulative
+unverified completion reports, and unattributedPlayback when CID is absent. Older and
+repeated evidence cannot replace newer playback. reportedPart is diagnostic only.
+completionVerified=false prevents raw history evidence from promoting watched while
+live completion/replay validation remains pending. Existing validated completedAt,
+watched/ignored flags, and other status extensions are preserved. The UI now shows
+Playback progress, not a Saved history list.
+
+Version 4 migrates knownAccounts into accounts/accountStatuses, moves version-3 cursor
+records onto account status, consolidates legacy status.history arrays into playback
+fields, and removes both obsolete stores and history arrays. Legacy schema handling is
+isolated under storage/indexeddb/migrate.ts and imports no active integration models.
+Its legacy shapes exist only for migration. Source updates and metadata refreshes use
+the regular reconciliation path after migration.
+
+Validation: 61 tests pass; type checking and production build pass. Migration tests cover
+version-2 accounts and version-3 cursors/history, retained approvals/flags, latest playback,
+cumulative unverified reports, removed obsolete storage, and existing indexes. Source
+checks cover account isolation, atomic rollback, revision conflicts, resume, repeated and
+stale evidence, and preserving richer metadata. Browser migration verification is pending.

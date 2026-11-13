@@ -26,6 +26,19 @@
             <dd><ul>{#each item.creators as creator (creator.id)}<li>{@render renderFeed(creator)}</li>{/each}</ul></dd>
         </div>
     </dl>
+    {#if Object.values(status.parts).some((progress) => progress.latestPlayback) || status.unattributedPlayback}
+        <details class="mt-4">
+            <summary class="cursor-pointer font-semibold">Playback progress</summary>
+            <ul class="mt-2 grid gap-1">
+                {#each Object.entries(status.parts) as [cid, progress]}
+                    {#if progress.latestPlayback}
+                        <li>CID {cid} · {progress.latestPlayback.positionSeconds ?? "unknown"}s / {progress.latestPlayback.durationSeconds ?? "unknown"}s · {new Date(progress.latestPlayback.viewedAt).toLocaleString()}{progress.reportedCompletedAt != null ? " · Completion reported (unverified)" : ""}</li>
+                    {/if}
+                {/each}
+                {#if status.unattributedPlayback}<li>Part unknown · {status.unattributedPlayback.positionSeconds ?? "unknown"}s / {status.unattributedPlayback.durationSeconds ?? "unknown"}s · {new Date(status.unattributedPlayback.viewedAt).toLocaleString()}</li>{/if}
+            </ul>
+        </details>
+    {/if}
     <details class="mt-4" open>
         <summary class="cursor-pointer font-semibold">{parts.length} video part(s)</summary>
         <ul class="mt-2 grid gap-2">

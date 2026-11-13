@@ -31,14 +31,18 @@ export type PlaybackEvidence = {
     positionSeconds: number | null;
     durationSeconds: number | null;
     completionReported: boolean;
+    completionVerified?: boolean;
+    reportedPart?: number | null;
 };
 
 export type PartProgress = {
     latestPlayback: PlaybackEvidence | null;
     completedAt: number | null;
+    reportedCompletedAt?: number | null;
 };
 
 export interface BilibiliVideoStatus extends ItemStatus {
+    unattributedPlayback?: PlaybackEvidence;
     type: "bilibili_video";
     parts: Record<string, PartProgress>;
     knownPartIds: string[];
