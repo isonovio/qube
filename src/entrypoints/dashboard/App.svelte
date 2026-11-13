@@ -1,6 +1,7 @@
 <script lang="ts">
     import DashboardLayout from "../../layouts/DashboardLayout.svelte";
     import VideoQueue from "../../components/VideoQueue.svelte";
+    import SavedFeeds from "../../experiments/components/SavedFeeds.svelte";
     import SavedItems from "../../experiments/components/SavedItems.svelte";
     import { approveAccount } from "../../app/account-operations";
     import type { BilibiliSession } from "../../../integrations/bilibili/api/account";
@@ -44,4 +45,5 @@
         {/snippet}
     </HistoryExperiment>
     <SavedItems revision={libraryRevision} />
+    <SavedFeeds revision={libraryRevision} />
 </DashboardLayout>

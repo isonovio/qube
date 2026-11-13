@@ -1,7 +1,7 @@
 - [ ] Compare displayed publication time and creator completeness with Bilibili; establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
 - [ ] Validate live history for completed and replayed videos, including missing and zero durations; partial progress and matching part CID/duration are confirmed in a multipart example.
-- [ ] Verify the account/status migration in Brave Beta: approvals and flags survive reload, playback progress replaces saved history, and history loading resumes from the saved account cursor.
-- [ ] Import followed creators and support local priority/category editing; preserve edits on reimport and do not treat history authors as followed feeds.
+- [ ] Verify saved-creator priority/category editing in Brave Beta, including reload persistence and clearing priority/categories.
+- [ ] Import followed creators with account-specific memberships; preserve local priority/category edits on reimport and do not treat history authors as followed feeds.
 - [ ] Discover unwatched releases from feeds, normalize publication dates and creator mappings, deduplicate collaborations, and document feed/backfill coverage limits.
 - [ ] Implement the default newest-first queue, watched/ignored actions, and platform links; verify each matching video appears once and feed conditions apply to the same creator.
 - [ ] Add saved smart playlists with structured filters for categories, priorities, and watch state, ordered newest first.

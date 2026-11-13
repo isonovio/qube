@@ -9,6 +9,7 @@ export interface ReadAccess {
     loadAccountRecord(identity: AccountIdentity): Promise<AccountRecord | null>;
     loadItemRecord(itemId: string): Promise<ItemRecord | null>;
     loadItemRecords(): Promise<ItemRecord[]>;
+    loadFeeds(): Promise<FeedRecord[]>;
     loadFeed(feedId: string): Promise<FeedRecord | null>;
     loadFeedPreferences(feedId: string): Promise<FeedUserState | null>;
 }

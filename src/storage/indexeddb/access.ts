@@ -32,6 +32,7 @@ export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof store
                 return { item, status };
             });
         },
+        async loadFeeds() { return tx.objectStore("feeds").getAll(); },
         async loadFeed(feedId) { return await tx.objectStore("feeds").get(feedId) ?? null; },
         async loadFeedPreferences(feedId) { return await tx.objectStore("feedUserStates").get(feedId) ?? null; },
     };

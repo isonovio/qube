@@ -7,6 +7,7 @@ export async function openLibrary(name: string = "qube"): Promise<LibraryDatabas
         upgrade(database, oldVersion, _newVersion, transaction) {
             if (oldVersion !== 0) {
                 unsupportedVersion = oldVersion;
+                void transaction.done.catch(() => {});
                 transaction.abort();
                 return;
             }

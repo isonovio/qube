@@ -20,7 +20,7 @@ single-part collaboration and multipart examples on 2026-11-07 (evidence below).
 The item/feed refactor and IndexedDB persistence are implemented. Loading video details
 saves metadata and initialized/reconciled status locally; the saved-items experiment
 restores them on dashboard startup and supports watched/ignored edits. There is no
-functional default queue or automatic background history ingestion yet; manual history loading updates video/status records. Browser persistence was confirmed by the user on 2026-11-12. History is a source of video/status updates; account status carries its cursor. Browser migration verification is pending. Completed/replayed live evidence
+functional default queue or automatic background history ingestion yet; manual history loading updates video/status records. Browser persistence was confirmed by the user on 2026-11-12. History is a source of video/status updates; account status carries its cursor. The user verified migration behavior on 2026-11-13. Completed/replayed live evidence
 still needs validation before importing automatic completion.
 
 Stack: Svelte 5, TypeScript, Tailwind, WXT, npm lockfile, mise-pinned Node 24.22.1.
@@ -459,4 +459,29 @@ Validation: 61 tests pass; type checking and production build pass. Migration te
 version-2 accounts and version-3 cursors/history, retained approvals/flags, latest playback,
 cumulative unverified reports, removed obsolete storage, and existing indexes. Source
 checks cover account isolation, atomic rollback, revision conflicts, resume, repeated and
-stale evidence, and preserving richer metadata. Browser migration verification is pending.
+stale evidence, and preserving richer metadata. The user verified migration behavior on 2026-11-13.
+
+
+## Migration cleanup and creator preferences (2026-11-13; current)
+
+The user verified the account/status migration and explicitly requested removal of legacy
+support. Migration code, legacy types, and migration-only tests have been removed.
+openLibrary still opens version 4: fresh databases create the seven current stores,
+existing version-4 databases open unchanged, and versions 1–3 abort with a clear error
+instructing use of the previous migration-capable build. Aborting does not change their
+version or data. No automatic deletion/reset is performed. Historical migration details
+above describe the retired code, not a currently supported upgrade path.
+
+Saved creators experiment now lists stored creator metadata through the registered feed
+view, with local priority and category editing. Blank priority clears it; assigned values
+must be positive integers. Categories are entered one per line, trimmed, empty entries
+removed, and deduplicated. These edits do not change platform follows or local follow
+state. Preference patches read the current record inside a transaction, preserving
+concurrent follow changes and extension fields. Background refresh retains unsaved
+editor drafts; explicit Refresh reloads them. Followed-creator import remains pending.
+
+Validation: 63 tests, type checking (no warnings), production build, and diff whitespace
+check pass. Tests cover fresh/reopened version-4 databases, unchanged rejected versions
+1–3, partial preference edits with concurrent follow changes, normalization, clearing
+priority, and persisted creator preferences after reopening. Browser review of the new
+creator editor remains pending.

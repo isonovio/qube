@@ -5,7 +5,7 @@ import { deleteDB } from "idb";
 import { createStorage } from "../../../src/storage/indexeddb/transaction.ts";
 import { openLibrary } from "../../../src/storage/indexeddb/create.ts";
 import { saveItem, setItemFlags } from "../../../src/app/item-operations.ts";
-import { setFeedPreferences } from "../../../src/app/feed-operations.ts";
+import { setFeedPreferences, loadSavedFeeds } from "../../../src/app/feed-operations.ts";
 
 async function database(context: { after: (fn: () => Promise<void>) => void }) {
     const name = `qube-test-${crypto.randomUUID()}`;
@@ -54,4 +54,37 @@ test("older metadata for a shared feed cannot overwrite its newer name", async (
     assert.equal(await db.count("items"), 2);
     assert.deepEqual((await db.get("feeds", newer.feeds[0]!.id))?.data, newer.feeds[0]);
     assert.equal(await db.count("itemFeeds"), 2);
+});
+
+
+test("partial preference edits preserve concurrent follow changes and normalize categories", async (context) => {
+    const db = await database(context);
+    const first = update();
+    const storage = createStorage(db);
+    await saveItem(storage, first.item.id, () => first);
+    const feedId = first.feeds[0]!.id;
+    await Promise.all([
+        setFeedPreferences(storage, { feedId, followed: true }),
+        setFeedPreferences(storage, { feedId, priority: 3, categories: [" coding ", "", "coding", "music"] }),
+    ]);
+    assert.deepEqual(await db.get("feedUserStates", feedId), { feedId, followed: true, priority: 3, categories: ["coding", "music"] });
+    await setFeedPreferences(storage, { feedId, priority: null });
+    assert.deepEqual(await db.get("feedUserStates", feedId), { feedId, followed: true, priority: null, categories: ["coding", "music"] });
+    await assert.rejects(setFeedPreferences(storage, { feedId, priority: 1.5 }), /positive integer/);
+});
+
+test("saved creators are read with their preferences and persist across reopen", async (context) => {
+    const db = await database(context);
+    const storage = createStorage(db);
+    const feed = { id: "bilibili:up:1", type: "bilibili_up", mid: "1", metadata: { name: "Creator", url: "https://space.bilibili.com/1", thumbnailUrl: null } };
+    await storage.write(async (access) => {
+        await access.saveFeed({ id: feed.id, data: feed, fetchedAt: 100 });
+        await access.saveFeedPreferences({ feedId: feed.id, followed: false, priority: null, categories: [] });
+    });
+    await setFeedPreferences(storage, { feedId: feed.id, priority: 2, categories: ["coding"] });
+    const name = db.name;
+    db.close();
+    const reopened = await openLibrary(name);
+    context.after(() => reopened.close());
+    assert.deepEqual(await loadSavedFeeds(createStorage(reopened)), [{ feed, preferences: { feedId: feed.id, followed: false, priority: 2, categories: ["coding"] } }]);
 });
