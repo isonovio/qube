@@ -10,7 +10,7 @@
     import { videoSnapshot } from "../../integrations/bilibili/api/video-snapshot";
     import QueueFilters from "./QueueFilters.svelte";
     import VideoCard from "./VideoCard.svelte";
-    import HistoryControls from "./HistoryControls.svelte";
+    import LibraryControls from "./LibraryControls.svelte";
 
     let items = $state<AppItemRecord[]>([]);
     let feeds = $state<AppFeedRecord[]>([]);
@@ -21,11 +21,12 @@
     let pending = $state<string[]>([]);
     let savingPriority = $state(false);
     let request = 0;
-    const groups = $derived(groupFeeds(items, feeds));
+    const followedFeedIds = $derived(new Set(feeds.filter((record) => record.preferences.followed).map((record) => record.feed.id)));
+    const groups = $derived(groupFeeds(feeds));
     const counts = $derived(countStatuses(filterItems(items, feeds, selected, "all")));
     const visible = $derived(filterItems(items, feeds, selected, status));
-    const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed }) => selected.type === "feed" && feed.id === selected.feedId) : undefined);
-    const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? `Priority ${selected.priority}` : "All videos"));
+    const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId) : undefined);
+    const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? `Priority ${selected.priority}` : "All followed feeds"));
 
     async function refresh(): Promise<void> {
         const current = ++request;
@@ -34,7 +35,11 @@
         try {
             const storage = await libraryStorage();
             const [nextItems, nextFeeds] = await Promise.all([loadSavedItems(storage), loadSavedFeeds(storage)]);
-            if (current === request) { items = nextItems; feeds = nextFeeds; }
+            if (current === request) {
+                items = nextItems;
+                feeds = nextFeeds;
+                if (selected.type === "feed" && !nextFeeds.some(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId)) selected = { type: "all" };
+            }
         } catch (cause) {
             if (current === request) error = cause instanceof Error ? cause.message : "Could not load the library.";
         } finally { if (current === request) loading = false; }
@@ -84,7 +89,7 @@
     <header class="flex flex-wrap items-start justify-between gap-3 border-b p-4">
         <h1 class="text-xl font-bold">Qube</h1>
         <div class="flex flex-wrap items-start gap-2">
-            <HistoryControls changed={refresh} />
+            <LibraryControls changed={refresh} />
             <button class="rounded border px-3 py-2" disabled={loading} onclick={refresh}>Refresh library</button>
         </div>
     </header>
@@ -111,10 +116,10 @@
             {#if error}<p role="alert">{error}</p>{/if}
             <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-4">
                 {#each visible as record (record.item.id)}
-                    <VideoCard {record} busy={pending.includes(record.item.id)} {update} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
+                    <VideoCard {record} {followedFeedIds} busy={pending.includes(record.item.id)} {update} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
                 {/each}
             </div>
-            {#if !loading && !error && visible.length === 0}<p>{items.length === 0 ? "No videos yet. Load history to add videos." : "No videos match these filters."}</p>{/if}
+            {#if !loading && !error && visible.length === 0}<p>{followedFeedIds.size === 0 ? "No followed feeds loaded. Load followed feeds to get started." : "No saved videos from these followed feeds match the selected status."}</p>{/if}
         </main>
     </div>
 </div>

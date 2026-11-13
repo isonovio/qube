@@ -6,6 +6,7 @@ export type ItemRecord = { item: Item; status: ItemStatus };
 export type FeedRecord = { id: string; data: Feed; fetchedAt: number };
 
 export interface ReadAccess {
+    loadAccountRecords(): Promise<AccountRecord[]>;
     loadAccountRecord(identity: AccountIdentity): Promise<AccountRecord | null>;
     loadItemRecord(itemId: string): Promise<ItemRecord | null>;
     loadItemRecords(): Promise<ItemRecord[]>;

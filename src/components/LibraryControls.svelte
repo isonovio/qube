@@ -2,6 +2,8 @@
     import { onDestroy } from "svelte";
     import { approveAccount } from "../app/account-operations";
     import { libraryStorage } from "../app/storage";
+    import { followingsAccess } from "../app/followings-operations";
+    import { loadFollowings } from "../../integrations/bilibili/followings-source";
     import { historyAccess } from "../app/source-operations";
     import { loadHistory, loadAllHistory, type HistoryLoadResult } from "../../integrations/bilibili/history-source";
     import { UnknownAccountError } from "../../integrations/bilibili/api/account-history";
@@ -14,7 +16,7 @@
     let message = $state("");
     let error = $state("");
 
-    type LoadMode = "recent" | "resume" | "all";
+    type LoadMode = "recent" | "resume" | "all" | "feeds";
     let pendingMode: LoadMode = "recent";
     let stopRequested = $state(false);
     let loadingAll = $state(false);
@@ -33,12 +35,20 @@
         pending = null;
         pendingMode = mode;
         stopRequested = false;
-        loadingAll = mode === "all";
+        loadingAll = mode === "all" || mode === "feeds";
         message = "";
         error = "";
         try {
             const access = historyAccess(await libraryStorage());
-            if (mode === "all") {
+            if (mode === "feeds") {
+                const result = await loadFollowings(followingsAccess(await libraryStorage()), (loaded, total) => {
+                    if (!destroyed) message = `Loading followed feeds: ${loaded} / ${total}`;
+                }, () => stopRequested || destroyed);
+                if (!destroyed) {
+                    message = result ? `Loaded ${result.count} followed feeds for ${result.account.name ?? result.account.id}.` : "Stopped. Saved follows were not changed.";
+                    if (result) await changed();
+                }
+            } else if (mode === "all") {
                 const result = await loadAllHistory(access, showProgress, () => stopRequested || destroyed);
                 if (stopRequested && !destroyed && result?.accountStatus.historyCursor) message = "Stopped. Loaded pages are saved; Load older history continues from the saved position.";
             } else await showProgress(await loadHistory(access, { mode }));
@@ -68,6 +78,7 @@
         <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("recent")}>Load history</button>
         <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("resume")}>Load older history</button>
         <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("all")}>Load all history</button>
+        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("feeds")}>Load followed feeds</button>
         {#if loadingAll}<button class="rounded border px-3 py-2" disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
         {#if busy}<span role="status">Loading…</span>{/if}
     </div>

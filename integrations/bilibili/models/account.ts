@@ -8,6 +8,8 @@ export interface BilibiliAccount extends Account {
 
 export interface BilibiliAccountStatus extends AccountStatus {
     integration: "bilibili";
+    followedFeedIds?: string[];
+    followingsFetchedAt?: number;
     historyCursor: HistoryCursor | null;
     historySeenCursors: string[];
     historyStopReason: string;

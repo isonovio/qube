@@ -4,6 +4,14 @@ import type { LibrarySchema, storeNames } from "./schema.ts";
 
 export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof storeNames, "readonly" | "readwrite">): ReadAccess {
     return {
+        async loadAccountRecords() {
+            const accounts = await tx.objectStore("accounts").getAll();
+            return Promise.all(accounts.map(async (account) => {
+                const status = await tx.objectStore("accountStatuses").get([account.integration, account.accountId]);
+                if (!status) throw new Error("A saved account is missing its status.");
+                return { account, status };
+            }));
+        },
         async loadAccountRecord(identity) {
             const key: [string, string] = [identity.integration, identity.accountId];
             const [account, status] = await Promise.all([

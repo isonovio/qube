@@ -1,8 +1,8 @@
+- [ ] Verify feed-first filtering: ALL and priority groups include only videos from matching followed feeds; collaborations appear once and status counts use the same union.
 - [ ] Verify Load all history in Brave Beta, including new-account confirmation, progress, Stop, and continuation from the saved cursor.
-- [ ] Review the permanent library UI in Brave Beta: sidebar groups, exact priority filters, status filters, card actions, feed priority assignment, rounded/translucent styling, local 24-hour dates, and automatic metadata loading/retry, segmented thumbnail progress, and watched/total time badges.
 - [ ] Compare displayed publication time and creator completeness with Bilibili; establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
 - [ ] Validate live history for completed and replayed videos, including missing and zero durations; partial progress and matching part CID/duration are confirmed in a multipart example.
-- [ ] Import followed creators with account-specific memberships; preserve local priority/category edits on reimport and do not treat history authors as followed feeds.
+- [ ] Verify Load followed feeds in Brave Beta: account approval, full pagination, metadata, sidebar groups including feeds without videos, preserved preferences, and reloading after follow changes.
 - [ ] Discover unwatched releases from feeds, normalize publication dates and creator mappings, deduplicate collaborations, and document feed/backfill coverage limits.
 - [ ] Add saved smart playlists with structured filters for categories, priorities, and watch state, ordered newest first.
 - [ ] Validate logged-out responses, account-change detection before mixing personal state, rate limits, and interrupted requests/imports.

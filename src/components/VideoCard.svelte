@@ -8,12 +8,13 @@
 
     interface Props {
         record: AppItemRecord;
+        followedFeedIds: Set<string>;
         busy: boolean;
         update: (id: string, flags: Partial<Pick<ItemStatus, "watched" | "ignored">>) => Promise<void>;
         ensureMetadata: (record: AppItemRecord, retry?: boolean) => Promise<void>;
         selectFeed: (feedId: string) => void;
     }
-    let { record, busy, update, ensureMetadata, selectFeed }: Props = $props();
+    let { record, followedFeedIds, busy, update, ensureMetadata, selectFeed }: Props = $props();
     let failedImage = $state<string | null>(null);
     let card: HTMLElement;
     let loadingDetails = $state(false);
@@ -58,7 +59,10 @@
     <div class="flex flex-col gap-2 p-3">
         <a class="font-bold break-words" href={record.item.metadata.url} target="_blank" rel="noreferrer">{record.item.metadata.title}</a>
         <div class="flex flex-wrap gap-2 text-sm">
-            {#each record.item.creators as feed (feed.id)}<button class="underline" onclick={() => selectFeed(feed.id)}>{feed.metadata.name}</button>{/each}
+            {#each record.item.creators as feed (feed.id)}
+                {#if followedFeedIds.has(feed.id)}<button class="underline" onclick={() => selectFeed(feed.id)}>{feed.metadata.name}</button>
+                {:else}<span>{feed.metadata.name}</span>{/if}
+            {/each}
         </div>
         <p class="text-sm">{time === null ? "Publication date unknown" : formatDateTime(time)}</p>
         {#if loadingDetails}<p class="text-sm" role="status">Loading details…</p>{/if}

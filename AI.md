@@ -588,3 +588,54 @@ assigned to a metadata part by its reported page number.
 Validation: 82 tests, type checking, production build, and whitespace check pass. Tests
 cover multipart totals, reported completion, stale/mismatched evidence, retired parts,
 unknown metadata, and duration formatting. Visual review remains pending.
+
+
+## Followed-feed loading (2026-11-13; current)
+
+The user verified thumbnail progress/UI behavior and requested followed-feed loading.
+LibraryControls replaces HistoryControls and offers Load followed feeds with existing
+approval, progress, Stop, and error controls. The integration calls the current account's
+/x/relation/followings using vmid, pn, ps=50, order=desc and the existing credentialed
+request helper. No extra permissions, WBI signer, or header override were added. Primary
+request-pattern evidence: https://github.com/yyngfive/bilibili-following/blob/master/following.py
+Live authenticated behavior in Qube/Brave remains unverified; errors are surfaced rather
+than treated as an empty list.
+
+The full list is collected before storage changes, with 500ms between pages. Each page
+must supply an array and valid total; totals must stay consistent, IDs must be unique,
+and unique count must reach total. Null lists, malformed rows, duplicate pages, early
+empty pages, transport/API failures, and account changes reject the load. Stop/close
+leaves saved follows unchanged. Known status is checked before fetch and in the final
+write transaction; account revision prevents stale simultaneous writes. Separate API
+requests cannot provide an atomic server snapshot if a remote list changes mid-load.
+
+BilibiliAccountStatus now retains followedFeedIds and followingsFetchedAt. The write
+saves creator metadata, preserves local priority/categories and other preference fields,
+and recomputes affected FeedUserState.followed as the union of known account memberships.
+Removing membership for one account does not remove another account's follow. Unfollowed
+feed/item records are retained. No schema bump or new persisted entity is needed.
+
+Sidebar groups now contain only followed feeds, including feeds with no known videos;
+ALL still includes all known videos. Existing exact-priority video matching is unchanged.
+A new followed feed can have an empty panel until creator-video loading is implemented.
+
+Validation: 90 tests, type checking, production build, and whitespace check pass. New
+tests cover normalization, request parameters, pagination completeness, account switching,
+unknown accounts, repeated/truncated/changing lists, cancellation, verified empty lists,
+combined memberships, retained preferences, stale revisions, and transactional rollback.
+Next live check: Load followed feeds in Brave. Creator-upload fetching remains next.
+
+
+## Feed-first library filtering (current)
+
+The sidebar selects followed feeds first: all followed feeds, exact priority among
+followed feeds, or one followed feed. The main panel is the deduplicated union of known
+videos created by those feeds, followed by status filtering and sorting. This supersedes
+the earlier ALL behavior that included unfollowed creators. Status counts use the same
+feed-filtered union. A collaboration appears if any selected followed creator is linked,
+but an unfollowed collaborator cannot satisfy a priority predicate for the followed one.
+Unfollowed/unknown-creator videos stay stored but do not appear in this library view.
+Creator labels on cards are selectable only for followed feeds. If the selected feed
+is no longer followed after refresh, the selection returns to all followed feeds.
+Validation: 91 tests, type checking, and production build pass, including all/priority/
+single-feed restrictions, mixed collaborations, count scoping, and no-followed-feed cases.

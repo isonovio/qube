@@ -15,6 +15,7 @@
             {/each}
         </div>
     </section>
+    {#if groups.length === 0}<p class="text-sm">Load followed feeds to add creators here.</p>{/if}
     {#each groups as group (group.priority)}
         <section class="flex flex-col gap-2">
             <h2 class="font-bold">{group.priority === null ? "Unassigned" : `Priority ${group.priority}`}</h2>

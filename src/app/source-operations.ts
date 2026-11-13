@@ -36,16 +36,18 @@ export async function applyVideoUpdates(storage: Storage, status: BilibiliAccoun
     });
 }
 
+export async function loadBilibiliAccountStatus(storage: Storage, accountId: string): Promise<BilibiliAccountStatus | null> {
+    const record = await storage.read((access) => access.loadAccountRecord({ integration: "bilibili", accountId }));
+    if (!record) return null;
+    return {
+        historyCursor: null, historySeenCursors: [], historyStopReason: "", historyPages: 0,
+        ...record.status, integration: "bilibili",
+    } as BilibiliAccountStatus;
+}
+
 export function historyAccess(storage: Storage): HistoryAccess {
     return {
-        async loadAccountStatus(session) {
-            const record = await storage.read((access) => access.loadAccountRecord({ integration: "bilibili", accountId: session.id }));
-            if (!record) return null;
-            return {
-                historyCursor: null, historySeenCursors: [], historyStopReason: "", historyPages: 0,
-                ...record.status, integration: "bilibili",
-            } as BilibiliAccountStatus;
-        },
+        loadAccountStatus: (session) => loadBilibiliAccountStatus(storage, session.id),
         applyUpdates: (status, updates) => applyVideoUpdates(storage, status, updates),
     };
 }
