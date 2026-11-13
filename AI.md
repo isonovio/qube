@@ -550,3 +550,41 @@ format. Feed name and seven priority buttons share one horizontal row (scrollabl
 needed). Validation: 72 tests, type checking, and production build pass. Tests include
 queue serialization/deduplication/retry, fixed date format, history covers, and preserving
 richer metadata when filling covers. Browser visual verification remains pending.
+
+
+## Full-history loading and status counts (2026-11-13)
+
+Load all history starts at recent history and walks older pages sequentially with a
+500ms inter-page pause, until the source has no usable next cursor or repeats one.
+Every page commits before continuing. Stop finishes the in-flight page and preserves
+the saved cursor; closing the dashboard also stops further pages. Failure stops the
+run without discarding committed pages. Account confirmation preserves the requested
+load mode, so confirming a new account can continue the full-history operation.
+This loads all history still exposed by Bilibili, not history already expired remotely.
+
+Status buttons now read All (n), Unwatched (n), Watched (n), and Ignored (n). Counts
+respect the current sidebar filter and do not depend on the selected status button.
+Watched/ignored flags may overlap, so those counts are not disjoint. Small button
+boxes use greater horizontal padding (px-3 py-2, or px-2 py-1 for compact retries).
+Validation: 76 tests, type checking, build, and whitespace check pass. Added coverage
+for full-history pagination, stop/resume position, failures after committed pages,
+and status counts scoped to the selected feed. Browser review remains pending.
+
+
+## Thumbnail playback progress (2026-11-13)
+
+Cards now show an 8px playback line at the bottom of the thumbnail and a bottom-right
+watched/total duration badge with a translucent background. All text on translucent
+card backgrounds uses semibold weight. Integration-specific ThumbnailProgress renders
+the projection from video-progress.ts; the core card only composes it.
+Multipart lines use one segment per active part, ordered by position and weighted by
+known duration. When any duration is unknown, segments have equal width. Aggregate
+watched time sums recorded positions; missing playback contributes zero, invalid/stale
+playback is unknown. Retired parts do not contribute. Incomplete inventories are labeled
+Known parts. Manual watched flags do not invent playback time. Completion reports may
+fill the relevant segment for display without validating completion or changing status.
+Missing durations show a dash; times use m:ss or h:mm:ss. Unknown CID evidence is not
+assigned to a metadata part by its reported page number.
+Validation: 82 tests, type checking, production build, and whitespace check pass. Tests
+cover multipart totals, reported completion, stale/mismatched evidence, retired parts,
+unknown metadata, and duration formatting. Visual review remains pending.

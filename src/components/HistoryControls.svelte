@@ -1,8 +1,9 @@
 <script lang="ts">
+    import { onDestroy } from "svelte";
     import { approveAccount } from "../app/account-operations";
     import { libraryStorage } from "../app/storage";
     import { historyAccess } from "../app/source-operations";
-    import { loadHistory } from "../../integrations/bilibili/history-source";
+    import { loadHistory, loadAllHistory, type HistoryLoadResult } from "../../integrations/bilibili/history-source";
     import { UnknownAccountError } from "../../integrations/bilibili/api/account-history";
     import type { BilibiliSession } from "../../integrations/bilibili/api/account";
 
@@ -13,19 +14,38 @@
     let message = $state("");
     let error = $state("");
 
-    async function load(mode: "recent" | "resume"): Promise<void> {
+    type LoadMode = "recent" | "resume" | "all";
+    let pendingMode: LoadMode = "recent";
+    let stopRequested = $state(false);
+    let loadingAll = $state(false);
+    let destroyed = false;
+    onDestroy(() => { destroyed = true; });
+
+    async function showProgress(result: HistoryLoadResult): Promise<void> {
+        if (destroyed) return;
+        message = result.accountStatus.historyStopReason || `${result.accountStatus.historyPages} history page(s) loaded for ${result.account.name ?? result.account.id}.`;
+        await changed();
+    }
+
+    async function load(mode: LoadMode): Promise<void> {
         if (busy) return;
         busy = true;
         pending = null;
+        pendingMode = mode;
+        stopRequested = false;
+        loadingAll = mode === "all";
+        message = "";
         error = "";
         try {
-            const result = await loadHistory(historyAccess(await libraryStorage()), { mode });
-            message = result.accountStatus.historyStopReason || `History updated for ${result.account.name ?? result.account.id}.`;
-            await changed();
+            const access = historyAccess(await libraryStorage());
+            if (mode === "all") {
+                const result = await loadAllHistory(access, showProgress, () => stopRequested || destroyed);
+                if (stopRequested && !destroyed && result?.accountStatus.historyCursor) message = "Stopped. Loaded pages are saved; Load older history continues from the saved position.";
+            } else await showProgress(await loadHistory(access, { mode }));
         } catch (cause) {
             if (cause instanceof UnknownAccountError) pending = cause.account;
             else error = cause instanceof Error ? cause.message : "Could not load history.";
-        } finally { busy = false; }
+        } finally { busy = false; loadingAll = false; }
     }
 
     async function confirm(): Promise<void> {
@@ -39,21 +59,23 @@
             error = cause instanceof Error ? cause.message : "Could not save account.";
             return;
         } finally { busy = false; }
-        await load("recent");
+        await load(pendingMode);
     }
 </script>
 
 <div class="flex flex-col gap-2">
     <div class="flex flex-wrap gap-2">
-        <button class="rounded border p-2" disabled={busy} onclick={() => load("recent")}>Load history</button>
-        <button class="rounded border p-2" disabled={busy} onclick={() => load("resume")}>Load older history</button>
+        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("recent")}>Load history</button>
+        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("resume")}>Load older history</button>
+        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("all")}>Load all history</button>
+        {#if loadingAll}<button class="rounded border px-3 py-2" disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
         {#if busy}<span role="status">Loading…</span>{/if}
     </div>
     {#if pending}
         <div class="flex flex-wrap items-center gap-2 border p-2">
             <span>Add Bilibili account {pending.name ?? ""} ({pending.id}) to this library?</span>
-            <button class="rounded border p-2" disabled={busy} onclick={confirm}>Confirm</button>
-            <button class="rounded border p-2" disabled={busy} onclick={() => pending = null}>Cancel</button>
+            <button class="rounded border px-3 py-2" disabled={busy} onclick={confirm}>Confirm</button>
+            <button class="rounded border px-3 py-2" disabled={busy} onclick={() => pending = null}>Cancel</button>
         </div>
     {/if}
     {#if message}<p class="text-sm" role="status">{message}</p>{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ThumbnailProgress from "../../integrations/bilibili/components/ThumbnailProgress.svelte";
     import { onMount } from "svelte";
     import type { AppItemRecord } from "../app/item-operations";
     import type { ItemStatus } from "../models/item";
@@ -48,9 +49,10 @@
                 <img class="h-full w-full object-cover" src={record.item.metadata.thumbnailUrl} alt="" loading="lazy" onerror={() => failedImage = record.item.metadata.thumbnailUrl} />
             {:else}<span>No thumbnail</span>{/if}
         </a>
+        <ThumbnailProgress item={record.item} status={record.status} />
         <div class="absolute top-2 left-2 flex gap-1">
-            <button class="rounded bg-white/70 p-2 text-black aria-pressed:font-bold aria-pressed:underline" aria-label={record.status.watched ? "Mark unwatched" : "Mark watched"} aria-pressed={record.status.watched} disabled={busy} onclick={() => update(record.item.id, { watched: !record.status.watched })}>{record.status.watched ? "Watched" : "Watch"}</button>
-            <button class="rounded bg-white/70 p-2 text-black aria-pressed:font-bold aria-pressed:underline" aria-label={record.status.ignored ? "Stop ignoring" : "Ignore video"} aria-pressed={record.status.ignored} disabled={busy} onclick={() => update(record.item.id, { ignored: !record.status.ignored })}>{record.status.ignored ? "Ignored" : "Ignore"}</button>
+            <button class="rounded bg-white/70 px-3 py-2 font-semibold text-black aria-pressed:font-bold aria-pressed:underline" aria-label={record.status.watched ? "Mark unwatched" : "Mark watched"} aria-pressed={record.status.watched} disabled={busy} onclick={() => update(record.item.id, { watched: !record.status.watched })}>{record.status.watched ? "Watched" : "Watch"}</button>
+            <button class="rounded bg-white/70 px-3 py-2 font-semibold text-black aria-pressed:font-bold aria-pressed:underline" aria-label={record.status.ignored ? "Stop ignoring" : "Ignore video"} aria-pressed={record.status.ignored} disabled={busy} onclick={() => update(record.item.id, { ignored: !record.status.ignored })}>{record.status.ignored ? "Ignored" : "Ignore"}</button>
         </div>
     </div>
     <div class="flex flex-col gap-2 p-3">
@@ -62,7 +64,7 @@
         {#if loadingDetails}<p class="text-sm" role="status">Loading details…</p>{/if}
         {#if detailError}
             <p class="text-sm" role="alert">{detailError}</p>
-            <button class="self-start rounded border p-1 text-sm" disabled={loadingDetails} onclick={() => loadDetails(true)}>Retry details</button>
+            <button class="self-start rounded border px-2 py-1 text-sm" disabled={loadingDetails} onclick={() => loadDetails(true)}>Retry details</button>
         {/if}
     </div>
 </article>

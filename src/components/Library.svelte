@@ -1,7 +1,7 @@
 <script lang="ts">
     import { loadSavedItems, setItemFlags, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
     import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
-    import { filterItems, groupFeeds, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
+    import { filterItems, groupFeeds, countStatuses, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
     import { createMetadataQueue } from "../app/metadata-queue";
     import { onDestroy } from "svelte";
     import { libraryStorage } from "../app/storage";
@@ -22,6 +22,7 @@
     let savingPriority = $state(false);
     let request = 0;
     const groups = $derived(groupFeeds(items, feeds));
+    const counts = $derived(countStatuses(filterItems(items, feeds, selected, "all")));
     const visible = $derived(filterItems(items, feeds, selected, status));
     const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed }) => selected.type === "feed" && feed.id === selected.feedId) : undefined);
     const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? `Priority ${selected.priority}` : "All videos"));
@@ -84,7 +85,7 @@
         <h1 class="text-xl font-bold">Qube</h1>
         <div class="flex flex-wrap items-start gap-2">
             <HistoryControls changed={refresh} />
-            <button class="rounded border p-2" disabled={loading} onclick={refresh}>Refresh library</button>
+            <button class="rounded border px-3 py-2" disabled={loading} onclick={refresh}>Refresh library</button>
         </div>
     </header>
     <div class="grid flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
@@ -96,16 +97,16 @@
                 <div class="flex shrink-0 items-center gap-2" role="group" aria-label="Assign feed priority">
                     <span>Priority</span>
                     {#each priorities as priority}
-                        <button class="rounded border p-2 aria-pressed:font-bold aria-pressed:underline" aria-label={`Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority}</button>
+                        <button class="rounded border px-3 py-2 aria-pressed:font-bold aria-pressed:underline" aria-label={`Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority}</button>
                     {/each}
                 </div>
             {/if}
             </div>
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
-                {#each ["all", "unwatched", "watched"] as choice}
-                    <button class="rounded border p-2 capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice}</button>
+                {#each ["all", "unwatched", "watched", "ignored"] as choice}
+                    <button class="rounded border px-3 py-2 capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice} ({counts[choice as StatusFilter]})</button>
                 {/each}
-                <span role="status">{loading ? "Loading…" : `${visible.length} video(s)`}</span>
+                {#if loading}<span role="status">Loading…</span>{/if}
             </div>
             {#if error}<p role="alert">{error}</p>{/if}
             <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-4">

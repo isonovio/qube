@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filterItems, groupFeeds, videoTime } from "../../../src/app/queue.ts";
+import { filterItems, groupFeeds, videoTime, countStatuses } from "../../../src/app/queue.ts";
 import type { AppItemRecord } from "../../../src/app/item-operations.ts";
 import type { AppFeedRecord } from "../../../src/app/feed-operations.ts";
 import { bilibiliUp } from "../../../integrations/bilibili/models/feed.ts";
@@ -56,4 +56,18 @@ test("publication/content updates sort newest first; fetch time is not publicati
     assert.equal(videoTime(older), 100);
     older.item.parts[0]!.contentChangedAt = 300;
     assert.deepEqual(filterItems([unknown, newer, older], [], { type: "all" }, "all").map(({ item }) => item.id), ["older", "newer", "unknown"]);
+});
+
+
+test("status counts reflect the selected feed and ignored includes watched-and-ignored videos", () => {
+    const first = feed("1", 1);
+    const other = feed("2", 2);
+    const records = [item("new", [first]), item("watched", [first]), item("ignored", [first]), item("both", [first]), item("outside", [other])];
+    records[1]!.status.watched = true;
+    records[2]!.status.ignored = true;
+    records[3]!.status.watched = true;
+    records[3]!.status.ignored = true;
+    const filter = { type: "feed" as const, feedId: first.feed.id };
+    assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 1, watched: 2, ignored: 2 });
+    assert.deepEqual(filterItems(records, [first, other], filter, "ignored").map(({ item }) => item.id), ["both", "ignored"]);
 });
