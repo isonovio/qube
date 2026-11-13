@@ -1,4 +1,4 @@
-import type { Feed, FeedMetadata } from "../../../src/models/feed.ts";
+import type { Feed, FeedMetadata, FeedUserState } from "../../../src/models/feed.ts";
 
 export interface BilibiliUp extends Feed {
     type: "bilibili_up";
@@ -13,4 +13,14 @@ export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | nul
         mid,
         metadata: { url: `https://space.bilibili.com/${encodeURIComponent(mid)}`, name, thumbnailUrl },
     };
+}
+
+export interface BilibiliUpStatus extends FeedUserState {
+    videoCursor?: {
+        nextPage: number | null;
+        total: number;
+        seenIds: string[];
+    };
+    videosRevision?: number;
+    videosFetchedAt?: number;
 }

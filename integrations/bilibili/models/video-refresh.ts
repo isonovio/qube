@@ -91,7 +91,7 @@ export function reconcileMetadata(previous: BilibiliVideo | null, snapshot: Vide
         },
         firstSeenAt: previous?.firstSeenAt ?? snapshot.fetchedAt,
         metadataFetchedAt: snapshot.fetchedAt,
-        partsComplete: snapshot.partsComplete,
+        partsComplete: snapshot.partsComplete || (snapshot.parts.length === 0 && (previous?.partsComplete ?? false)),
         creators: [...creators.values()],
         parts: [...parts.values()],
     };

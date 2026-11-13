@@ -24,6 +24,7 @@
         "wxt": "^0.21.3"
     },
     "dependencies": {
+        "@noble/hashes": "^2.4.0",
         "idb": "^8.0.4"
     }
 }

@@ -11,6 +11,7 @@
     import QueueFilters from "./QueueFilters.svelte";
     import VideoCard from "./VideoCard.svelte";
     import LibraryControls from "./LibraryControls.svelte";
+    import FeedVideoControls from "./FeedVideoControls.svelte";
 
     let items = $state<AppItemRecord[]>([]);
     let feeds = $state<AppFeedRecord[]>([]);
@@ -107,6 +108,11 @@
                 </div>
             {/if}
             </div>
+            {#if activeFeed}
+                {#key activeFeed.feed.id}
+                    <FeedVideoControls feed={activeFeed.feed} status={activeFeed.preferences} changed={refresh} />
+                {/key}
+            {/if}
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
                 {#each ["all", "unwatched", "watched", "ignored"] as choice}
                     <button class="rounded border px-3 py-2 capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice} ({counts[choice as StatusFilter]})</button>

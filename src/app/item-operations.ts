@@ -1,6 +1,6 @@
 import type { Item, ItemStatus } from "../models/item.ts";
 import type { Feed } from "../models/feed.ts";
-import type { ItemRecord, Storage } from "../storage/access.ts";
+import type { ItemRecord, Storage, WriteAccess } from "../storage/access.ts";
 import { saveFeedMetadata } from "./feed-operations.ts";
 import { itemIntegrations, type AppItem, type AppItemStatus } from "./integrations.ts";
 import type { VideoSnapshot } from "../../integrations/bilibili/models/video-refresh.ts";
@@ -13,19 +13,25 @@ export async function saveItem(
     itemId: string,
     reconcile: (item: Item | null, status: ItemStatus | null) => ItemUpdate,
 ): Promise<ItemRecord> {
-    return storage.write(async (access) => {
-        const previous = await access.loadItemRecord(itemId);
-        const update = reconcile(previous?.item ?? null, previous?.status ?? null);
-        if (update.item.id !== itemId || update.status.itemId !== itemId) throw new Error("Item and status identities must match.");
-        if (!Number.isSafeInteger(update.fetchedAt) || update.fetchedAt < 0) throw new Error("Invalid metadata timestamp.");
-        const record = { item: update.item, status: update.status };
-        await access.saveItemRecord(record);
-        for (const feed of new Map(update.feeds.map((feed) => [feed.id, feed])).values()) {
-            await saveFeedMetadata(access, feed, update.fetchedAt);
-        }
-        await access.replaceItemFeeds(itemId, update.feeds.map((feed) => feed.id));
-        return record;
-    });
+    return storage.write((access) => saveItemWithAccess(access, itemId, reconcile));
+}
+
+export async function saveItemWithAccess(
+    access: WriteAccess,
+    itemId: string,
+    reconcile: (item: Item | null, status: ItemStatus | null) => ItemUpdate,
+): Promise<ItemRecord> {
+    const previous = await access.loadItemRecord(itemId);
+    const update = reconcile(previous?.item ?? null, previous?.status ?? null);
+    if (update.item.id !== itemId || update.status.itemId !== itemId) throw new Error("Item and status identities must match.");
+    if (!Number.isSafeInteger(update.fetchedAt) || update.fetchedAt < 0) throw new Error("Invalid metadata timestamp.");
+    const record = { item: update.item, status: update.status };
+    await access.saveItemRecord(record);
+    for (const feed of new Map(update.feeds.map((feed) => [feed.id, feed])).values()) {
+        await saveFeedMetadata(access, feed, update.fetchedAt);
+    }
+    await access.replaceItemFeeds(itemId, update.feeds.map((feed) => feed.id));
+    return record;
 }
 
 export async function setItemFlags(storage: Storage, itemId: string, flags: Partial<Pick<ItemStatus, "watched" | "ignored">>): Promise<ItemStatus> {
@@ -49,18 +55,20 @@ function savedItem(item: Item, status: ItemStatus): AppItemRecord {
 }
 
 export async function saveVideoSnapshot(storage: Storage, snapshot: VideoSnapshot): Promise<AppItemRecord> {
-    const result = await saveItem(storage, snapshot.id, (previousItem, previousStatus) => {
-        if ((previousItem === null) !== (previousStatus === null)) throw new Error("Saved item and status are inconsistent.");
-        const previous = previousItem && previousStatus ? savedItem(previousItem, previousStatus) : null;
-        const integration = itemIntegrations[snapshot.type];
-        const item = integration.reconcileMetadata(previous?.item ?? null, snapshot);
-        const incoming: AppItemStatus = {
-            itemId: item.id, type: item.type, ignored: false, watched: false, parts: {}, knownPartIds: [],
-        };
-        const status = integration.reconcileStatus(previous?.status ?? incoming, incoming, item);
-        return { item, status, feeds: item.creators, fetchedAt: item.metadataFetchedAt };
-    });
+    const result = await saveItem(storage, snapshot.id, (item, status) => reconcileVideoSnapshot(item, status, snapshot));
     return savedItem(result.item, result.status);
+}
+
+export function reconcileVideoSnapshot(previousItem: Item | null, previousStatus: ItemStatus | null, snapshot: VideoSnapshot): ItemUpdate {
+    if ((previousItem === null) !== (previousStatus === null)) throw new Error("Saved item and status are inconsistent.");
+    const previous = previousItem && previousStatus ? savedItem(previousItem, previousStatus) : null;
+    const integration = itemIntegrations[snapshot.type];
+    const item = integration.reconcileMetadata(previous?.item ?? null, snapshot);
+    const incoming: AppItemStatus = {
+        itemId: item.id, type: item.type, ignored: false, watched: false, parts: {}, knownPartIds: [],
+    };
+    const status = integration.reconcileStatus(previous?.status ?? incoming, incoming, item);
+    return { item, status, feeds: item.creators, fetchedAt: item.metadataFetchedAt };
 }
 
 export async function loadSavedItems(storage: Storage): Promise<AppItemRecord[]> {

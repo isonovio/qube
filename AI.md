@@ -639,3 +639,43 @@ Creator labels on cards are selectable only for followed feeds. If the selected 
 is no longer followed after refresh, the selection returns to all followed feeds.
 Validation: 91 tests, type checking, and production build pass, including all/priority/
 single-feed restrictions, mixed collaborations, count scoping, and no-followed-feed cases.
+
+## Feed video loading (2026-11-13; current)
+
+User verified followed feeds and feed-first filtering. Selected feeds now offer Load
+latest videos (page one, restarts scan) and Load older videos (one page per click).
+BilibiliUpStatus extends existing FeedUserState with videoCursor (nextPage, total,
+seenIds), videosRevision, and videosFetchedAt. The cursor and video updates commit
+atomically; concurrent loads reject stale revisions, local preference edits survive.
+No schema bump or migration. Public upload metadata does not import account watch state.
+
+The API uses /x/space/wbi/arc/search with mid, pn, ps=30, order=pubdate. WBI keys
+come from nav for each page; @noble/hashes supplies the required MD5 implementation.
+Protocol references: https://github.com/NanmiCoder/MediaCrawler/blob/main/media_platform/bilibili/help.py
+and https://github.com/NanmiCoder/MediaCrawler/blob/main/media_platform/bilibili/client.py
+Response reference: https://github.com/yi-zhu/bilibili-API/blob/master/docs/user/space.md
+
+Upload rows supply partial metadata, thumbnails, publication timestamps, and feed
+membership. They do not invent playback or part inventories. Empty partial part lists
+retain existing inventory completeness; newly discovered videos use automatic detail
+loading as they become visible. Existing creator links are merged, videos deduplicate
+by BVID, and watched/ignored flags persist. Records absent from the API are not deleted.
+
+Backfill covers only this endpoint's exposed upload list, not all possible video formats
+or guaranteed collaboration coverage. One page is fetched per click. Changed totals,
+repeated IDs, truncated pages, and API errors stop without advancing the cursor. Remote
+same-count edits can still shift offset pagination undetectably; restart latest to rescan.
+Reaching the end describes this scan, not a permanent guarantee of complete coverage.
+Live authenticated requests remain to be verified in Brave Beta.
+
+Validation: 94 tests, Svelte/TypeScript checking, production build, and whitespace checks pass. Tests cover WBI signing, malformed/truncated responses, metadata/flag preservation, cursor revisions, shifted pages, and atomic rollback.
+
+## Feed loading proxy fix (2026-11-13)
+
+Brave testing exposed a DataCloneError: the selected feed passed through Svelte state
+was a proxy and became a creator in the upload snapshot. loadFeedVideos now accepts
+only a feed ID and reads the plain saved feed and status together before fetching.
+UI proxies no longer reach reconciliation or IndexedDB through this path.
+Regression coverage exercises the request-to-save path with a proxy selection and
+checks video persistence and cursor advancement. All 95 tests, type checking,
+production build, and whitespace checks pass. Live retry remains pending.
