@@ -17,15 +17,17 @@ named functions, focused modules, named Props interfaces, Svelte 5 runes, callba
 The WXT/Svelte extension shell and read-only Bilibili history/metadata experiments work.
 The user confirmed the shell in Brave Browser Beta on 2026-10-24 and supplied live
 single-part collaboration and multipart examples on 2026-11-07 (evidence below).
-The item/feed refactor is implemented. There is no database, functional default queue,
-or automatic history ingestion yet. Next is persistence of tagged records and separate
-user state, preserving integration-specific fields. Completed/replayed live evidence
+The item/feed refactor and IndexedDB persistence are implemented. Loading video details
+saves metadata and initialized/reconciled status locally; the saved-items experiment
+restores them on dashboard startup and supports watched/ignored edits. There is no
+functional default queue or automatic history ingestion yet. Next is browser review
+of persistence, then paginated history persistence. Completed/replayed live evidence
 still needs validation before importing automatic completion.
 
 Stack: Svelte 5, TypeScript, Tailwind, WXT, npm lockfile, mise-pinned Node 24.22.1.
 Use mise run check, mise run test, and mise run build. Load .output/chrome-mv3 as an
 unpacked extension in Brave Beta. After rebuilding, reload at brave://extensions and
-refresh the dashboard. Last checks: zero type errors/warnings, 29 tests, production build.
+refresh the dashboard. Last checks: zero type errors/warnings, 37 tests, production build.
 Fixture tests are not live validation. The new component dispatch is build-checked;
 its appearance should be reviewed in Brave Beta.
 
@@ -71,7 +73,7 @@ This supersedes the earlier platform-specific core video/part/store proposals.
 Fetched metadata and user state are separate serializable records. Metadata reconciliation
 has no user-state argument, so it cannot overwrite priorities, categories, ignored flags,
 manual decisions, or playback evidence. Both tagged item data and tagged status
-extensions must be persisted losslessly when storage is implemented. Raw API transport
+extensions are persisted losslessly in separate object stores. Raw API transport
 DTOs remain private to integration normalization/conversion and are not storage records.
 No credentials or full raw API payloads are retained.
 
@@ -161,18 +163,47 @@ time for a possible later view without pretending it is publication time.
 
 ## Persistence and remaining implementation
 
-Plan storage around items, feeds, itemFeeds, itemStatuses, and feedUserStates. Persist
-whole typed payloads, including integration-owned fields. The physical IndexedDB schema
-and indexes will be implemented next, replacing the old creators/videos/parts-centric
-schema plan. ItemStatus.watched is authoritative stored state. Run metadata/status reconciliation
-within the persistence transaction, reading current status to avoid losing direct user edits.
+Database qube, version 1, uses idb for promise-based IndexedDB access. Storage access contracts live in src/storage/access.ts. Application operations in
+src/app/item-operations.ts and feed-operations.ts compose those accesses, including
+registered integration reconciliation, feed freshness, and preference rules.
+src/app/storage.ts connects the app to IndexedDB. Backend schema, creation, accesses,
+and transaction handling are separate modules under src/storage/indexeddb. Core storage imports no Bilibili types and stores full structured-cloned
+records, retaining integration fields.
 
-Apply reconciled metadata, feeds, and relationships atomically against current stored
-records. User-state edits must be isolated from metadata updates. Store account identity,
-sync cursors, and operational status separately; detect account changes before mixing
-personal state. Repeated imports deduplicate by stable identity. History expiry never
-deletes local records. Commit history pages before advancing cursors and show failures.
-Future work remains in TODO.md: storage, history persistence, followed feeds/preferences,
+- items: key id, full tagged record; publishedAt index on metadata.publishedAt. Unknown
+  dates have no index entry but are retained and included in the saved-items list.
+- feeds: key id, envelope { id, data, fetchedAt }; full tagged feed under data. Timestamp
+  prevents an older snapshot from another item overwriting newer shared feed metadata.
+- itemFeeds: unique compound key [itemId, feedId], indexed by both itemId and feedId.
+- itemStatuses: key itemId, full tagged status including watched/ignored and per-part evidence.
+- feedUserStates: key feedId, followed/priority/categories and retained extension fields.
+
+saveItem uses storage.write with transaction-scoped accesses across all five stores, reads current metadata
+and status, synchronously reconciles, and replaces that item's links from the reconciled
+result. Partial snapshots therefore preserve known links. Feed preferences are created
+unfollowed/unassigned only when absent. Removed relationships never delete feed records
+or preferences. Status and preference edits use their own read-modify-write transactions
+and retain extension fields. Failures abort the entire transaction; network requests
+finish before transactions begin. Storage read/write promises resolve only after commit;
+access callbacks must not wait for network or timers. Connections close on version changes.
+
+The application names its typed item/status pair AppItemRecord.
+The app reads item/status pairs consistently, rejects unsupported tags or mismatched
+identities without changing their data, and displays known publication dates newest
+first, unknown last, with ID tie-breaking. Loading details uses a composition-supplied
+save callback, so integrations do not depend on app/storage implementation. SavedItems
+is a core persistence experiment under src/experiments/components, not the default queue.
+It offers refresh and direct watched/ignored controls. Other tabs can use refresh to
+see updates; automatic cross-tab UI synchronization is not implemented.
+
+Tests use fake-indexeddb in Node and verify close/reopen round trips, all-store rollback,
+concurrent flag edits, partial/stale metadata, new-part reopening, unique relationships,
+shared feed freshness, and retained status/preference extensions. Actual Brave Beta
+reload/close-and-reopen verification remains pending. The history preview is still
+in-memory: no personal history evidence or credentials are persisted in this checkpoint.
+Account-change detection is required before future personal-history import.
+
+Future work remains in TODO.md: browser persistence review, history persistence, followed feeds/preferences,
 release discovery, queue, smart playlists, scheduled refresh, backup. Two-way sync and
 other platforms remain later work.
 
@@ -230,7 +261,8 @@ complete video-subscription mapping. Existing records must survive remote histor
 
 Each history card has a manual video-details request to
 /x/web-interface/view?bvid=… using the existing API host permission and credentialed
-request helper. Nothing is persisted. The preview converts pubdate to epoch milliseconds,
+request helper. Initially nothing was persisted; the 2026-11-09 checkpoint now saves
+metadata/status when details are loaded, while history stays in memory. The preview converts pubdate to epoch milliseconds,
 combines owner and staff by creator ID, and lists pages by part number with their CID
 and duration. Unknown publication time stays unknown; ctime and viewing time are never
 substituted. Inconsistent part counts, duplicated part IDs, invalid creators, mismatched

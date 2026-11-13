@@ -1,0 +1,25 @@
+import type { Item, ItemStatus } from "../models/item.ts";
+import type { Feed, FeedUserState } from "../models/feed.ts";
+
+export type ItemRecord = { item: Item; status: ItemStatus };
+export type FeedRecord = { id: string; data: Feed; fetchedAt: number };
+
+export interface ReadAccess {
+    loadItemRecord(itemId: string): Promise<ItemRecord | null>;
+    loadItemRecords(): Promise<ItemRecord[]>;
+    loadFeed(feedId: string): Promise<FeedRecord | null>;
+    loadFeedPreferences(feedId: string): Promise<FeedUserState | null>;
+}
+
+export interface WriteAccess extends ReadAccess {
+    saveItemRecord(record: ItemRecord): Promise<void>;
+    saveFeed(record: FeedRecord): Promise<void>;
+    saveFeedPreferences(state: FeedUserState): Promise<void>;
+    replaceItemFeeds(itemId: string, feedIds: string[]): Promise<void>;
+}
+
+// Accesses live only within the callback; fetch external data before starting it.
+export interface Storage {
+    read<T>(operation: (access: ReadAccess) => Promise<T>): Promise<T>;
+    write<T>(operation: (access: WriteAccess) => Promise<T>): Promise<T>;
+}

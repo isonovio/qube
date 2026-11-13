@@ -1,6 +1,6 @@
+- [ ] Verify persistence in Brave Beta: save video details, mark watched/ignored, reload or reopen the dashboard, and confirm saved records and flags survive another metadata refresh.
 - [ ] Compare displayed publication time and creator completeness with Bilibili; establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
 - [ ] Validate live history for completed and replayed videos, including missing and zero durations; partial progress and matching part CID/duration are confirmed in a multipart example.
-- [ ] Add IndexedDB persistence for tagged items, feeds, item-feed relationships, and separate item status/feed preferences; retain all typed integration fields, atomically reconcile metadata, and verify round trips, relationship deduplication, and preservation of local flags under the agreed completion/new-part rules.
 - [ ] Persist paginated history imports atomically before advancing cursors; verify end-of-history and repeated-cursor behavior, interrupted/repeated imports, retention, direct watched edits, completion reimports, new-part reopening, and incomplete progress.
 - [ ] Import followed creators and support local priority/category editing; preserve edits on reimport and do not treat history authors as followed feeds.
 - [ ] Discover unwatched releases from feeds, normalize publication dates and creator mappings, deduplicate collaborations, and document feed/backfill coverage limits.

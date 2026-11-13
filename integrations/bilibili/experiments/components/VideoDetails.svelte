@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
     import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
     import { fetchVideo, type VideoMetadata } from "../../api/video";
@@ -6,13 +7,13 @@
     import HistoryPartComparison from "./HistoryPartComparison.svelte";
 
     import { videoSnapshot } from "../../api/video-snapshot";
-    import { bilibiliVideoIntegration } from "../../index";
 
     interface Props {
         record: HistoryRecord;
+        saveMetadata: (snapshot: VideoSnapshot) => Promise<{ item: BilibiliVideo; status: BilibiliVideoStatus }>;
         renderItem: Snippet<[BilibiliVideo, BilibiliVideoStatus]>;
     }
-    let { record, renderItem }: Props = $props();
+    let { record, renderItem, saveMetadata }: Props = $props();
 
     let loading = $state(false);
     let metadata = $state<VideoMetadata | null>(null);
@@ -28,12 +29,9 @@
         const fetchedAt = Date.now();
         try {
             const fetched = await fetchVideo(record.identifier);
-            item = bilibiliVideoIntegration.reconcileMetadata(item, videoSnapshot(fetched, fetchedAt));
-            const incoming: BilibiliVideoStatus = {
-                itemId: item.id, type: "bilibili_video", ignored: false, watched: false,
-                parts: {}, knownPartIds: [],
-            };
-            viewingStatus = bilibiliVideoIntegration.reconcileStatus(viewingStatus ?? incoming, incoming, item);
+            const saved = await saveMetadata(videoSnapshot(fetched, fetchedAt));
+            item = saved.item;
+            viewingStatus = saved.status;
             metadata = fetched;
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not load video details. Please retry.";
@@ -49,10 +47,10 @@
         onclick={load}
         disabled={loading}
     >
-        {loading ? "Loading…" : metadata ? "Reload video details" : "Load video details"}
+        {loading ? "Loading…" : metadata ? "Reload video details" : "Load and save video details"}
     </button>
     <span class="ml-2 text-sm text-muted" role="status">
-        {#if loading}Requesting video details…{:else if metadata}Video details loaded.{/if}
+        {#if loading}Requesting video details…{:else if metadata}Video details saved locally.{/if}
     </span>
     {#if error}<p class="mt-3 text-sm text-red-800" role="alert">{error}</p>{/if}
     {#if metadata}

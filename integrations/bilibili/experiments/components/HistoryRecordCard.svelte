@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
     import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
     import type { HistoryRecord } from "../../api/history";
@@ -7,9 +8,10 @@
 
     interface Props {
         record: HistoryRecord;
+        saveMetadata: (snapshot: VideoSnapshot) => Promise<{ item: BilibiliVideo; status: BilibiliVideoStatus }>;
         renderItem: Snippet<[BilibiliVideo, BilibiliVideoStatus]>;
     }
-    let { record, renderItem }: Props = $props();
+    let { record, renderItem, saveMetadata }: Props = $props();
 </script>
 
 <article class="rounded-xl border border-line bg-white p-5">
@@ -41,6 +43,6 @@
         </div>
     </dl>
     {#key record}
-        <VideoDetails {record} {renderItem} />
+        <VideoDetails {record} {renderItem} {saveMetadata} />
     {/key}
 </article>

@@ -1,11 +1,15 @@
 <script lang="ts">
+    import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
     import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
     import { fetchHistoryPage, type HistoryPage } from "../../api/history";
     import HistoryRecordCard from "./HistoryRecordCard.svelte";
 
-    interface Props { renderItem: Snippet<[BilibiliVideo, BilibiliVideoStatus]> }
-    let { renderItem }: Props = $props();
+    interface Props {
+        renderItem: Snippet<[BilibiliVideo, BilibiliVideoStatus]>;
+        saveMetadata: (snapshot: VideoSnapshot) => Promise<{ item: BilibiliVideo; status: BilibiliVideoStatus }>;
+    }
+    let { renderItem, saveMetadata }: Props = $props();
 
     let loading = $state(false);
     let result = $state<HistoryPage | null>(null);
@@ -30,7 +34,7 @@
     <h2 id="history-title" class="text-xl font-semibold">Bilibili history experiment</h2>
     <p class="mt-3 text-sm leading-relaxed text-muted">
         Sign in to Bilibili in this browser profile, then load one page of recent history.
-        Results stay here until you reload or close this tab. Nothing is saved or changed on Bilibili.
+        History stays in this tab. Loading video details saves metadata locally for review below. Nothing is changed on Bilibili.
     </p>
     <button
         class="mt-5 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent disabled:opacity-60"
@@ -56,7 +60,7 @@
         </p>
         <ul class="mt-5 grid gap-3">
             {#each result.records as record}
-                <li><HistoryRecordCard {record} {renderItem} /></li>
+                <li><HistoryRecordCard {record} {renderItem} {saveMetadata} /></li>
             {/each}
         </ul>
     {/if}

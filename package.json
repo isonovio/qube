@@ -15,11 +15,15 @@
         "@tailwindcss/vite": "^4.3.3",
         "@types/node": "^24.19.2",
         "@wxt-dev/module-svelte": "^2.0.4",
+        "fake-indexeddb": "^6.2.8",
         "svelte": "^5.53.7",
         "svelte-check": "^4.4.4",
         "tailwindcss": "^4.3.3",
         "typescript": "^5.9.3",
         "vite": "^8.1.5",
         "wxt": "^0.21.3"
+    },
+    "dependencies": {
+        "idb": "^8.0.4"
     }
 }
