@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadAllHistory, type HistoryAccess } from "../../../integrations/bilibili/history-source.ts";
+import { loadAllHistory, refreshHistory, type HistoryAccess } from "../../../integrations/bilibili/history-source.ts";
 import type { BilibiliAccountStatus } from "../../../integrations/bilibili/models/account.ts";
 
 function access() {
@@ -58,4 +58,85 @@ test("a later-page failure preserves the committed cursor and stops loading", as
     assert.equal(requests, 2);
     assert.equal(state.current().historyPages, 1);
     assert.equal(state.current().historyCursor?.max, 5);
+});
+
+function historyPage(viewedAt: number, max: number) {
+    return { code: 0, data: {
+        list: [{ title: "Video", view_at: viewedAt, history: { business: "archive", bvid: `BV${max}`, cid: 1, page: 1 } }],
+        cursor: { max, view_at: viewedAt, business: "archive" },
+    } };
+}
+
+test("catch-up crosses its saved time including ties while retaining older-history progress", async (context) => {
+    const state = access();
+    await state.store.applyUpdates({ ...state.current(), historyLatestViewedAt: 100000,
+        historyPages: 9, historyCursor: { max: 99, viewAt: 10, business: "archive" }, historySeenCursors: ["saved"] }, []);
+    const cursors: string[] = [];
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith("/nav")) return Response.json(nav);
+        cursors.push(url.searchParams.get("max")!);
+        return Response.json(historyPage([200, 100, 90][cursors.length - 1]!, cursors.length));
+    });
+    const markers: (number | undefined)[] = [];
+    await refreshHistory(state.store, async () => { markers.push(state.current().historyLatestViewedAt); }, () => false);
+    assert.deepEqual(cursors, ["0", "1", "2"]);
+    assert.deepEqual(markers, [100000, 100000, 200000]);
+    assert.equal(state.current().historyCursor?.max, 99);
+    assert.equal(state.current().historyPages, 9);
+    assert.deepEqual(state.current().historySeenCursors, ["saved"]);
+});
+
+test("stopped catch-up keeps its old boundary so retry starts at the newest page", async (context) => {
+    const state = access();
+    await state.store.applyUpdates({ ...state.current(), historyLatestViewedAt: 100000, historyPages: 1 }, []);
+    const cursors: string[] = [];
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith("/nav")) return Response.json(nav);
+        cursors.push(url.searchParams.get("max")!);
+        return Response.json(historyPage(200, 1));
+    });
+    let stopped = false;
+    await refreshHistory(state.store, async () => { stopped = true; }, () => stopped);
+    assert.equal(state.current().historyLatestViewedAt, 100000);
+    stopped = false;
+    await refreshHistory(state.store, async () => { stopped = true; }, () => stopped);
+    assert.deepEqual(cursors, ["0", "0"]);
+});
+
+test("first automatic history load establishes recent and older cursors with one page", async (context) => {
+    const state = access();
+    let requests = 0;
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        if (String(input).includes("/nav")) return Response.json(nav);
+        requests++;
+        return Response.json(historyPage(200, 1));
+    });
+    await refreshHistory(state.store, async () => {}, () => false);
+    assert.equal(requests, 1);
+    assert.equal(state.current().historyLatestViewedAt, 200000);
+    assert.equal(state.current().historyCursor?.max, 1);
+    assert.equal(state.current().historyPages, 1);
+});
+
+test("automatic history never fetches history for an unknown account", async (context) => {
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        assert.ok(String(input).includes("/nav"));
+        return Response.json(nav);
+    });
+    await assert.rejects(refreshHistory({ async loadAccountStatus() { return null; }, async applyUpdates() {
+        assert.fail("unknown account must not write");
+    } }, async () => {}, () => false), /Confirm this account/);
+});
+
+test("failed catch-up retains its boundary and rejects a repeated source cursor", async (context) => {
+    const state = access();
+    await state.store.applyUpdates({ ...state.current(), historyLatestViewedAt: 100000, historyPages: 2 }, []);
+    let savedPages = 0;
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) =>
+        Response.json(String(input).includes("/nav") ? nav : historyPage(200, 1)));
+    await assert.rejects(refreshHistory(state.store, async () => { savedPages++; }, () => false), /saved position/);
+    assert.equal(savedPages, 1);
+    assert.equal(state.current().historyLatestViewedAt, 100000);
 });

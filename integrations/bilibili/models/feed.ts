@@ -21,6 +21,7 @@ export interface BilibiliUpStatus extends FeedUserState {
         total: number;
         seenIds: string[];
     };
+    videoHeadIds?: string[];
     videosRevision?: number;
     videosFetchedAt?: number;
 }

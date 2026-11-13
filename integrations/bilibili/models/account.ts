@@ -10,6 +10,7 @@ export interface BilibiliAccountStatus extends AccountStatus {
     integration: "bilibili";
     followedFeedIds?: string[];
     followingsFetchedAt?: number;
+    historyLatestViewedAt?: number;
     historyCursor: HistoryCursor | null;
     historySeenCursors: string[];
     historyStopReason: string;

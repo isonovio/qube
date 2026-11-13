@@ -1,27 +1,29 @@
 <script lang="ts">
-    import { onDestroy } from "svelte";
+    import { onDestroy, onMount } from "svelte";
     import { approveAccount } from "../app/account-operations";
     import { libraryStorage } from "../app/storage";
     import { followingsAccess } from "../app/followings-operations";
     import { loadFollowings } from "../../integrations/bilibili/followings-source";
+    import { loadSavedFeeds } from "../app/feed-operations";
+    import { refreshFeedVideos } from "../app/feed-video-operations";
     import { historyAccess } from "../app/source-operations";
-    import { loadHistory, loadAllHistory, type HistoryLoadResult } from "../../integrations/bilibili/history-source";
+    import { loadHistory, loadAllHistory, refreshHistory, type HistoryLoadResult } from "../../integrations/bilibili/history-source";
     import { UnknownAccountError } from "../../integrations/bilibili/api/account-history";
     import type { BilibiliSession } from "../../integrations/bilibili/api/account";
 
-    interface Props { changed: () => Promise<void> }
-    let { changed }: Props = $props();
-    let busy = $state(false);
+    interface Props { changed: () => Promise<void>; busy?: boolean }
+    let { changed, busy = $bindable(false) }: Props = $props();
     let pending = $state<BilibiliSession | null>(null);
     let message = $state("");
     let error = $state("");
 
-    type LoadMode = "recent" | "resume" | "all" | "feeds";
+    type LoadMode = "recent" | "resume" | "all" | "feeds" | "refresh";
     let pendingMode: LoadMode = "recent";
     let stopRequested = $state(false);
     let loadingAll = $state(false);
     let destroyed = false;
     onDestroy(() => { destroyed = true; });
+    onMount(() => { void load("refresh"); });
 
     async function showProgress(result: HistoryLoadResult): Promise<void> {
         if (destroyed) return;
@@ -35,12 +37,47 @@
         pending = null;
         pendingMode = mode;
         stopRequested = false;
-        loadingAll = mode === "all" || mode === "feeds";
+        loadingAll = mode === "all" || mode === "feeds" || mode === "refresh";
         message = "";
         error = "";
         try {
             const access = historyAccess(await libraryStorage());
-            if (mode === "feeds") {
+            if (mode === "refresh") {
+                const storage = await libraryStorage();
+                message = "Refreshing history…";
+                try {
+                    await refreshHistory(access, async (pages) => {
+                        message = `Refreshing history: ${pages} page(s).`;
+                        await changed();
+                    }, () => stopRequested || destroyed);
+                } catch (cause) {
+                    if (cause instanceof UnknownAccountError) pending = cause.account;
+                    else error = cause instanceof Error ? cause.message : "Could not refresh history.";
+                }
+                if (!stopRequested && !destroyed && !pending) {
+                    message = "Refreshing followed feeds…";
+                    try {
+                        const result = await loadFollowings(followingsAccess(storage), (loaded, total) => {
+                            if (!destroyed) message = `Refreshing followed feeds: ${loaded} / ${total}`;
+                        }, () => stopRequested || destroyed);
+                        if (result && !destroyed) await changed();
+                    } catch (cause) {
+                        if (cause instanceof UnknownAccountError) pending = cause.account;
+                        else error = [error, cause instanceof Error ? cause.message : "Could not refresh followed feeds."].filter(Boolean).join(" ");
+                    }
+                }
+                const feeds = (await loadSavedFeeds(storage)).filter((record) => record.preferences.followed);
+                for (const { feed } of feeds) {
+                    if (stopRequested || destroyed) break;
+                    message = `Refreshing ${feed.metadata.name}…`;
+                    await refreshFeedVideos(storage, feed.id, async (loaded) => {
+                        message = `Refreshing ${feed.metadata.name}: ${loaded} videos.`;
+                        await changed();
+                    }, () => stopRequested || destroyed);
+                    if (!stopRequested && !destroyed) await new Promise((resolve) => setTimeout(resolve, 500));
+                }
+                message = stopRequested ? "Refresh stopped. Saved progress is retained." : "Refresh finished.";
+            } else if (mode === "feeds") {
                 const result = await loadFollowings(followingsAccess(await libraryStorage()), (loaded, total) => {
                     if (!destroyed) message = `Loading followed feeds: ${loaded} / ${total}`;
                 }, () => stopRequested || destroyed);
@@ -54,7 +91,7 @@
             } else await showProgress(await loadHistory(access, { mode }));
         } catch (cause) {
             if (cause instanceof UnknownAccountError) pending = cause.account;
-            else error = cause instanceof Error ? cause.message : "Could not load history.";
+            else error = [error, cause instanceof Error ? cause.message : "Could not load updates."].filter(Boolean).join(" ");
         } finally { busy = false; loadingAll = false; }
     }
 
@@ -75,6 +112,7 @@
 
 <div class="flex flex-col gap-2">
     <div class="flex flex-wrap gap-2">
+        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("refresh")}>Refresh updates</button>
         <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("recent")}>Load history</button>
         <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("resume")}>Load older history</button>
         <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("all")}>Load all history</button>

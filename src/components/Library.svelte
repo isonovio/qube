@@ -21,6 +21,7 @@
     let error = $state("");
     let pending = $state<string[]>([]);
     let savingPriority = $state(false);
+    let syncing = $state(false);
     let request = 0;
     const followedFeedIds = $derived(new Set(feeds.filter((record) => record.preferences.followed).map((record) => record.feed.id)));
     const groups = $derived(groupFeeds(feeds));
@@ -90,7 +91,7 @@
     <header class="flex flex-wrap items-start justify-between gap-3 border-b p-4">
         <h1 class="text-xl font-bold">Qube</h1>
         <div class="flex flex-wrap items-start gap-2">
-            <LibraryControls changed={refresh} />
+            <LibraryControls changed={refresh} bind:busy={syncing} />
             <button class="rounded border px-3 py-2" disabled={loading} onclick={refresh}>Refresh library</button>
         </div>
     </header>
@@ -110,7 +111,7 @@
             </div>
             {#if activeFeed}
                 {#key activeFeed.feed.id}
-                    <FeedVideoControls feed={activeFeed.feed} status={activeFeed.preferences} changed={refresh} />
+                    <FeedVideoControls feed={activeFeed.feed} status={activeFeed.preferences} changed={refresh} bind:busy={syncing} />
                 {/key}
             {/if}
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">

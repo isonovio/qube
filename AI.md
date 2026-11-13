@@ -679,3 +679,55 @@ UI proxies no longer reach reconciliation or IndexedDB through this path.
 Regression coverage exercises the request-to-save path with a proxy selection and
 checks video persistence and cursor advancement. All 95 tests, type checking,
 production build, and whitespace checks pass. Live retry remains pending.
+
+
+## Load all videos and opening-time catch-up (2026-11-13)
+
+Each selected feed now has Load all videos, processing from page one through the upload
+list with 500ms between pages, progress, and Stop. Committed pages remain available;
+Load older videos resumes the backfill. Leaving the feed stops further pages.
+
+Dashboard mount starts Refresh updates once: current Bilibili account history, then
+all saved followed feeds sequentially. The same button retries manually. Controls
+share a dashboard busy flag, preventing overlapping manual/automatic loads within that
+dashboard; cross-tab stale writes still fail revision checks. Stop/close stops subsequent
+requests. History requires known-account approval and checks identity before/after each
+page; an unknown account exposes the existing confirmation UI, never silently approves.
+Public feed metadata refresh can proceed independently of account-history approval.
+Errors remain visible; a feed error stops the remaining feed batch rather than repeatedly
+hitting a potentially rate-limited endpoint. History errors do not block public feeds.
+
+BilibiliUpStatus.videoHeadIds stores the first page's IDs as a catch-up boundary, separate
+from videoCursor for older-page pagination. Automatic refresh starts at page one and
+processes pages through overlap with that boundary (or the source end). For existing
+records without head IDs it uses the saved backfill seenIds. Intermediate pages save
+items/revision but retain the old head marker; only reaching the boundary advances it.
+BilibiliAccountStatus.historyLatestViewedAt provides the analogous history boundary.
+History catch-up processes timestamps equal to the boundary and continues until strictly
+older to avoid missing ties, or until an empty page. Its fallback for existing records
+is the saved older cursor time. Unknown/unusable/repeated pagination fails without
+advancing the completion marker. Catch-up retains older-history pagination fields.
+
+With no saved boundary, automatic loading establishes one with a single recent page,
+including an older-page cursor for new records. Full backfill remains explicit through
+Load all. No schema bump, raw history entity, or new store is introduced. Feed offset
+cursors remain unchanged during catch-up; if uploads changed their totals, older-page
+continuation rejects and requires restarting latest/all. This avoids claiming an old
+page number is still safe. Existing API coverage limits still apply.
+
+Tests cover full feed pagination, Stop, multi-page catch-up, marker advancement only on
+completion, interrupted retry, history timestamp ties, unknown accounts, repeated
+cursors, bootstrapping, and retained older cursors. Live Brave verification is pending.
+Validation: all 102 tests pass; Svelte/TypeScript checking reports zero errors/warnings,
+production build and whitespace checks pass. No commit made.
+
+
+## Opening refresh includes followed feeds (2026-11-13)
+
+Opening the dashboard and Refresh updates now run history catch-up, a complete followed
+feed refresh, then video catch-up using the newly read saved follow union. Newly followed
+creators participate immediately; unfollowed creators are excluded unless another known
+account still follows them. Approval, account checks, progress, Stop, and atomic follow
+replacement reuse the existing follow loader. Failed follow refresh keeps saved membership
+and displays the error; video refresh can still use the saved feeds. An account already
+awaiting approval is not asked for personal follow data before confirmation.

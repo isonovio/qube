@@ -1,10 +1,12 @@
+- [ ] Verify automatic dashboard catch-up in Brave Beta: current approved account history, refreshed follow membership (new follows/unfollows), every followed feed, multiple pages to saved boundaries, Stop/reopen, errors, and unknown-account confirmation.
+- [ ] Verify Load all videos in Brave Beta: complete pagination, Stop, saved older-page continuation, and unchanged watched/ignored flags.
 - [ ] Verify feed video loading in Brave Beta: latest/older pages, saved cursor after reload, preserved flags, API errors, and restart when the upload list changes.
 - [ ] Verify Load all history in Brave Beta, including new-account confirmation, progress, Stop, and continuation from the saved cursor.
 - [ ] Compare displayed publication time and creator completeness with Bilibili; establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
 - [ ] Validate live history for completed and replayed videos, including missing and zero durations; partial progress and matching part CID/duration are confirmed in a multipart example.
 - [ ] Add saved smart playlists with structured filters for categories, priorities, and watch state, ordered newest first.
 - [ ] Validate logged-out responses, account-change detection before mixing personal state, rate limits, and interrupted requests/imports.
-- [ ] Add automatic platform refresh with visible last success/failure, no overlapping runs, and interruption recovery.
+- [ ] Extend opening-time refresh with scheduled platform refresh and persisted last success/failure.
 - [ ] Add versioned manual backup export/import.
 - [ ] Later: add automatic backup.
 - [ ] Later: investigate YouTube and Nebula integrations separately.
