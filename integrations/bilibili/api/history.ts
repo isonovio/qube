@@ -15,7 +15,10 @@ export interface HistoryRecord {
     publishedAt: null;
 }
 
+export type HistoryCursor = { max: number; viewAt: number; business: string };
+
 export interface HistoryPage {
+    nextCursor: HistoryCursor | null;
     records: HistoryRecord[];
     received: number;
     unsupported: number;
@@ -54,7 +57,14 @@ export function normalizeHistory(payload: unknown): HistoryPage {
     const list = object(response.data).list;
     if (!Array.isArray(list)) throw new Error("Bilibili returned an invalid history list.");
 
-    const page: HistoryPage = { records: [], received: list.length, unsupported: 0, invalid: 0 };
+    const cursor = object(object(response.data).cursor);
+    const max = number(cursor.max);
+    const viewAt = number(cursor.view_at);
+    const nextCursor = list.length > 0 && max !== null && Number.isSafeInteger(max) && max > 0
+        && viewAt !== null && Number.isSafeInteger(viewAt) && viewAt > 0
+        && typeof cursor.business === "string" && cursor.business.length > 0
+        ? { max, viewAt, business: cursor.business } : null;
+    const page: HistoryPage = { records: [], received: list.length, unsupported: 0, invalid: 0, nextCursor };
     for (const item of list) {
         const row = object(item);
         const history = object(row.history);
@@ -95,6 +105,16 @@ export function normalizeHistory(payload: unknown): HistoryPage {
     return page;
 }
 
-export async function fetchHistoryPage(): Promise<HistoryPage> {
-    return normalizeHistory(await request("https://api.bilibili.com/x/web-interface/history/cursor?max=0&view_at=0&type=all&ps=30"));
+export function historyCursorKey(cursor: HistoryCursor): string {
+    return JSON.stringify([cursor.max, cursor.viewAt, cursor.business]);
+}
+
+export async function fetchHistoryPage(cursor: HistoryCursor | null = null): Promise<HistoryPage> {
+    const url = new URL("https://api.bilibili.com/x/web-interface/history/cursor");
+    url.searchParams.set("max", String(cursor?.max ?? 0));
+    url.searchParams.set("view_at", String(cursor?.viewAt ?? 0));
+    url.searchParams.set("type", "all");
+    url.searchParams.set("ps", "30");
+    if (cursor) url.searchParams.set("business", cursor.business);
+    return normalizeHistory(await request(url.toString()));
 }

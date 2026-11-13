@@ -20,8 +20,7 @@ single-part collaboration and multipart examples on 2026-11-07 (evidence below).
 The item/feed refactor and IndexedDB persistence are implemented. Loading video details
 saves metadata and initialized/reconciled status locally; the saved-items experiment
 restores them on dashboard startup and supports watched/ignored edits. There is no
-functional default queue or automatic history ingestion yet. Next is browser review
-of persistence, then paginated history persistence. Completed/replayed live evidence
+functional default queue or automatic history ingestion yet. Browser persistence was confirmed by the user on 2026-11-12. Next is paginated history persistence. Completed/replayed live evidence
 still needs validation before importing automatic completion.
 
 Stack: Svelte 5, TypeScript, Tailwind, WXT, npm lockfile, mise-pinned Node 24.22.1.
@@ -163,7 +162,7 @@ time for a possible later view without pretending it is publication time.
 
 ## Persistence and remaining implementation
 
-Database qube, version 1, uses idb for promise-based IndexedDB access. Storage access contracts live in src/storage/access.ts. Application operations in
+Database qube, version 2, uses idb for promise-based IndexedDB access. Storage access contracts live in src/storage/access.ts. Application operations in
 src/app/item-operations.ts and feed-operations.ts compose those accesses, including
 registered integration reconciliation, feed freshness, and preference rules.
 src/app/storage.ts connects the app to IndexedDB. Backend schema, creation, accesses,
@@ -178,7 +177,7 @@ records, retaining integration fields.
 - itemStatuses: key itemId, full tagged status including watched/ignored and per-part evidence.
 - feedUserStates: key feedId, followed/priority/categories and retained extension fields.
 
-saveItem uses storage.write with transaction-scoped accesses across all five stores, reads current metadata
+saveItem uses storage.write with transaction-scoped accesses across all six stores, reads current metadata
 and status, synchronously reconciles, and replaces that item's links from the reconciled
 result. Partial snapshots therefore preserve known links. Feed preferences are created
 unfollowed/unassigned only when absent. Removed relationships never delete feed records
@@ -198,12 +197,11 @@ see updates; automatic cross-tab UI synchronization is not implemented.
 
 Tests use fake-indexeddb in Node and verify close/reopen round trips, all-store rollback,
 concurrent flag edits, partial/stale metadata, new-part reopening, unique relationships,
-shared feed freshness, and retained status/preference extensions. Actual Brave Beta
-reload/close-and-reopen verification remains pending. The history preview is still
+shared feed freshness, and retained status/preference extensions. The user confirmed the Brave Beta persistence checklist passed on 2026-11-12: saved details and watched/ignored flags survive reload, reopen, and metadata refresh without duplication. The history preview is still
 in-memory: no personal history evidence or credentials are persisted in this checkpoint.
 Account-change detection is required before future personal-history import.
 
-Future work remains in TODO.md: browser persistence review, history persistence, followed feeds/preferences,
+Future work remains in TODO.md: history persistence, followed feeds/preferences,
 release discovery, queue, smart playlists, scheduled refresh, backup. Two-way sync and
 other platforms remain later work.
 
@@ -321,3 +319,69 @@ of the part's duration, so it does not establish completion. It provides no watc
 for parts 1 or 3. Completed-part sentinel behavior and replay behavior remain unverified.
 Any storage design must preserve part identity and avoid treating one part's completion
 as whole-video completion.
+
+
+## History pagination checkpoint (2026-11-12)
+
+The read-only history experiment now accepts server cursors and offers Load older history.
+Cursor max/view_at/business follow the previously inspected importer. Raw page length,
+not the number of supported videos, determines an empty page. Missing/malformed cursors
+stop pagination with an explanation. Repeated cursors stop traversal; failed requests
+preserve the current page and cursor for retry. Reload recent history resets traversal
+only after a successful request. History remains in memory, with no automatic completion
+or account-bound imports yet. Live completed/replayed evidence and account-change handling
+remain prerequisites for persistent history ingestion.
+
+
+## Account-aware history preview
+
+The user confirmed manual pagination behavior. The preview now obtains the signed-in
+account from /x/web-interface/nav before and after each history page. It retains only
+mid (as an ID string) and optional uname, not other account fields or credentials.
+Older-page requests require the existing preview account ID. A mismatch before the
+request prevents fetching history; a mismatch or failed identity check afterward rejects
+the fetched page. Existing preview data, pagination state, and account label survive
+errors. Load recent history starts a new preview for the currently verified account.
+
+These checks detect observed account changes, but the separate API requests are not an
+atomic server snapshot: an account switch and switch back between checks cannot be
+excluded. Personal history is still not persisted. Persistent imports must additionally
+bind their stored checkpoint to an account and check ownership inside the write
+transaction; this preview guard alone is not sufficient for database account isolation.
+
+Endpoint fields were checked against a working client implementation:
+https://github.com/Zero-wyc/ZViewerCLI/blob/main/bilibili.go
+Tests cover strict identity normalization, same-ID name changes, mismatched accounts,
+logout during a request, failed verification, cursor retry, and fresh-preview reset.
+Live Brave verification of this account-aware checkpoint remains pending.
+
+
+## Known accounts
+
+Accounts are an approved set keyed by (integration, accountId), with no one-account-per-
+platform restriction. All known accounts contribute to the same library. The integration
+namespaces identity; it is not an approval slot. KnownAccount stores identity, optional
+display name, and approvedAt. No credentials or unrelated account fields are retained.
+Version 2 adds the knownAccounts store without modifying version-1 records or indexes.
+Repeated confirmation preserves the original approval time.
+
+An unknown Bilibili account is shown by name and ID, with Add known account and continue
+and Not now actions. Unknown accounts do not fetch history pages. Confirmation stores
+only the exact displayed identity, then starts a fresh, account-checked history request.
+If the session switched meanwhile, the new identity requires its own confirmation.
+Known accounts survive reload and do not prompt again. Public video metadata refreshes
+and local watched/ignored actions remain independent of account approval.
+
+Application account operations include writeAccountUpdates: it checks known status in
+the same write transaction as account-derived record updates and rolls back on failure.
+History persistence is not implemented yet; its future page/cursor write must use this
+guard. Each import cursor must be keyed by account identity, and feed membership must
+retain its contributing account so one account's unfollow cannot erase another's.
+The preview's before/after identity checks still have the non-atomic limitation above.
+No account-removal UI is implemented in this checkpoint.
+
+Validation: 52 tests pass; type checking and production build pass. Tests include v1-to-v2
+migration, retained indexes/data, independent same-platform accounts and equal IDs on
+different integrations, reopen persistence, unknown-account refusal, atomic rollback,
+and switching accounts between confirmation and the fresh request. Live confirmation
+and reload behavior remains to be verified in Brave Beta.

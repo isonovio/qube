@@ -4,6 +4,9 @@ import type { LibrarySchema, storeNames } from "./schema.ts";
 
 export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof storeNames, "readonly" | "readwrite">): ReadAccess {
     return {
+        async loadKnownAccount(identity) {
+            return await tx.objectStore("knownAccounts").get([identity.integration, identity.accountId]) ?? null;
+        },
         async loadItemRecord(itemId) {
             const [item, status] = await Promise.all([
                 tx.objectStore("items").get(itemId), tx.objectStore("itemStatuses").get(itemId),
@@ -31,6 +34,7 @@ export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof store
 export function createWriteAccess(tx: IDBPTransaction<LibrarySchema, typeof storeNames, "readwrite">): WriteAccess {
     return {
         ...createReadAccess(tx),
+        async saveKnownAccount(account) { await tx.objectStore("knownAccounts").put(account); },
         async saveItemRecord({ item, status }) {
             if (item.id !== status.itemId) throw new Error("Item and status identities must match.");
             await tx.objectStore("items").put(item);

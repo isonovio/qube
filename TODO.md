@@ -1,4 +1,4 @@
-- [ ] Verify persistence in Brave Beta: save video details, mark watched/ignored, reload or reopen the dashboard, and confirm saved records and flags survive another metadata refresh.
+- [ ] Verify known-account confirmation in Brave Beta: decline, approve, reload without another prompt, and check logged-out/account-change handling.
 - [ ] Compare displayed publication time and creator completeness with Bilibili; establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
 - [ ] Validate live history for completed and replayed videos, including missing and zero durations; partial progress and matching part CID/duration are confirmed in a multipart example.
 - [ ] Persist paginated history imports atomically before advancing cursors; verify end-of-history and repeated-cursor behavior, interrupted/repeated imports, retention, direct watched edits, completion reimports, new-part reopening, and incomplete progress.
