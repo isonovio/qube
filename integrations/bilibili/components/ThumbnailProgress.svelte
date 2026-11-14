@@ -8,7 +8,7 @@
     const weighted = $derived(progress.segments.every((segment) => segment.total !== null));
 </script>
 
-<div class="pointer-events-none absolute right-2 bottom-3 rounded bg-white/70 px-2 py-1 text-sm font-semibold text-black" title="Recorded playback. Parts without playback evidence count as zero; manually marking watched does not invent playback time.">
+<div class="pointer-events-none absolute right-2 bottom-3 bg-white/70 px-2 py-1 text-sm font-semibold text-black" title="Recorded playback. Parts without playback evidence count as zero; manually marking watched does not invent playback time.">
     {#if !progress.completeInventory && progress.segments.length}Known parts · {/if}{formatDuration(progress.watched)} / {formatDuration(progress.total)}
 </div>
 <div class="pointer-events-none absolute inset-x-0 bottom-0 flex h-2 gap-0.5" aria-label="Recorded playback by part">

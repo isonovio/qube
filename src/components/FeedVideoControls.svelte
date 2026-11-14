@@ -62,10 +62,10 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-2">
-    <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load(true)}>Load latest videos</button>
-    <button class="rounded border px-3 py-2" disabled={busy || !status.videoCursor?.nextPage} onclick={() => load(false)}>Load older videos</button>
-    <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("all")}>Load all videos</button>
-    {#if loadingAll}<button class="rounded border px-3 py-2" disabled={stopped} onclick={() => stopped = true}>{stopped ? "Stopping…" : "Stop"}</button>{/if}
+    <button disabled={busy} onclick={() => load(true)}>Load latest videos</button>
+    <button disabled={busy || !status.videoCursor?.nextPage} onclick={() => load(false)}>Load older videos</button>
+    <button disabled={busy} onclick={() => load("all")}>Load all videos</button>
+    {#if loadingAll}<button disabled={stopped} onclick={() => stopped = true}>{stopped ? "Stopping…" : "Stop"}</button>{/if}
     {#if message}<span role="status">{message}</span>{/if}
     {#if status.videoCursor?.nextPage === null}<span>Reached the end of this upload list.</span>{/if}
     {#if error}<span role="alert">{error}</span>{/if}

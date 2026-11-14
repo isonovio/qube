@@ -107,23 +107,24 @@
     }
 </script>
 
-<div class="flex flex-col gap-2">
-    <div class="flex flex-wrap gap-2">
-        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("refresh")}>Refresh updates</button>
-        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("recent")}>Load history</button>
-        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("resume")}>Load older history</button>
-        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("all")}>Load all history</button>
-        <button class="rounded border px-3 py-2" disabled={busy} onclick={() => load("feeds")}>Load followed feeds</button>
-        {#if loadingAll}<button class="rounded border px-3 py-2" disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
+<section class="flex flex-col gap-2" aria-label="Bilibili loading controls">
+    <div class="flex flex-wrap items-center gap-2">
+        <h2 class="font-semibold">Bilibili</h2>
+        <button disabled={busy} onclick={() => load("refresh")}>Refresh updates</button>
+        <button disabled={busy} onclick={() => load("recent")}>Load history</button>
+        <button disabled={busy} onclick={() => load("resume")}>Load older history</button>
+        <button disabled={busy} onclick={() => load("all")}>Load all history</button>
+        <button disabled={busy} onclick={() => load("feeds")}>Load followed feeds</button>
+        {#if loadingAll}<button disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
         {#if busy}<span role="status">Loading…</span>{/if}
     </div>
     {#if pending}
         <div class="flex flex-wrap items-center gap-2 border p-2">
             <span>Add Bilibili account {pending.name ?? ""} ({pending.id}) to this library?</span>
-            <button class="rounded border px-3 py-2" disabled={busy} onclick={confirm}>Confirm</button>
-            <button class="rounded border px-3 py-2" disabled={busy} onclick={() => pending = null}>Cancel</button>
+            <button disabled={busy} onclick={confirm}>Confirm</button>
+            <button disabled={busy} onclick={() => pending = null}>Cancel</button>
         </div>
     {/if}
     {#if message}<p class="text-sm" role="status">{message}</p>{/if}
     {#if error}<p role="alert">{error}</p>{/if}
-</div>
+</section>

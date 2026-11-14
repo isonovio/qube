@@ -50,13 +50,13 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Queue selection">
-    <button class="rounded border px-3 py-2" aria-pressed={selecting} disabled={saving} onclick={() => { selecting = !selecting; selectedIds = []; error = ""; }}>{selecting ? "Done" : "Multiselect"}</button>
+    <button aria-pressed={selecting} disabled={saving} onclick={() => { selecting = !selecting; selectedIds = []; error = ""; }}>{selecting ? "Done" : "Multiselect"}</button>
     {#if selecting}
-        <button class="rounded border px-3 py-2" disabled={saving || !records.length} onclick={() => selectedIds = [...visibleIds]}>Select all</button>
-        <button class="rounded border px-3 py-2" disabled={saving || !selected.size} onclick={() => selectedIds = []}>Clear selection</button>
+        <button disabled={saving || !records.length} onclick={() => selectedIds = [...visibleIds]}>Select all</button>
+        <button disabled={saving || !selected.size} onclick={() => selectedIds = []}>Clear selection</button>
         <span role="status">{selected.size} selected</span>
         {#each [{ state: "watched", label: "Mark Watched" }, { state: "watch_later", label: "Watch Later" }, { state: "ignored", label: "Ignored" }] as action}
-            <button class="rounded border px-3 py-2" disabled={saving || pending.length > 0 || !selected.size} onclick={() => apply(action.state as ItemState)}>{action.label}</button>
+            <button disabled={saving || pending.length > 0 || !selected.size} onclick={() => apply(action.state as ItemState)}>{action.label}</button>
         {/each}
         {#if saving}<span role="status">Saving…</span>{/if}
     {/if}

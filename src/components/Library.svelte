@@ -159,12 +159,12 @@
 </script>
 
 <div class="flex h-dvh flex-col overflow-hidden font-sans">
-    <header class="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b p-4">
-        <h1 class="text-xl font-bold">Qube</h1>
-        <div class="flex flex-wrap items-start gap-2">
-            <LibraryControls changed={() => refreshChanges()} bind:busy={syncing} />
-            <button class="rounded border px-3 py-2" disabled={loading} onclick={() => { void refresh().catch(() => {}); }}>Refresh library</button>
+    <header class="flex shrink-0 flex-col items-start gap-2 border-b p-4">
+        <div class="flex flex-wrap items-center gap-4">
+            <h1 class="text-xl font-bold">Qube</h1>
+            <button disabled={loading} onclick={() => { void refresh().catch(() => {}); }}>Refresh library</button>
         </div>
+        <LibraryControls changed={() => refreshChanges()} bind:busy={syncing} />
     </header>
     <div class="grid min-h-0 flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
         <aside class="overflow-y-auto overscroll-contain border-r p-3"><QueueFilters {groups} {categories} changed={() => refreshChanges()} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
@@ -179,7 +179,7 @@
                 <div class="flex shrink-0 items-center gap-2" role="group" aria-label="Assign feed priority">
                     <span>Priority</span>
                     {#each priorities as priority}
-                        <button class="rounded border px-3 py-2 aria-pressed:font-bold aria-pressed:underline" aria-label={priority === null ? "Clear priority" : `Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority ?? "None"}</button>
+                        <button class="aria-pressed:font-bold aria-pressed:underline" aria-label={priority === null ? "Clear priority" : `Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority ?? "None"}</button>
                     {/each}
                 </div>
             {/if}
@@ -195,7 +195,7 @@
                     <h3 class="font-bold">Feeds ({categoryFeeds.length})</h3>
                     <div class="flex flex-wrap gap-2">
                         {#each categoryFeeds as { feed } (feed.id)}
-                            <button class="rounded border px-3 py-2" onclick={() => selected = { type: "feed", feedId: feed.id }}>{feed.metadata.name}</button>
+                            <button onclick={() => selected = { type: "feed", feedId: feed.id }}>{feed.metadata.name}</button>
                         {/each}
                     </div>
                     {#if categoryFeeds.length === 0}<p>No followed feeds in this category.</p>{/if}
@@ -203,7 +203,7 @@
             {/if}
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
                 {#each ["all", "unwatched", "watch_later", "watched", "ignored"] as choice}
-                    <button class="rounded border px-3 py-2 capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice.replace("_", " ")} ({counts[choice as StatusFilter]})</button>
+                    <button class="capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice.replace("_", " ")} ({counts[choice as StatusFilter]})</button>
                 {/each}
                 {#if loading}<span role="status">Loading…</span>{/if}
             </div>

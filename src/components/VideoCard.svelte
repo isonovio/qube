@@ -61,7 +61,7 @@
         <ThumbnailProgress item={record.item} status={record.status} />
         <ItemStateButtons state={record.status.state} {busy} update={(state) => update(record.item.id, state)} />
         {#if selecting}
-            <label class="absolute top-2 right-2 flex items-center rounded bg-white/90 p-2">
+            <label class="absolute top-2 right-2 flex items-center bg-white/90 p-2">
                 <input type="checkbox" class="size-5" aria-label={`Select ${record.item.metadata.title}`} checked={selected} disabled={busy} onchange={toggle} />
             </label>
         {/if}
@@ -70,7 +70,7 @@
         <a class="font-bold break-words" href={record.item.metadata.url} target="_blank" rel="noreferrer">{record.item.metadata.title}</a>
         <div class="flex flex-wrap gap-2 text-sm">
             {#each record.item.creators as feed (feed.id)}
-                {#if followedFeedIds.has(feed.id)}<button class="underline" onclick={() => selectFeed(feed.id)}>{feed.metadata.name}</button>
+                {#if followedFeedIds.has(feed.id)}<button class="p-0 underline" onclick={() => selectFeed(feed.id)}>{feed.metadata.name}</button>
                 {:else}<span>{feed.metadata.name}</span>{/if}
             {/each}
         </div>
@@ -78,7 +78,7 @@
         {#if loadingDetails}<p class="text-sm" role="status">Loading details…</p>{/if}
         {#if detailError}
             <p class="text-sm" role="alert">{detailError}</p>
-            <button class="self-start rounded border px-2 py-1 text-sm" disabled={loadingDetails} onclick={() => loadDetails(true)}>Retry details</button>
+            <button class="self-start px-2 py-1 text-sm" disabled={loadingDetails} onclick={() => loadDetails(true)}>Retry details</button>
         {/if}
     </div>
 </article>

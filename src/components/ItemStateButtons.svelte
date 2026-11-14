@@ -16,7 +16,7 @@
 
 <div class="absolute top-2 left-2 flex gap-1">
     {#each actions as action}
-        <button class="rounded bg-white/70 px-3 py-2 text-black aria-pressed:bg-white/95 aria-pressed:ring-2 aria-pressed:ring-inset"
+        <button class="bg-white/70 text-black aria-pressed:bg-white/95 aria-pressed:ring-2 aria-pressed:ring-inset"
             aria-label={action.label} title={state === action.state ? `${action.label} — click to mark unwatched` : action.label}
             aria-pressed={state === action.state} disabled={busy}
             onclick={() => update(state === action.state ? "unwatched" : action.state)}>

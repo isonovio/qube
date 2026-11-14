@@ -5,5 +5,20 @@
     --font-sans: system-ui, sans-serif;
 }
 
+@layer base {
+    button {
+        @apply rounded-none border-0 px-3 py-1;
+    }
+}
+
 button:not(:disabled) { cursor: pointer; }
+button:not(:disabled):hover {
+    @apply bg-gray-100;
+    outline: 1px dotted var(--color-gray-500);
+    outline-offset: -1px;
+}
+button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
 button:disabled { opacity: 0.5; }

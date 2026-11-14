@@ -923,3 +923,9 @@ This is a user-requested exception to the earlier color-free styling preference.
 - Initial/manual refresh still reads the full library. Consider indexed paging or lightweight queue summaries only if measurements show this remaining cost warrants it.
 - Prior behavior was user-verified. TODO now separates the three integration/model investigations and automatic completion into Backlog.
 - Validation: 121 tests passed; Svelte checks and production build passed. An isolated headless Brave Beta fixture with 20,000 variable-height records mounted 15 initial cards, reached the final item, resized to one column, and filtered down to three records successfully. User verification with the real library remains in TODO.
+
+## UI refinement (2026-11-14)
+
+- Buttons use compact borderless defaults, gray hover backgrounds, and an inset one-pixel dotted hover outline that does not change layout. Keyboard focus remains visible.
+- Only video cards have rounded corners; controls, category inputs/menus, and thumbnail overlays have square corners.
+- Global loading controls appear at the top left in a labeled Bilibili group. Refresh library remains an application-level action beside the title; individual-feed loading stays on its feed page.
