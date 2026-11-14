@@ -1,4 +1,4 @@
-- [ ] Verify periodic refresh in Brave Beta: silent five-minute refresh while open, manual refresh, busy-load deferral, account confirmation, and multiple tabs.
+- [ ] Verify the sidebar Show all filters switch: default positive unwatched counts, zero-count hiding, and live count updates.
 - [ ] Add versioned manual backup export/import using Qube’s own data format.
 - [ ] Later: add automatic backup.
 

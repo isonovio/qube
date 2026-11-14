@@ -10,8 +10,10 @@
         changed: () => Promise<void>;
         counts?: Map<string | null, number>;
         busy?: boolean;
+        hideEmpty?: boolean;
     }
-    let { categories, selected, select, changed, counts, busy = false }: Props = $props();
+    let { categories, selected, select, changed, counts, busy = false, hideEmpty = false }: Props = $props();
+    const visibleCategories = $derived(categories.filter((category) => !hideEmpty || (counts?.get(category.id) ?? 0) > 0));
     let newName = $state("");
     let editing = $state<{ id: string; name: string } | null>(null);
     let saving = $state(false);
@@ -53,7 +55,7 @@
 
 <div class="flex flex-col gap-2">
     <div class={counts ? "flex flex-col gap-1" : "flex flex-wrap gap-2"} role="group" aria-label="Categories">
-        {#each categories as category (category.id)}
+        {#each visibleCategories as category (category.id)}
             <div class="category relative min-w-0">
                 <button class="flex w-full items-center justify-between gap-2 text-left aria-pressed:font-bold aria-pressed:underline" aria-pressed={selected === category.id} disabled={saving || busy} onclick={() => select(category.id)}>
                     <span class="min-w-0 break-words">{category.name}</span>{#if counts}<span class="shrink-0 tabular-nums">{counts.get(category.id) ?? 0}</span>{/if}
@@ -65,9 +67,11 @@
             </div>
         {/each}
         <div class={counts ? "flex flex-col gap-2" : "flex min-w-0 flex-1 basis-72 items-center gap-2"}>
+            {#if !hideEmpty || (counts?.get(null) ?? 0) > 0}
             <button class="flex shrink-0 items-center justify-between gap-2 text-left aria-pressed:font-bold aria-pressed:underline" aria-pressed={selected === null} disabled={saving || busy} onclick={() => select(null)}>
                 <span>Unassigned</span>{#if counts}<span class="shrink-0 tabular-nums">{counts.get(null) ?? 0}</span>{/if}
             </button>
+            {/if}
             <form class="flex min-w-0 flex-1 items-center gap-2" onsubmit={(event) => save(event)}>
                 <input class="min-w-0 flex-1 border px-3 py-1" aria-label="New category" placeholder="New category" bind:value={newName} required disabled={saving || busy} />
                 <button disabled={saving || busy || !newName.trim()}>Save</button>

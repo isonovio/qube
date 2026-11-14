@@ -942,3 +942,10 @@ This is a user-requested exception to the earlier color-free styling preference.
 - Timer ticks reuse history/followings/dynamics refresh, skipping busy loads, pending account confirmation, and recently completed refreshes. No bulk UP sweep. Timers stop when the component is destroyed; no service-worker background schedule.
 - Existing exclusive Web Lock prevents concurrent Bilibili loads across tabs. Last finish/success/failure remains persisted locally for due checks and diagnostics; old interval settings are ignored.
 - Automatic progress/completion/errors are not displayed; unknown accounts still require explicit confirmation. Manual loads show normal progress/errors.
+
+- User verified the simplified five-minute periodic refresh; removed its verification checkpoint from TODO.
+
+## Sidebar visibility (2026-11-14)
+
+- Show all filters is an accessible switch at the top of the sidebar, off by default on each dashboard opening. With it off, ALL, priorities, categories (including Unassigned), and individual feeds appear only when their unwatched count is positive. Empty feed groups and the empty priority section are hidden.
+- Visibility responds to count updates without changing the active queue filter. Category creation remains available. Feed-page category assignment continues to show all categories.
