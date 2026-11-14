@@ -806,3 +806,21 @@ account's visible activity stream, not a full archive of every followed creator.
 Live authenticated dynamics and panel-selection behavior await Brave verification.
 Validation: 112 tests pass, type checking reports zero errors/warnings, production build
 and whitespace checks pass. No commit made.
+
+
+## Sidebar counts and unassigned priority (2026-11-13)
+
+Every sidebar selection (ALL, priorities 1–7/None, and each followed feed) shows a
+right-aligned count of saved unlabeled/unwatched videos, independent of the current
+main-panel status filter. Counts update from refreshed stored records. One pass over
+unwatched items counts a collaboration once for ALL and once per matching priority,
+while each linked followed creator gets its own count. Unfollowed creators do not
+contribute. Zero counts remain visible.
+
+None is the eighth priority choice in both the sidebar and feed assignment controls.
+It represents null, filters exactly unassigned followed feeds, and clears an assigned
+priority through the existing storage operation. No schema change. Sidebar priorities
+use one column on narrow layouts and two on wider layouts to allow room for counts.
+Validation: 113 tests, type checking, production build, and whitespace checks pass.
+New coverage compares sidebar counts with each actual filter, including unassigned,
+collaborations, excluded states, unfollowed creators, and subsequent changes.

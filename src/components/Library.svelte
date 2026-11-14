@@ -1,7 +1,7 @@
 <script lang="ts">
     import { loadSavedItems, setItemState, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
     import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
-    import { filterItems, groupFeeds, countStatuses, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
+    import { filterItems, groupFeeds, countStatuses, countUnwatched, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
     import { createMetadataQueue } from "../app/metadata-queue";
     import { onDestroy } from "svelte";
     import { libraryStorage } from "../app/storage";
@@ -25,10 +25,11 @@
     let request = 0;
     const followedFeedIds = $derived(new Set(feeds.filter((record) => record.preferences.followed).map((record) => record.feed.id)));
     const groups = $derived(groupFeeds(feeds));
+    const sidebarCounts = $derived(countUnwatched(items, feeds));
     const counts = $derived(countStatuses(filterItems(items, feeds, selected, "all")));
     const visible = $derived(filterItems(items, feeds, selected, status));
     const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId) : undefined);
-    const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? `Priority ${selected.priority}` : "All followed feeds"));
+    const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? selected.priority === null ? "Unassigned" : `Priority ${selected.priority}` : "All followed feeds"));
 
     async function refresh(): Promise<void> {
         const current = ++request;
@@ -73,7 +74,7 @@
         if (!destroyed) await refresh();
     });
 
-    async function assignPriority(feedId: string, priority: number): Promise<void> {
+    async function assignPriority(feedId: string, priority: number | null): Promise<void> {
         if (savingPriority) return;
         savingPriority = true;
         error = "";
@@ -96,7 +97,7 @@
         </div>
     </header>
     <div class="grid flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside class="border-r p-3"><QueueFilters {groups} selected={selected} select={(filter) => selected = filter} /></aside>
+        <aside class="border-r p-3"><QueueFilters {groups} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
         <main class="flex min-w-0 flex-col gap-4 p-4">
             <div class="flex items-center gap-4 overflow-x-auto">
                 <h2 class="shrink-0 text-xl font-bold">{title}</h2>
@@ -104,7 +105,7 @@
                 <div class="flex shrink-0 items-center gap-2" role="group" aria-label="Assign feed priority">
                     <span>Priority</span>
                     {#each priorities as priority}
-                        <button class="rounded border px-3 py-2 aria-pressed:font-bold aria-pressed:underline" aria-label={`Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority}</button>
+                        <button class="rounded border px-3 py-2 aria-pressed:font-bold aria-pressed:underline" aria-label={priority === null ? "Clear priority" : `Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority ?? "None"}</button>
                     {/each}
                 </div>
             {/if}

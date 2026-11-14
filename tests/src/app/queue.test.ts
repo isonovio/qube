@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filterItems, groupFeeds, videoTime, countStatuses } from "../../../src/app/queue.ts";
+import { filterItems, groupFeeds, videoTime, countStatuses, countUnwatched, priorities } from "../../../src/app/queue.ts";
 import type { AppItemRecord } from "../../../src/app/item-operations.ts";
 import type { AppFeedRecord } from "../../../src/app/feed-operations.ts";
 import { bilibiliUp } from "../../../integrations/bilibili/models/feed.ts";
@@ -88,4 +88,34 @@ test("every sidebar selection forms a union of videos from matching followed fee
     assert.deepEqual(countStatuses(filterItems(records, feeds, { type: "all" }, "all")), { all: 2, unwatched: 2, watch_later: 0, watched: 0, ignored: 0 });
     followed.preferences.followed = false;
     assert.equal(filterItems(records, feeds, { type: "all" }, "all").length, 0);
+});
+
+
+test("sidebar unwatched counts match each selection, deduplicating collaborations within priority groups", () => {
+    const first = feed("1", 1);
+    const second = feed("2", 1);
+    const unassigned = feed("3", null);
+    const unfollowed = feed("4", 2);
+    unfollowed.preferences.followed = false;
+    const empty = feed("5", 7);
+    const feeds = [first, second, unassigned, unfollowed, empty];
+    const records = [item("shared", [first, second, unassigned]), item("one", [first]),
+        item("outside", [unfollowed]), item("later", [second]), item("watched", [first]), item("ignored", [unassigned])];
+    records[3]!.status.state = "watch_later";
+    records[4]!.status.state = "watched";
+    records[5]!.status.state = "ignored";
+    const counts = countUnwatched(records, feeds);
+    assert.equal(counts.all, 2);
+    assert.equal(counts.priorities.get(1), 2);
+    assert.equal(counts.priorities.get(null), 1);
+    for (const priority of priorities) {
+        assert.equal(counts.priorities.get(priority) ?? 0, filterItems(records, feeds, { type: "priority", priority }, "unwatched").length);
+    }
+    for (const { feed } of feeds) {
+        assert.equal(counts.feeds.get(feed.id) ?? 0, filterItems(records, feeds, { type: "feed", feedId: feed.id }, "unwatched").length);
+    }
+    first.preferences.priority = null;
+    assert.equal(countUnwatched(records, feeds).priorities.get(null), 2);
+    records[0]!.status.state = "watched";
+    assert.equal(countUnwatched(records, feeds).all, 1);
 });

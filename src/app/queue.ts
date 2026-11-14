@@ -1,10 +1,29 @@
 import type { AppItemRecord } from "./item-operations.ts";
 import type { AppFeedRecord } from "./feed-operations.ts";
 
-export const priorities = [1, 2, 3, 4, 5, 6, 7] as const;
-export type QueueFilter = { type: "all" } | { type: "priority"; priority: number } | { type: "feed"; feedId: string };
+export const priorities = [1, 2, 3, 4, 5, 6, 7, null] as const;
+export type QueueFilter = { type: "all" } | { type: "priority"; priority: number | null } | { type: "feed"; feedId: string };
 export type StatusFilter = "all" | "unwatched" | "watched" | "watch_later" | "ignored";
 export type FeedGroup = { priority: number | null; feeds: AppFeedRecord[] };
+export type UnwatchedCounts = { all: number; feeds: Map<string, number>; priorities: Map<number | null, number> };
+
+export function countUnwatched(items: AppItemRecord[], feeds: AppFeedRecord[]): UnwatchedCounts {
+    const followed = new Map(feeds.filter((record) => record.preferences.followed).map((record) => [record.feed.id, record.preferences.priority]));
+    const counts: UnwatchedCounts = { all: 0, feeds: new Map(), priorities: new Map() };
+    for (const record of items) {
+        if (record.status.state !== "unwatched") continue;
+        const feedIds = new Set(record.item.creators.map((feed) => feed.id).filter((id) => followed.has(id)));
+        if (!feedIds.size) continue;
+        counts.all++;
+        const groups = new Set<number | null>();
+        for (const id of feedIds) {
+            counts.feeds.set(id, (counts.feeds.get(id) ?? 0) + 1);
+            groups.add(followed.get(id)!);
+        }
+        for (const priority of groups) counts.priorities.set(priority, (counts.priorities.get(priority) ?? 0) + 1);
+    }
+    return counts;
+}
 
 export function videoTime(record: AppItemRecord): number | null {
     const times = [record.item.metadata.publishedAt, ...record.item.parts.map((part) => part.contentChangedAt)]

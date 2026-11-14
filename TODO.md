@@ -1,3 +1,4 @@
+- [ ] Verify sidebar unwatched counts and None priority filtering/assignment in Brave Beta, including counts after state changes.
 - [ ] Verify Bilibili dynamics in Brave Beta: startup uses the aggregate stream without scanning creators, pagination reaches the saved boundary, and a creator refreshes only on panel selection.
 - [ ] Verify exclusive item states and thumbnail icons in Brave Beta: active highlighting, toggling to unwatched, Watch Later filtering/counts, and persistence after reload.
 - [ ] Verify automatic dashboard catch-up in Brave Beta: current approved account history, refreshed follow membership (new follows/unfollows), aggregate dynamics, multiple pages to saved boundaries, Stop/reopen, errors, and unknown-account confirmation.
