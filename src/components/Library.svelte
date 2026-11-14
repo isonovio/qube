@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { loadSavedItems, setItemFlags, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
+    import { loadSavedItems, setItemState, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
     import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
     import { filterItems, groupFeeds, countStatuses, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
     import { createMetadataQueue } from "../app/metadata-queue";
     import { onDestroy } from "svelte";
     import { libraryStorage } from "../app/storage";
-    import type { ItemStatus } from "../models/item";
+    import type { ItemState } from "../models/item";
     import { fetchVideo } from "../../integrations/bilibili/api/video";
     import { videoSnapshot } from "../../integrations/bilibili/api/video-snapshot";
     import QueueFilters from "./QueueFilters.svelte";
@@ -56,8 +56,8 @@
         finally { pending = pending.filter((itemId) => itemId !== id); }
     }
 
-    async function update(id: string, flags: Partial<Pick<ItemStatus, "watched" | "ignored">>): Promise<void> {
-        await changeItem(id, async () => setItemFlags(await libraryStorage(), id, flags));
+    async function update(id: string, state: ItemState): Promise<void> {
+        await changeItem(id, async () => setItemState(await libraryStorage(), id, state));
     }
 
     let destroyed = false;
@@ -115,8 +115,8 @@
                 {/key}
             {/if}
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
-                {#each ["all", "unwatched", "watched", "ignored"] as choice}
-                    <button class="rounded border px-3 py-2 capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice} ({counts[choice as StatusFilter]})</button>
+                {#each ["all", "unwatched", "watch_later", "watched", "ignored"] as choice}
+                    <button class="rounded border px-3 py-2 capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice.replace("_", " ")} ({counts[choice as StatusFilter]})</button>
                 {/each}
                 {#if loading}<span role="status">Loading…</span>{/if}
             </div>

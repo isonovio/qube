@@ -31,14 +31,14 @@ test("priority filters match exactly and collaborations appear once", () => {
 
 test("unwatched excludes watched and ignored; all includes both", () => {
     const creator = feed("1", 1);
-    const records = [item("new", [creator]), item("watched", [creator]), item("ignored", [creator]), item("both", [creator])];
-    records[1]!.status.watched = true;
-    records[2]!.status.ignored = true;
-    records[3]!.status.watched = true;
-    records[3]!.status.ignored = true;
-    assert.deepEqual(filterItems(records, [creator], { type: "all" }, "unwatched").map(({ item }) => item.id), ["new"]);
+    const records = [item("new", [creator]), item("watched", [creator]), item("ignored", [creator]), item("later", [creator])];
+    records[1]!.status.state = "watched";
+    records[2]!.status.state = "ignored";
+    records[3]!.status.state = "watch_later";
+    assert.deepEqual(filterItems(records, [creator], { type: "all" }, "unwatched").map(({ item }) => item.id), ["later", "new"]);
     assert.equal(filterItems(records, [creator], { type: "all" }, "all").length, 4);
-    assert.equal(filterItems(records, [creator], { type: "all" }, "watched").length, 2);
+    assert.deepEqual(filterItems(records, [creator], { type: "all" }, "watch_later").map(({ item }) => item.id), ["later"]);
+    assert.equal(filterItems(records, [creator], { type: "all" }, "watched").length, 1);
 });
 
 test("sidebar groups followed feeds by priority and name, including unassigned", () => {
@@ -62,17 +62,16 @@ test("publication/content updates sort newest first; fetch time is not publicati
 });
 
 
-test("status counts reflect the selected feed and ignored includes watched-and-ignored videos", () => {
+test("status counts include watch later and reflect the selected feed", () => {
     const first = feed("1", 1);
     const other = feed("2", 2);
-    const records = [item("new", [first]), item("watched", [first]), item("ignored", [first]), item("both", [first]), item("outside", [other])];
-    records[1]!.status.watched = true;
-    records[2]!.status.ignored = true;
-    records[3]!.status.watched = true;
-    records[3]!.status.ignored = true;
+    const records = [item("new", [first]), item("watched", [first]), item("ignored", [first]), item("later", [first]), item("outside", [other])];
+    records[1]!.status.state = "watched";
+    records[2]!.status.state = "ignored";
+    records[3]!.status.state = "watch_later";
     const filter = { type: "feed" as const, feedId: first.feed.id };
-    assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 1, watched: 2, ignored: 2 });
-    assert.deepEqual(filterItems(records, [first, other], filter, "ignored").map(({ item }) => item.id), ["both", "ignored"]);
+    assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 2, watch_later: 1, watched: 1, ignored: 1 });
+    assert.deepEqual(filterItems(records, [first, other], filter, "ignored").map(({ item }) => item.id), ["ignored"]);
 });
 
 
@@ -86,7 +85,7 @@ test("every sidebar selection forms a union of videos from matching followed fee
     assert.equal(filterItems(records, feeds, { type: "priority", priority: 1 }, "all").length, 0);
     assert.equal(filterItems(records, feeds, { type: "feed", feedId: unfollowed.feed.id }, "all").length, 0);
     assert.equal(filterItems(records, feeds, { type: "priority", priority: 2 }, "all").length, 2);
-    assert.deepEqual(countStatuses(filterItems(records, feeds, { type: "all" }, "all")), { all: 2, unwatched: 2, watched: 0, ignored: 0 });
+    assert.deepEqual(countStatuses(filterItems(records, feeds, { type: "all" }, "all")), { all: 2, unwatched: 2, watch_later: 0, watched: 0, ignored: 0 });
     followed.preferences.followed = false;
     assert.equal(filterItems(records, feeds, { type: "all" }, "all").length, 0);
 });

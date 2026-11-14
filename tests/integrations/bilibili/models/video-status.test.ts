@@ -16,16 +16,14 @@ function completeStatus(): { item: ReturnType<typeof reconcileMetadata>; incomin
     return { item, incoming };
 }
 
-test("marking watched is a boolean change and partial playback preserves it and ignored", () => {
+test("partial playback preserves the selected state", () => {
     const item = reconcileMetadata(null, snapshot());
     const previous = status(item);
-    previous.watched = true;
-    previous.ignored = true;
+    previous.state = "watched";
     const incoming = status(item);
     incoming.parts["101"] = progress(10, 60);
     const result = reconcileStatus(previous, incoming, item);
-    assert.equal(result.watched, true);
-    assert.equal(result.ignored, true);
+    assert.equal(result.state, "watched");
     assert.equal(result.parts["101"]?.completedAt, null);
     assert.equal(result.parts["202"], undefined);
     assert.deepEqual(previous.parts, {});
@@ -35,11 +33,11 @@ test("completion of every active part sets watched; one part or a rounded percen
     const { item, incoming } = completeStatus();
     const partial = { ...incoming, parts: { "101": incoming.parts["101"]! } };
     const first = reconcileStatus(status(item), partial, item);
-    assert.equal(first.watched, false);
+    assert.equal(first.state, "unwatched");
     partial.parts["101"] = progress(59.999, 60);
-    assert.equal(reconcileStatus(status(item), partial, item).watched, false);
+    assert.equal(reconcileStatus(status(item), partial, item).state, "unwatched");
     const result = reconcileStatus(first, { ...incoming, parts: { "202": incoming.parts["202"]! } }, item);
-    assert.equal(result.watched, true);
+    assert.equal(result.state, "watched");
     assert.equal(result.parts["101"]?.completedAt, 1500);
     assert.equal(result.parts["202"]?.completedAt, 1500);
 });
@@ -47,47 +45,45 @@ test("completion of every active part sets watched; one part or a rounded percen
 test("imported completion can override manual unwatched, but a metadata-only refresh cannot", () => {
     const { item, incoming } = completeStatus();
     const previous = reconcileStatus(status(item), incoming, item);
-    previous.watched = false;
-    assert.equal(reconcileStatus(previous, status(item), item).watched, false);
-    assert.equal(reconcileStatus(previous, incoming, item).watched, true);
+    previous.state = "unwatched";
+    assert.equal(reconcileStatus(previous, status(item), item).state, "unwatched");
+    assert.equal(reconcileStatus(previous, incoming, item).state, "watched");
     const partial = status(item);
     partial.parts["101"] = progress(1, 60, 2000);
-    assert.equal(reconcileStatus(previous, partial, item).watched, false);
+    assert.equal(reconcileStatus(previous, partial, item).state, "unwatched");
 });
 
 test("new parts reopen once; a subsequent manual watched change sticks on unchanged metadata", () => {
     const original = reconcileMetadata(null, snapshot());
     const previous = status(original);
-    previous.watched = true;
-    previous.ignored = true;
+    previous.state = "watched";
     const next = snapshot(2000);
     next.parts.push({ identifier: "303", position: 3, title: "Added", durationSeconds: 30 });
     const item = reconcileMetadata(original, next);
     const opened = reconcileStatus(previous, status(item), item);
-    assert.equal(opened.watched, false);
-    assert.equal(opened.ignored, true);
+    assert.equal(opened.state, "unwatched");
     assert.deepEqual(opened.knownPartIds, ["101", "202", "303"]);
-    opened.watched = true;
-    assert.equal(reconcileStatus(opened, status(item), item).watched, true);
+    opened.state = "watched";
+    assert.equal(reconcileStatus(opened, status(item), item).state, "watched");
 });
 
 test("reordering and returning known CIDs do not reopen; replacement CIDs do", () => {
     const original = reconcileMetadata(null, snapshot());
     const previous = status(original);
-    previous.watched = true;
+    previous.state = "watched";
     const next = snapshot(2000);
     next.parts = [{ ...next.parts[1]!, position: 1 }, { ...next.parts[0]!, position: 2 }];
     const reordered = reconcileMetadata(original, next);
-    assert.equal(reconcileStatus(previous, status(reordered), reordered).watched, true);
+    assert.equal(reconcileStatus(previous, status(reordered), reordered).state, "watched");
     next.parts = [next.parts[0]!];
     const removed = reconcileMetadata(original, next);
     const afterRemoval = reconcileStatus(previous, status(removed), removed);
     const returned = reconcileMetadata(removed, snapshot(3000));
-    assert.equal(reconcileStatus(afterRemoval, status(returned), returned).watched, true);
+    assert.equal(reconcileStatus(afterRemoval, status(returned), returned).state, "watched");
     next.parts[0]!.identifier = "303";
     next.fetchedAt = 4000;
     const replaced = reconcileMetadata(returned, next);
-    assert.equal(reconcileStatus(previous, status(replaced), replaced).watched, false);
+    assert.equal(reconcileStatus(previous, status(replaced), replaced).state, "unwatched");
 });
 
 test("partial rewatch updates position without discarding cumulative completion or rolling playback back", () => {
@@ -96,7 +92,7 @@ test("partial rewatch updates position without discarding cumulative completion 
     const replay = status(item);
     replay.parts["101"] = progress(1, 60, 2000);
     const result = reconcileStatus(previous, replay, item);
-    assert.equal(result.watched, true);
+    assert.equal(result.state, "watched");
     assert.equal(result.parts["101"]?.latestPlayback?.positionSeconds, 1);
     assert.equal(result.parts["101"]?.completedAt, 1500);
     const repeated = reconcileStatus(result, incoming, item);
@@ -111,30 +107,30 @@ test("edits block old completion from promoting unwatched without clearing an ex
     const next = snapshot(2000);
     next.parts[0]!.durationSeconds = 80;
     const item = reconcileMetadata(original, next);
-    assert.equal(reconcileStatus(previous, status(item), item).watched, true);
-    previous.watched = false;
-    assert.equal(reconcileStatus(previous, incoming, item).watched, false);
+    assert.equal(reconcileStatus(previous, status(item), item).state, "watched");
+    previous.state = "unwatched";
+    assert.equal(reconcileStatus(previous, incoming, item).state, "unwatched");
     const fresh = status(item);
     fresh.parts["101"] = progress(80, 80, 2500);
-    assert.equal(reconcileStatus(previous, fresh, item).watched, true);
+    assert.equal(reconcileStatus(previous, fresh, item).state, "watched");
 });
 
 test("duration mismatch, incomplete inventories, or an incoming watched flag alone cannot establish completion", () => {
     const { item, incoming } = completeStatus();
     const mismatch = structuredClone(incoming);
     mismatch.parts["101"] = progress(180, 180);
-    assert.equal(reconcileStatus(status(item), mismatch, item).watched, false);
-    assert.equal(reconcileStatus(status(item), incoming, { ...item, partsComplete: false }).watched, false);
-    assert.equal(reconcileStatus(status(item), incoming, { ...item, parts: [] }).watched, false);
-    assert.equal(reconcileStatus(status(item), { ...status(item), watched: true }, item).watched, false);
+    assert.equal(reconcileStatus(status(item), mismatch, item).state, "unwatched");
+    assert.equal(reconcileStatus(status(item), incoming, { ...item, partsComplete: false }).state, "unwatched");
+    assert.equal(reconcileStatus(status(item), incoming, { ...item, parts: [] }).state, "unwatched");
+    assert.equal(reconcileStatus(status(item), { ...status(item), state: "watched" }, item).state, "unwatched");
 });
 
 test("completion sentinel can establish completion without a duration; zero duration cannot", () => {
     const { item, incoming } = completeStatus();
     incoming.parts["101"] = progress(null, null, 1500, true);
-    assert.equal(reconcileStatus(status(item), incoming, item).watched, true);
+    assert.equal(reconcileStatus(status(item), incoming, item).state, "watched");
     incoming.parts["101"] = progress(0, 0);
-    assert.equal(reconcileStatus(status(item), incoming, item).watched, false);
+    assert.equal(reconcileStatus(status(item), incoming, item).state, "unwatched");
 });
 
 test("reconciliation does not mutate inputs and rejects cross-item status", () => {
@@ -145,4 +141,20 @@ test("reconciliation does not mutate inputs and rejects cross-item status", () =
     assert.deepEqual({ previous, incoming, item }, copy);
     assert.throws(() => reconcileStatus({ ...previous, itemId: "other" }, incoming, item), /different item/);
     assert.throws(() => reconcileStatus(previous, { ...incoming, itemId: "other" }, item), /different item/);
+});
+
+test("watch later survives partial playback and new parts; verified completion promotes it while ignored remains ignored", () => {
+    const { item, incoming } = completeStatus();
+    const previous = status(item);
+    previous.state = "watch_later";
+    const partial = status(item);
+    partial.parts["101"] = progress(10, 60);
+    assert.equal(reconcileStatus(previous, partial, item).state, "watch_later");
+    const added = snapshot(2000);
+    added.parts.push({ identifier: "303", position: 3, title: "Added", durationSeconds: 10 });
+    const expanded = reconcileMetadata(item, added);
+    assert.equal(reconcileStatus(previous, status(expanded), expanded).state, "watch_later");
+    assert.equal(reconcileStatus(previous, incoming, item).state, "watched");
+    previous.state = "ignored";
+    assert.equal(reconcileStatus(previous, incoming, item).state, "ignored");
 });

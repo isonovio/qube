@@ -731,3 +731,32 @@ account still follows them. Approval, account checks, progress, Stop, and atomic
 replacement reuse the existing follow loader. Failed follow refresh keeps saved membership
 and displays the error; video refresh can still use the saved feeds. An account already
 awaiting approval is not asked for personal follow data before confirmation.
+
+
+## Exclusive item states and Watch Later (2026-11-13; current)
+
+ItemStatus now has itemId and state: ItemState, a string-literal enum of unwatched,
+watched, watch_later, ignored. This supersedes the independent watched/ignored booleans.
+setItemState atomically replaces the state while preserving integration fields. There
+are no combinations of flags. Clicking the active thumbnail action returns to unwatched;
+clicking another selects only that state. ItemStateButtons uses checkmark (Mark Watched),
+clock (Watch Later), and slashed-circle (Ignored), with accessible labels and tooltips.
+The active icon has an inset outline and stronger translucent background; unwatched has
+no active icon. Icons use heavier strokes, modest corner rounding, no decorative colors.
+
+Watch Later has its own counted filter and remains included in Unwatched, preserving the
+queue definition of all minus watched minus ignored. Metadata and partial history keep
+Watch Later. Verified whole-video completion promotes it to Watched; Ignored remains
+Ignored. New parts reopen Watched to Unwatched without clearing Watch Later or Ignored.
+Existing Bilibili history still does not verify whole-video completion automatically.
+
+IndexedDB version 5 performs a one-time upgrade from version 4, converting old flags:
+ignored wins over watched when both were true; neither becomes unwatched. The migration
+removes the old keys and retains all flavor fields and other stores. Invalid old flags
+abort the entire upgrade. New databases use version 5 directly; version 1–3 remains
+unsupported. Remove the dedicated migration module after the user verifies conversion.
+Tests cover all state transitions, retained playback evidence, filter/count behavior,
+Watch Later reconciliation, persistent migration, and rollback of a malformed migration.
+Live visual and migration verification remains pending in Brave Beta.
+Validation: 106 tests pass, Svelte/TypeScript checking has zero errors/warnings,
+production build and whitespace checks pass. No commit made.

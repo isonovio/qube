@@ -18,7 +18,7 @@ export function snapshot(fetchedAt: number = 1000): VideoSnapshot {
 
 export function status(item: BilibiliVideo): BilibiliVideoStatus {
     return {
-        itemId: item.id, type: "bilibili_video", ignored: false, watched: false,
+        itemId: item.id, type: "bilibili_video", state: "unwatched",
         knownPartIds: item.parts.map((part) => part.identifier), parts: {},
     };
 }

@@ -1,8 +1,9 @@
 <script lang="ts">
+    import ItemStateButtons from "./ItemStateButtons.svelte";
     import ThumbnailProgress from "../../integrations/bilibili/components/ThumbnailProgress.svelte";
     import { onMount } from "svelte";
     import type { AppItemRecord } from "../app/item-operations";
-    import type { ItemStatus } from "../models/item";
+    import type { ItemState } from "../models/item";
     import { formatDateTime } from "../app/date";
     import { videoTime } from "../app/queue";
 
@@ -10,7 +11,7 @@
         record: AppItemRecord;
         followedFeedIds: Set<string>;
         busy: boolean;
-        update: (id: string, flags: Partial<Pick<ItemStatus, "watched" | "ignored">>) => Promise<void>;
+        update: (id: string, state: ItemState) => Promise<void>;
         ensureMetadata: (record: AppItemRecord, retry?: boolean) => Promise<void>;
         selectFeed: (feedId: string) => void;
     }
@@ -51,10 +52,7 @@
             {:else}<span>No thumbnail</span>{/if}
         </a>
         <ThumbnailProgress item={record.item} status={record.status} />
-        <div class="absolute top-2 left-2 flex gap-1">
-            <button class="rounded bg-white/70 px-3 py-2 font-semibold text-black aria-pressed:font-bold aria-pressed:underline" aria-label={record.status.watched ? "Mark unwatched" : "Mark watched"} aria-pressed={record.status.watched} disabled={busy} onclick={() => update(record.item.id, { watched: !record.status.watched })}>{record.status.watched ? "Watched" : "Watch"}</button>
-            <button class="rounded bg-white/70 px-3 py-2 font-semibold text-black aria-pressed:font-bold aria-pressed:underline" aria-label={record.status.ignored ? "Stop ignoring" : "Ignore video"} aria-pressed={record.status.ignored} disabled={busy} onclick={() => update(record.item.id, { ignored: !record.status.ignored })}>{record.status.ignored ? "Ignored" : "Ignore"}</button>
-        </div>
+        <ItemStateButtons state={record.status.state} {busy} update={(state) => update(record.item.id, state)} />
     </div>
     <div class="flex flex-col gap-2 p-3">
         <a class="font-bold break-words" href={record.item.metadata.url} target="_blank" rel="noreferrer">{record.item.metadata.title}</a>

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { createStorage } from "../../../src/storage/indexeddb/transaction.ts";
 import { openLibrary } from "../../../src/storage/indexeddb/create.ts";
-import { saveItem, setItemFlags } from "../../../src/app/item-operations.ts";
+import { saveItem, setItemState } from "../../../src/app/item-operations.ts";
 import { setFeedPreferences, loadSavedFeeds } from "../../../src/app/feed-operations.ts";
 
 async function database(context: { after: (fn: () => Promise<void>) => void }) {
@@ -17,7 +17,7 @@ async function database(context: { after: (fn: () => Promise<void>) => void }) {
 function update() {
     return {
         item: { id: "example:item:1", type: "example", metadata: { publishedAt: 100 }, extra: { parts: [{ id: "part1", duration: 90 }] } },
-        status: { itemId: "example:item:1", watched: false, ignored: true, type: "example", progress: { position: 45 } },
+        status: { itemId: "example:item:1", state: "ignored" as const, type: "example", progress: { position: 45 } },
         feeds: [{ id: "example:feed:1", type: "example", metadata: { name: "Creator" }, extra: [1, 2] }],
         fetchedAt: 200,
     };

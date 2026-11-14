@@ -14,7 +14,7 @@ test("history contributes typed playback fields without retaining rows or promot
     const item = reconcileMetadata(null, snapshot());
     const previous = status(item);
     const complete = reconcileStatus(previous, historyStatus(row), item);
-    assert.equal(complete.watched, false);
+    assert.equal(complete.state, "unwatched");
     assert.equal(complete.parts["101"]!.completedAt, null);
     assert.equal(complete.parts["101"]!.reportedCompletedAt, 2000);
     assert.equal("history" in complete, false);

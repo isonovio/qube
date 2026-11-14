@@ -1,8 +1,8 @@
 <script lang="ts">
     import ItemView from "../../app/ItemView.svelte";
-    import { loadSavedItems, setItemFlags, type AppItemRecord } from "../../app/item-operations";
+    import { loadSavedItems, setItemState, type AppItemRecord } from "../../app/item-operations";
     import { libraryStorage } from "../../app/storage";
-    import type { ItemStatus } from "../../models/item";
+    import type { ItemState } from "../../models/item";
 
     interface Props { revision: number }
     let { revision }: Props = $props();
@@ -26,12 +26,12 @@
         }
     }
 
-    async function update(itemId: string, flags: Partial<Pick<ItemStatus, "watched" | "ignored">>): Promise<void> {
+    async function update(itemId: string, state: ItemState): Promise<void> {
         if (saving) return;
         saving = true;
         error = "";
         try {
-            await setItemFlags(await libraryStorage(), itemId, flags);
+            await setItemState(await libraryStorage(), itemId, state);
             await refresh();
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not save this change.";
@@ -56,13 +56,10 @@
         {#each items as entry (entry.item.id)}
             <li class="rounded-xl border border-line bg-white p-5">
                 <div class="flex flex-wrap items-center gap-3 text-sm">
-                    <span>{entry.status.watched ? "Watched" : "Unwatched"} · {entry.status.ignored ? "Ignored" : "Not ignored"}</span>
-                    <button class="rounded-lg border border-line px-3 py-2 hover:text-accent disabled:opacity-60" disabled={saving || loading} onclick={() => update(entry.item.id, { watched: !entry.status.watched })}>
-                        Mark {entry.status.watched ? "unwatched" : "watched"}
-                    </button>
-                    <button class="rounded-lg border border-line px-3 py-2 hover:text-accent disabled:opacity-60" disabled={saving || loading} onclick={() => update(entry.item.id, { ignored: !entry.status.ignored })}>
-                        {entry.status.ignored ? "Stop ignoring" : "Ignore"}
-                    </button>
+                    <span>{entry.status.state}</span>
+                    {#each ["unwatched", "watched", "watch_later", "ignored"] as state}
+                        <button class="rounded border px-3 py-2" disabled={saving || loading} onclick={() => update(entry.item.id, state as ItemState)}>{state}</button>
+                    {/each}
                 </div>
                 <ItemView item={entry.item} status={entry.status} />
             </li>

@@ -22,7 +22,7 @@ export async function applyVideoUpdates(storage: Storage, status: BilibiliAccoun
                 metadata: { ...previousItem.metadata, thumbnailUrl: previousItem.metadata.thumbnailUrl ?? update.item.metadata.thumbnailUrl },
             } : update.item;
             const previous: BilibiliVideoStatus = stored ? stored.status as BilibiliVideoStatus : {
-                itemId: item.id, type: "bilibili_video", watched: false, ignored: false, parts: {}, knownPartIds: [],
+                itemId: item.id, type: "bilibili_video", state: "unwatched", parts: {}, knownPartIds: [],
             };
             await access.saveItemRecord({ item, status: reconcileStatus(previous, update.status, item) });
             if (!stored) {

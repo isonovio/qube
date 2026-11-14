@@ -4,10 +4,10 @@ import { test } from "node:test";
 import { deleteDB, openDB } from "idb";
 import { openLibrary } from "../../../../src/storage/indexeddb/create.ts";
 
-test("a fresh version-four database creates current stores and reopens without data changes", async () => {
+test("a fresh version-five database creates current stores and reopens without data changes", async () => {
     const name = `qube-create-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
-    assert.equal(db.version, 4);
+    assert.equal(db.version, 5);
     assert.deepEqual([...db.objectStoreNames], ["accountStatuses", "accounts", "feedUserStates", "feeds", "itemFeeds", "itemStatuses", "items"]);
     await db.put("items", { id: "item" });
     assert.ok(db.transaction("items").store.indexNames.contains("publishedAt"));

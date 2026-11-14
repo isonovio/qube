@@ -51,6 +51,6 @@
         </ul>
     </details>
     {#if Object.keys(status.parts).length > 0}
-        <p class="mt-3 text-muted">{status.watched ? "Watched" : "Unwatched"} · {completedParts} of {parts.length} parts completed in history</p>
+        <p class="mt-3 text-muted">{status.state.replace("_", " ")} · {completedParts} of {parts.length} parts completed in history</p>
     {/if}
 </div>

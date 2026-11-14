@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { createStorage } from "../../../src/storage/indexeddb/transaction.ts";
 import { openLibrary } from "../../../src/storage/indexeddb/create.ts";
-import { saveItem, setItemFlags } from "../../../src/app/item-operations.ts";
+import { saveItem, setItemState } from "../../../src/app/item-operations.ts";
 import { saveVideoSnapshot } from "../../../src/app/item-operations.ts";
 import { snapshot } from "../../integrations/bilibili/fixtures.ts";
 
@@ -17,22 +17,20 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
         latestPlayback: { positionSeconds: 12, durationSeconds: 60, viewedAt: 1500, completionReported: false }, completedAt: null,
     };
     await db.put("itemStatuses", initial.status);
-    await setItemFlags(createStorage(db), initial.item.id, { watched: true, ignored: true });
+    await setItemState(createStorage(db), initial.item.id, "watched");
     const renamed = snapshot(2000);
     renamed.metadata.title = "Updated";
     const refreshed = await saveVideoSnapshot(createStorage(db), renamed);
-    assert.equal(refreshed.status.watched, true);
-    assert.equal(refreshed.status.ignored, true);
+    assert.equal(refreshed.status.state, "watched");
     assert.deepEqual(refreshed.status.parts, initial.status.parts);
     assert.equal(refreshed.item.metadata.title, "Updated");
     const stale = await saveVideoSnapshot(createStorage(db), snapshot(500));
     assert.equal(stale.item.metadata.title, "Updated");
-    assert.equal(stale.status.watched, true);
+    assert.equal(stale.status.state, "watched");
     const added = snapshot(3000);
     added.parts.push({ identifier: "303", position: 3, title: "Added", durationSeconds: 30 });
     const reopened = await saveVideoSnapshot(createStorage(db), added);
-    assert.equal(reopened.status.watched, false);
-    assert.equal(reopened.status.ignored, true);
+    assert.equal(reopened.status.state, "unwatched");
     assert.deepEqual((await createStorage(db).read((access) => access.loadItemRecords()))[0], reopened);
 });
 
@@ -42,13 +40,12 @@ test("a delayed fetch reconciles against a newer user edit inside the transactio
     context.after(async () => { db.close(); await deleteDB(name); });
     const saved = await saveVideoSnapshot(createStorage(db), snapshot());
     await Promise.all([
-        setItemFlags(createStorage(db), saved.item.id, { watched: true }),
+        setItemState(createStorage(db), saved.item.id, "watched"),
         saveVideoSnapshot(createStorage(db), snapshot(2000)),
-        setItemFlags(createStorage(db), saved.item.id, { ignored: true }),
+        setItemState(createStorage(db), saved.item.id, "ignored"),
     ]);
     const status = await db.get("itemStatuses", saved.item.id);
-    assert.equal(status?.watched, true);
-    assert.equal(status?.ignored, true);
+    assert.equal(status?.state, "ignored");
 });
 
 test("partial and complete creator snapshots reconcile links without deleting feed preferences", async (context) => {
@@ -80,7 +77,7 @@ async function database(context: { after: (fn: () => Promise<void>) => void }) {
 function update() {
     return {
         item: { id: "example:item:1", type: "example", metadata: { publishedAt: 100 }, extra: { parts: [{ id: "part1", duration: 90 }] } },
-        status: { itemId: "example:item:1", watched: false, ignored: true, type: "example", progress: { position: 45 } },
+        status: { itemId: "example:item:1", state: "ignored" as const, type: "example", progress: { position: 45 } },
         feeds: [{ id: "example:feed:1", type: "example", metadata: { name: "Creator" }, extra: [1, 2] }],
         fetchedAt: 200,
     };
@@ -107,22 +104,40 @@ test("failure after writes rolls back every store, including previous relationsh
     const stores = ["items", "itemStatuses", "feeds", "feedUserStates", "itemFeeds"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(saveItem(createStorage(db), first.item.id, () => ({
-        ...first, fetchedAt: 400, status: { ...first.status, watched: true },
+        ...first, fetchedAt: 400, status: { ...first.status, state: "watched" },
         feeds: [{ id: "new-feed" }, { id: "" }],
     })), /Invalid feed identity/);
     assert.deepEqual(await Promise.all(stores.map((store) => db.getAll(store))), before);
 });
 
-test("concurrent local edits merge against current stored status", async (context) => {
+test("concurrent state changes are exclusive and preserve current status extensions", async (context) => {
     const db = await database(context);
     const first = update();
     await saveItem(createStorage(db), first.item.id, () => first);
     const secondConnection = await openLibrary(db.name);
     context.after(() => secondConnection.close());
     await Promise.all([
-        setItemFlags(createStorage(db), first.item.id, { watched: true }),
-        setItemFlags(createStorage(secondConnection), first.item.id, { ignored: false }),
+        setItemState(createStorage(db), first.item.id, "watched"),
+        setItemState(createStorage(secondConnection), first.item.id, "unwatched"),
     ]);
-    assert.deepEqual(await db.get("itemStatuses", first.item.id), { ...first.status, watched: true, ignored: false });
-    await assert.rejects(setItemFlags(createStorage(db), "missing", { watched: true }), /not saved/);
+    assert.deepEqual(await db.get("itemStatuses", first.item.id), { ...first.status, state: "unwatched" });
+    await assert.rejects(setItemState(createStorage(db), "missing", "watched"), /not saved/);
+});
+
+test("each state replaces the prior choice and persists without losing playback evidence", async (context) => {
+    const db = await database(context);
+    const storage = createStorage(db);
+    const original = await saveVideoSnapshot(storage, snapshot());
+    original.status.parts["101"] = {
+        latestPlayback: { viewedAt: 1500, positionSeconds: 20, durationSeconds: 60, completionReported: false }, completedAt: null,
+    };
+    await db.put("itemStatuses", original.status);
+    for (const state of ["watch_later", "watched", "ignored", "unwatched"] as const) {
+        await setItemState(storage, original.item.id, state);
+        assert.deepEqual(await db.get("itemStatuses", original.item.id), { ...original.status, state });
+    }
+    await setItemState(storage, original.item.id, "watch_later");
+    const updated = await saveVideoSnapshot(storage, snapshot(2000));
+    assert.equal(updated.status.state, "watch_later");
+    assert.deepEqual(updated.status.parts, original.status.parts);
 });

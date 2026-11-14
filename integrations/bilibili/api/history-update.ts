@@ -14,7 +14,7 @@ export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliV
 
 export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
     const status: BilibiliVideoStatus = {
-        itemId: videoId(record.identifier), type: "bilibili_video", watched: false, ignored: false, parts: {}, knownPartIds: [],
+        itemId: videoId(record.identifier), type: "bilibili_video", state: "unwatched", parts: {}, knownPartIds: [],
     };
     if (record.viewedAt === null) return status;
     const evidence = {

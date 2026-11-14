@@ -1,4 +1,4 @@
-import type { Item, ItemStatus } from "../models/item.ts";
+import { itemStates, type ItemState, type Item, type ItemStatus } from "../models/item.ts";
 import type { Feed } from "../models/feed.ts";
 import type { ItemRecord, Storage, WriteAccess } from "../storage/access.ts";
 import { saveFeedMetadata } from "./feed-operations.ts";
@@ -34,13 +34,12 @@ export async function saveItemWithAccess(
     return record;
 }
 
-export async function setItemFlags(storage: Storage, itemId: string, flags: Partial<Pick<ItemStatus, "watched" | "ignored">>): Promise<ItemStatus> {
+export async function setItemState(storage: Storage, itemId: string, state: ItemState): Promise<ItemStatus> {
+    if (!itemStates.includes(state)) throw new Error("Invalid item state.");
     return storage.write(async (access) => {
         const record = await access.loadItemRecord(itemId);
         if (!record) throw new Error("This item is not saved.");
-        const status = { ...record.status };
-        if (flags.watched !== undefined) status.watched = flags.watched;
-        if (flags.ignored !== undefined) status.ignored = flags.ignored;
+        const status = { ...record.status, state };
         await access.saveItemRecord({ ...record, status });
         return status;
     });
@@ -65,7 +64,7 @@ export function reconcileVideoSnapshot(previousItem: Item | null, previousStatus
     const integration = itemIntegrations[snapshot.type];
     const item = integration.reconcileMetadata(previous?.item ?? null, snapshot);
     const incoming: AppItemStatus = {
-        itemId: item.id, type: item.type, ignored: false, watched: false, parts: {}, knownPartIds: [],
+        itemId: item.id, type: item.type, state: "unwatched", parts: {}, knownPartIds: [],
     };
     const status = integration.reconcileStatus(previous?.status ?? incoming, incoming, item);
     return { item, status, feeds: item.creators, fetchedAt: item.metadataFetchedAt };

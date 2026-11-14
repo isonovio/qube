@@ -3,7 +3,7 @@ import type { AppFeedRecord } from "./feed-operations.ts";
 
 export const priorities = [1, 2, 3, 4, 5, 6, 7] as const;
 export type QueueFilter = { type: "all" } | { type: "priority"; priority: number } | { type: "feed"; feedId: string };
-export type StatusFilter = "all" | "unwatched" | "watched" | "ignored";
+export type StatusFilter = "all" | "unwatched" | "watched" | "watch_later" | "ignored";
 export type FeedGroup = { priority: number | null; feeds: AppFeedRecord[] };
 
 export function videoTime(record: AppItemRecord): number | null {
@@ -35,9 +35,9 @@ export function filterFeeds(feeds: AppFeedRecord[], filter: QueueFilter): AppFee
 export function filterItems(items: AppItemRecord[], feeds: AppFeedRecord[], filter: QueueFilter, status: StatusFilter): AppItemRecord[] {
     const feedIds = new Set(filterFeeds(feeds, filter).map((record) => record.feed.id));
     return items.filter((record) => {
-        if (status === "ignored" && !record.status.ignored) return false;
-        if (status === "watched" && !record.status.watched) return false;
-        if (status === "unwatched" && (record.status.watched || record.status.ignored)) return false;
+        if (status === "unwatched") {
+            if (record.status.state === "watched" || record.status.state === "ignored") return false;
+        } else if (status !== "all" && record.status.state !== status) return false;
         return record.item.creators.some((feed) => feedIds.has(feed.id));
     }).toSorted((a, b) => {
         const first = videoTime(a);
@@ -50,8 +50,9 @@ export function filterItems(items: AppItemRecord[], feeds: AppFeedRecord[], filt
 export function countStatuses(items: AppItemRecord[]): Record<StatusFilter, number> {
     return {
         all: items.length,
-        unwatched: items.filter(({ status }) => !status.watched && !status.ignored).length,
-        watched: items.filter(({ status }) => status.watched).length,
-        ignored: items.filter(({ status }) => status.ignored).length,
+        unwatched: items.filter(({ status }) => status.state === "unwatched" || status.state === "watch_later").length,
+        watch_later: items.filter(({ status }) => status.state === "watch_later").length,
+        watched: items.filter(({ status }) => status.state === "watched").length,
+        ignored: items.filter(({ status }) => status.state === "ignored").length,
     };
 }

@@ -19,7 +19,7 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     await applyVideoUpdates(storage, next, page.records.map((row) => ({ item: historyItem(row, fetchedAt), status: historyStatus(row) })));
     return next;
 }
-import { loadSavedItems, setItemFlags, saveVideoSnapshot } from "../../../src/app/item-operations.ts";
+import { loadSavedItems, setItemState, saveVideoSnapshot } from "../../../src/app/item-operations.ts";
 import type { HistoryPage } from "../../../integrations/bilibili/api/history.ts";
 import { snapshot } from "../../integrations/bilibili/fixtures.ts";
 
@@ -42,35 +42,33 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
     const { db, storage } = await setup(context);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
     let [record] = await loadSavedItems(storage);
-    assert.equal(record!.status.watched, false);
+    assert.equal(record!.status.state, "unwatched");
     assert.equal(record!.item.metadata.publishedAt, null);
     assert.equal(record!.item.partsComplete, false);
     assert.equal((await db.get("feedUserStates", "bilibili:up:10"))?.followed, false);
-    await setItemFlags(storage, record!.item.id, { watched: true, ignored: true });
+    await setItemState(storage, record!.item.id, "ignored");
     const next = await applyPage(storage, "1", page(), first, true, 3000);
     assert.equal(next.revision, 2);
     db.close();
     const reopened = await openLibrary(db.name);
     context.after(() => reopened.close());
     [record] = await loadSavedItems(createStorage(reopened));
-    assert.equal(record!.status.watched, true);
-    assert.equal(record!.status.ignored, true);
+    assert.equal(record!.status.state, "ignored");
     assert.equal(Object.keys(record!.status.parts).length, 1);
     assert.deepEqual(await reopened.get("accountStatuses", ["bilibili", "1"]), next);
 });
 
-test("history preserves richer metadata and manual unwatched; accounts share items but not cursors", async (context) => {
+test("history preserves richer metadata and watch later; accounts share items but not cursors", async (context) => {
     const { db, storage } = await setup(context);
     const saved = await saveVideoSnapshot(storage, snapshot());
-    await setItemFlags(storage, saved.item.id, { watched: false, ignored: true });
+    await setItemState(storage, saved.item.id, "watch_later");
     const first = await applyPage(storage, "1", page(), null, true, 2000);
     await approveAccount(storage, { integration: "bilibili", accountId: "2" }, "Two");
     const otherPage = page(); otherPage.nextCursor!.max = 8;
     await applyPage(storage, "2", otherPage, null, true, 3000);
     const [record] = await loadSavedItems(storage);
     assert.deepEqual(record!.item, saved.item);
-    assert.equal(record!.status.watched, false);
-    assert.equal(record!.status.ignored, true);
+    assert.equal(record!.status.state, "watch_later");
     assert.equal(record!.status.parts["101"]!.reportedCompletedAt, 1000);
     assert.equal("history" in record!.status, false);
     assert.equal(await db.count("items"), 1);

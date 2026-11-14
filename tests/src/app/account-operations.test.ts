@@ -40,7 +40,7 @@ test("account-derived writes require known identity and roll back as one transac
     await assert.rejects(writeAccountUpdates(storage, identity, async () => { called = true; }), /Confirm this account/);
     assert.equal(called, false);
     await approveAccount(storage, identity, "Example");
-    const record = { item: { id: "shared" }, status: { itemId: "shared", watched: true, ignored: false } };
+    const record = { item: { id: "shared" }, status: { itemId: "shared", state: "watched" as const } };
     await assert.rejects(writeAccountUpdates(storage, identity, async (access) => {
         await access.saveItemRecord(record);
         throw new Error("Import failed");
@@ -51,8 +51,8 @@ test("account-derived writes require known identity and roll back as one transac
     await writeAccountUpdates(storage, { ...identity, accountId: "2" }, async (access) => {
         const existing = await access.loadItemRecord("shared");
         assert.deepEqual(existing, record);
-        await access.saveItemRecord({ ...existing!, status: { ...existing!.status, ignored: true } });
+        await access.saveItemRecord({ ...existing!, status: { ...existing!.status, state: "ignored" } });
     });
     assert.equal(await db.count("items"), 1);
-    assert.deepEqual(await db.get("itemStatuses", "shared"), { ...record.status, ignored: true });
+    assert.deepEqual(await db.get("itemStatuses", "shared"), { ...record.status, state: "ignored" });
 });

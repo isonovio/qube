@@ -63,6 +63,8 @@ export function reconcileStatus(previous: BilibiliVideoStatus, incoming: Bilibil
             ? { unattributedPlayback: { ...unattributed } } : {}),
         parts,
         knownPartIds: [...knownPartIds],
-        watched: (previous.watched && !addedParts) || (receivedCompletion && allComplete),
+        state: previous.state === "ignored" ? "ignored"
+            : receivedCompletion && allComplete ? "watched"
+            : previous.state === "watched" && addedParts ? "unwatched" : previous.state,
     };
 }

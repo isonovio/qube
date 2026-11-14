@@ -17,7 +17,7 @@ test("multipart progress sums recorded positions and keeps individual fractions"
     assert.equal(progress.watched, 30);
     assert.equal(progress.total, 180);
     assert.deepEqual(progress.segments.map((part) => part.fraction), [0.5, 0]);
-    state.watched = true;
+    state.state = "watched";
     assert.deepEqual(videoProgress(item, state), progress);
 });
 
@@ -30,7 +30,7 @@ test("reported completion displays a full part without changing stored watched s
     assert.equal(progress.segments[0]!.fraction, 1);
     assert.equal(progress.watched, 60);
     assert.equal(progress.total, 180);
-    assert.equal(state.watched, false);
+    assert.equal(state.state, "unwatched");
     assert.equal(state.parts["101"]!.completedAt, null);
 });
 
