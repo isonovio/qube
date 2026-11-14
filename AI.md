@@ -895,3 +895,7 @@ Category order now places Unassigned after all named categories in both location
 feed pages the creation input and Save sit to its right and expand across the remaining
 row; the sidebar retains its vertical layout. The selected feed title opens its platform
 URL in a new tab. Type checking, production build, and whitespace checks pass.
+
+Category removal now requires a browser confirmation naming the category and explaining
+that its feeds become Unassigned without deleting feeds/videos. Cancel performs no write.
+The shared control applies this to both sidebar and feed-page removal actions.

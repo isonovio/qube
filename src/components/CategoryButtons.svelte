@@ -37,7 +37,9 @@
     }
 
     async function remove(id: string): Promise<void> {
-        if (saving) return;
+        if (saving || busy) return;
+        const category = categories.find((category) => category.id === id);
+        if (!category || !window.confirm(`Remove category "${category.name}"? Its feeds will become Unassigned. No feeds or videos will be deleted.`)) return;
         saving = true;
         error = "";
         try {
