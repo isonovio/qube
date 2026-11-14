@@ -35,13 +35,12 @@ export type AppFeedRecord = { feed: AppFeed; preferences: FeedUserState };
 
 export async function loadSavedFeeds(storage: Storage): Promise<AppFeedRecord[]> {
     return storage.read(async (access) => {
-        const records: AppFeedRecord[] = [];
-        for (const { data } of await access.loadFeeds()) {
+        const records = await Promise.all((await access.loadFeeds()).map(async ({ data }): Promise<AppFeedRecord> => {
             if (!("type" in data) || data.type !== "bilibili_up") throw new Error("Unsupported saved feed.");
             const preferences = await access.loadFeedPreferences(data.id);
             if (!preferences) throw new Error("A saved feed is missing its preferences.");
-            records.push({ feed: data as AppFeed, preferences });
-        }
+            return { feed: data as AppFeed, preferences };
+        }));
         return records.toSorted((a, b) => a.feed.metadata.name.localeCompare(b.feed.metadata.name) || a.feed.id.localeCompare(b.feed.id));
     });
 }

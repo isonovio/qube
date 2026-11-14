@@ -7,7 +7,8 @@
     import { filterFeeds, filterItems, groupFeeds, countStatuses, countUnwatched, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
     import { createMetadataQueue } from "../app/metadata-queue";
     import { onDestroy } from "svelte";
-    import { libraryStorage } from "../app/storage";
+    import { emptyChanges } from "../storage/changes";
+    import { libraryStorage, subscribeLibraryChanges } from "../app/storage";
     import type { ItemState } from "../models/item";
     import { fetchVideo } from "../../integrations/bilibili/api/video";
     import { videoSnapshot } from "../../integrations/bilibili/api/video-snapshot";
@@ -16,10 +17,10 @@
     import LibraryControls from "./LibraryControls.svelte";
     import FeedVideoControls from "./FeedVideoControls.svelte";
 
-    let items = $state<AppItemRecord[]>([]);
-    let categories = $state<FeedCategory[]>([]);
+    let items = $state.raw<AppItemRecord[]>([]);
+    let categories = $state.raw<FeedCategory[]>([]);
     let savingCategory = $state(false);
-    let feeds = $state<AppFeedRecord[]>([]);
+    let feeds = $state.raw<AppFeedRecord[]>([]);
     let selected = $state<QueueFilter>({ type: "all" });
     let status = $state<StatusFilter>("unwatched");
     let loading = $state(true);
@@ -27,41 +28,76 @@
     let pending = $state<string[]>([]);
     let savingPriority = $state(false);
     let syncing = $state(false);
-    let request = 0;
+    let scrollElement = $state<HTMLElement | null>(null);
+    let changes = emptyChanges();
+    let refreshTail = Promise.resolve();
+    const unsubscribe = subscribeLibraryChanges((next) => {
+        for (const id of next.itemIds) changes.itemIds.add(id);
+        changes.feeds ||= next.feeds;
+        changes.categories ||= next.categories;
+    });
     const followedFeedIds = $derived(new Set(feeds.filter((record) => record.preferences.followed).map((record) => record.feed.id)));
     const groups = $derived(groupFeeds(feeds));
     const sidebarCounts = $derived(countUnwatched(items, feeds));
-    const counts = $derived(countStatuses(filterItems(items, feeds, selected, "all")));
-    const visible = $derived(filterItems(items, feeds, selected, status));
+    const scoped = $derived(filterItems(items, feeds, selected, "all"));
+    const counts = $derived(countStatuses(scoped));
+    const visible = $derived(status === "all" ? scoped : scoped.filter((record) => record.status.state === status));
     const categoryFeeds = $derived(selected.type === "category" ? filterFeeds(feeds, selected).toSorted((a, b) =>
         a.feed.type.localeCompare(b.feed.type) || a.feed.metadata.name.localeCompare(b.feed.metadata.name) || a.feed.id.localeCompare(b.feed.id)) : []);
     const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId) : undefined);
     const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? selected.priority === null ? "Unassigned" : `Priority ${selected.priority}` : selected.type === "category" ? categories.find((category) => selected.type === "category" && category.id === selected.categoryId)?.name ?? "Unassigned" : "All followed feeds"));
 
-    async function refresh(): Promise<void> {
-        const current = ++request;
-        loading = true;
-        error = "";
-        try {
-            const storage = await libraryStorage();
-            const [nextItems, nextFeeds, nextCategories] = await Promise.all([loadSavedItems(storage), loadSavedFeeds(storage), loadCategories(storage)]);
-            if (current === request) {
-                items = nextItems;
-                feeds = nextFeeds;
-                categories = nextCategories;
-                if (selected.type === "category" && selected.categoryId !== null && !nextCategories.some((category) => selected.type === "category" && category.id === selected.categoryId)) selected = { type: "category", categoryId: null };
-                if (selected.type === "feed" && !nextFeeds.some(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId)) selected = { type: "all" };
-            }
-        } catch (cause) {
-            if (current === request) error = cause instanceof Error ? cause.message : "Could not load the library.";
-        } finally { if (current === request) loading = false; }
+    function refresh(): Promise<void> {
+        return refreshChanges(true);
+    }
+
+    function refreshChanges(full = false): Promise<void> {
+        const next = refreshTail.then(async () => {
+            const batch = changes;
+            changes = emptyChanges();
+            if (!full && !batch.itemIds.size && !batch.feeds && !batch.categories) return;
+            if (full) loading = true;
+            error = "";
+            try {
+                const storage = await libraryStorage();
+                const [nextItems, nextFeeds, nextCategories] = await Promise.all([
+                    full || batch.itemIds.size ? loadSavedItems(storage, full ? undefined : batch.itemIds) : null,
+                    full || batch.feeds ? loadSavedFeeds(storage) : null,
+                    full || batch.categories ? loadCategories(storage) : null,
+                ]);
+                if (destroyed) return;
+                if (nextItems) {
+                    if (full) items = nextItems;
+                    else {
+                        const replacements = new Map(nextItems.map((record) => [record.item.id, record]));
+                        items = items.map((record) => {
+                            const replacement = replacements.get(record.item.id);
+                            replacements.delete(record.item.id);
+                            return replacement ?? record;
+                        }).concat([...replacements.values()]);
+                    }
+                }
+                if (nextFeeds) feeds = nextFeeds;
+                if (nextCategories) categories = nextCategories;
+                if (selected.type === "category" && selected.categoryId !== null && !categories.some((category) => selected.type === "category" && category.id === selected.categoryId)) selected = { type: "category", categoryId: null };
+                if (selected.type === "feed" && !feeds.some(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId)) selected = { type: "all" };
+            } catch (cause) {
+                for (const id of batch.itemIds) changes.itemIds.add(id);
+                changes.feeds ||= batch.feeds;
+                changes.categories ||= batch.categories;
+                error = cause instanceof Error ? cause.message : "Could not load the library.";
+                throw cause;
+            } finally { loading = false; }
+        });
+        refreshTail = next.catch(() => {});
+        return next;
     }
 
     async function changeItem(id: string, operation: () => Promise<unknown>): Promise<void> {
         if (pending.includes(id)) return;
         pending = [...pending, id];
         error = "";
-        try { await operation(); await refresh(); }
+        try { await operation(); await refreshChanges(); }
         catch (cause) { error = cause instanceof Error ? cause.message : "Could not update video."; }
         finally { pending = pending.filter((itemId) => itemId !== id); }
     }
@@ -73,18 +109,19 @@
     async function updateMany(ids: string[], state: ItemState): Promise<void> {
         if (pending.length) throw new Error("Wait for the current item update to finish.");
         pending = [...ids];
+        const changedIds = new Set(ids);
         error = "";
         try {
             await setItemStates(await libraryStorage(), ids, state);
-            await refresh();
+            await refreshChanges();
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not update selected videos.";
             throw cause;
-        } finally { pending = pending.filter((id) => !ids.includes(id)); }
+        } finally { pending = pending.filter((id) => !changedIds.has(id)); }
     }
 
     let destroyed = false;
-    onDestroy(() => { destroyed = true; });
+    onDestroy(() => { destroyed = true; unsubscribe(); });
     const ensureMetadata = createMetadataQueue(async (record) => {
         if (destroyed) return;
         const storage = await libraryStorage();
@@ -93,7 +130,7 @@
         const started = Date.now();
         const metadata = await fetchVideo(current.item.bvid);
         await saveVideoSnapshot(storage, videoSnapshot(metadata, started));
-        if (!destroyed) await refresh();
+        if (!destroyed) await refreshChanges();
     });
 
     async function assignPriority(feedId: string, priority: number | null): Promise<void> {
@@ -102,7 +139,7 @@
         error = "";
         try {
             await setFeedPreferences(await libraryStorage(), { feedId, priority });
-            await refresh();
+            await refreshChanges();
         } catch (cause) { error = cause instanceof Error ? cause.message : "Could not update priority."; }
         finally { savingPriority = false; }
     }
@@ -113,25 +150,25 @@
         error = "";
         try {
             await setFeedPreferences(await libraryStorage(), { feedId, categoryId });
-            await refresh();
+            await refreshChanges();
         } catch (cause) { error = cause instanceof Error ? cause.message : "Could not assign category."; }
         finally { savingCategory = false; }
     }
 
-    $effect(() => { void refresh(); });
+    $effect(() => { void refresh().catch(() => {}); });
 </script>
 
 <div class="flex h-dvh flex-col overflow-hidden font-sans">
     <header class="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b p-4">
         <h1 class="text-xl font-bold">Qube</h1>
         <div class="flex flex-wrap items-start gap-2">
-            <LibraryControls changed={refresh} bind:busy={syncing} />
-            <button class="rounded border px-3 py-2" disabled={loading} onclick={refresh}>Refresh library</button>
+            <LibraryControls changed={() => refreshChanges()} bind:busy={syncing} />
+            <button class="rounded border px-3 py-2" disabled={loading} onclick={() => { void refresh().catch(() => {}); }}>Refresh library</button>
         </div>
     </header>
     <div class="grid min-h-0 flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside class="overflow-y-auto overscroll-contain border-r p-3"><QueueFilters {groups} {categories} changed={refresh} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
-        <main class="min-w-0 overflow-y-auto overscroll-contain p-4">
+        <aside class="overflow-y-auto overscroll-contain border-r p-3"><QueueFilters {groups} {categories} changed={() => refreshChanges()} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
+        <main bind:this={scrollElement} class="min-w-0 overflow-y-auto overscroll-contain p-4">
             <div class="flex flex-col gap-4">
             <div class="flex items-center gap-4 overflow-x-auto">
                 <h2 class="shrink-0 text-xl font-bold">
@@ -148,9 +185,9 @@
             {/if}
             </div>
             {#if activeFeed}
-                <CategoryButtons {categories} changed={refresh} selected={activeFeed.preferences.categoryId} busy={savingCategory} select={(categoryId) => activeFeed && assignCategory(activeFeed.feed.id, categoryId)} />
+                <CategoryButtons {categories} changed={() => refreshChanges()} selected={activeFeed.preferences.categoryId} busy={savingCategory} select={(categoryId) => activeFeed && assignCategory(activeFeed.feed.id, categoryId)} />
                 {#key activeFeed.feed.id}
-                    <FeedVideoControls feed={activeFeed.feed} status={activeFeed.preferences} changed={refresh} bind:busy={syncing} />
+                    <FeedVideoControls feed={activeFeed.feed} status={activeFeed.preferences} changed={() => refreshChanges()} bind:busy={syncing} />
                 {/key}
             {/if}
             {#if selected.type === "category"}
@@ -172,7 +209,7 @@
             </div>
             {#if error}<p role="alert">{error}</p>{/if}
             {#key JSON.stringify([selected, status])}
-                <QueueItems records={visible} {followedFeedIds} {pending} {update} {updateMany} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
+                <QueueItems {scrollElement} records={visible} {followedFeedIds} {pending} {update} {updateMany} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
             {/key}
             {#if !loading && !error && visible.length === 0}<p>{followedFeedIds.size === 0 ? "No followed feeds loaded. Load followed feeds to get started." : "No saved videos from these followed feeds match the selected status."}</p>{/if}
             </div>

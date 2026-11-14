@@ -79,8 +79,10 @@ export function reconcileVideoSnapshot(previousItem: Item | null, previousStatus
     return { item, status, feeds: item.creators, fetchedAt: item.metadataFetchedAt };
 }
 
-export async function loadSavedItems(storage: Storage): Promise<AppItemRecord[]> {
-    const records = await storage.read((access) => access.loadItemRecords());
+export async function loadSavedItems(storage: Storage, ids?: Set<string>): Promise<AppItemRecord[]> {
+    const records = await storage.read(async (access) => ids
+        ? (await Promise.all([...ids].map((id) => access.loadItemRecord(id)))).filter((record) => record !== null)
+        : access.loadItemRecords());
     return records.map(({ item, status }) => savedItem(item, status)).toSorted((a, b) => {
         const first = a.item.metadata.publishedAt;
         const second = b.item.metadata.publishedAt;

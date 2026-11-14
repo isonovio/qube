@@ -2,10 +2,12 @@
     import { onMount } from "svelte";
     import type { AppItemRecord } from "../app/item-operations";
     import type { ItemState } from "../models/item";
+    import VirtualGrid from "./VirtualGrid.svelte";
     import VideoCard from "./VideoCard.svelte";
 
     interface Props {
         records: AppItemRecord[];
+        scrollElement: HTMLElement | null;
         followedFeedIds: Set<string>;
         pending: string[];
         update: (id: string, state: ItemState) => Promise<void>;
@@ -13,7 +15,7 @@
         ensureMetadata: (record: AppItemRecord, retry?: boolean) => Promise<void>;
         selectFeed: (id: string) => void;
     }
-    let { records, followedFeedIds, pending, update, updateMany, ensureMetadata, selectFeed }: Props = $props();
+    let { scrollElement, records, followedFeedIds, pending, update, updateMany, ensureMetadata, selectFeed }: Props = $props();
     let selecting = $state(false);
     let selectedIds = $state<string[]>([]);
     let saving = $state(false);
@@ -60,9 +62,9 @@
     {/if}
 </div>
 {#if error}<p role="alert">{error}</p>{/if}
-<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-4">
-    {#each records as record (record.item.id)}
+<VirtualGrid {records} {scrollElement} key={(record) => record.item.id}>
+    {#snippet children(record)}
         <VideoCard {record} {followedFeedIds} {now} busy={saving || pending.includes(record.item.id)} {update} {ensureMetadata} {selectFeed}
             {selecting} selected={selected.has(record.item.id)} toggle={() => toggle(record.item.id)} />
-    {/each}
-</div>
+    {/snippet}
+</VirtualGrid>

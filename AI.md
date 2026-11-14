@@ -914,3 +914,12 @@ timestamps stay untinted. A single queue timer updates recency once per minute.
 Thumbnail borders and recorded-progress fills are blue for Watched, green for Watch
 Later, and gray otherwise. Coloring does not change the recorded progress fraction.
 This is a user-requested exception to the earlier color-free styling preference.
+
+## Large-library rendering and refresh (2026-11-13)
+
+- Queue cards use a responsive, measured virtual row grid backed by @tanstack/virtual-core. Only viewport rows plus three overscan rows mount; natural card heights and independent main-panel scrolling remain. Filter changes reset queue scroll. Select All still selects every filtered item, including unmounted cards.
+- Application storage records affected item IDs and feed/category changes only after commit. Incremental refreshes reread affected item/status pairs, retaining unchanged record references. Reads are serialized with initial/manual full refreshes; source page callbacks share this path. Notifications are local to the dashboard instance, not cross-tab synchronization.
+- Library arrays use raw reactive state; selected scope sorting is shared by counts and status filtering. Sort timestamps are calculated once per record per sort; feed preference reads run concurrently.
+- Initial/manual refresh still reads the full library. Consider indexed paging or lightweight queue summaries only if measurements show this remaining cost warrants it.
+- Prior behavior was user-verified. TODO now separates the three integration/model investigations and automatic completion into Backlog.
+- Validation: 121 tests passed; Svelte checks and production build passed. An isolated headless Brave Beta fixture with 20,000 variable-height records mounted 15 initial cards, reached the final item, resized to one column, and filtered down to three records successfully. User verification with the real library remains in TODO.

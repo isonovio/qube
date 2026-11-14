@@ -57,23 +57,21 @@ export function filterFeeds(feeds: AppFeedRecord[], filter: QueueFilter): AppFee
 
 export function filterItems(items: AppItemRecord[], feeds: AppFeedRecord[], filter: QueueFilter, status: StatusFilter): AppItemRecord[] {
     const feedIds = new Set(filterFeeds(feeds, filter).map((record) => record.feed.id));
-    return items.filter((record) => {
+    const matching = items.filter((record) => {
         if (status !== "all" && record.status.state !== status) return false;
         return record.item.creators.some((feed) => feedIds.has(feed.id));
-    }).toSorted((a, b) => {
-        const first = videoTime(a);
-        const second = videoTime(b);
+    });
+    const times = new Map(matching.map((record) => [record.item.id, videoTime(record)]));
+    return matching.toSorted((a, b) => {
+        const first = times.get(a.item.id)!;
+        const second = times.get(b.item.id)!;
         return first !== second ? first === null ? 1 : second === null ? -1 : second - first : a.item.id.localeCompare(b.item.id);
     });
 }
 
 
 export function countStatuses(items: AppItemRecord[]): Record<StatusFilter, number> {
-    return {
-        all: items.length,
-        unwatched: items.filter(({ status }) => status.state === "unwatched").length,
-        watch_later: items.filter(({ status }) => status.state === "watch_later").length,
-        watched: items.filter(({ status }) => status.state === "watched").length,
-        ignored: items.filter(({ status }) => status.state === "ignored").length,
-    };
+    const counts: Record<StatusFilter, number> = { all: items.length, unwatched: 0, watch_later: 0, watched: 0, ignored: 0 };
+    for (const record of items) counts[record.status.state]++;
+    return counts;
 }
