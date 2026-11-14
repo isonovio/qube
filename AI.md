@@ -929,3 +929,12 @@ This is a user-requested exception to the earlier color-free styling preference.
 - Buttons use compact borderless defaults, gray hover backgrounds, and an inset one-pixel dotted hover outline that does not change layout. Keyboard focus remains visible.
 - Only video cards have rounded corners; controls, category inputs/menus, and thumbnail overlays have square corners.
 - Global loading controls appear at the top left in a labeled Bilibili group. Refresh library remains an application-level action beside the title; individual-feed loading stays on its feed page.
+
+## Bilibili Infinite History backup import (2026-11-14)
+
+- Bilibili controls include Import history backup. Files are read locally; format-version 2 history/events are normalized with the existing history adapter. Events take precedence over duplicate summary rows, keyed by video/CID/viewed time. Distinct part and replay observations survive normalization; records are processed newest first.
+- The file has no account identity. The user explicitly selects a known Bilibili account or enters a UID, then confirms. New account approval and all item/status/feed writes are one atomic transaction. Existing account status, revisions, history boundaries, dynamics cursors, and followings stay unchanged.
+- Shared history writes preserve richer existing video metadata and newer playback. Backup imports additionally preserve all existing item labels. Completion remains unverified evidence; imports do not automatically mark videos watched or follow creators.
+- Invalid video rows and unsupported content are counted and skipped. Unknown document formats and nonempty deletion-marker lists are rejected before writes. No history entity or raw backup is persisted.
+- Validation: 126 tests pass, Svelte check has no errors/warnings, production build passes. User's 2026-11-14 backup was parsed and imported into an isolated in-memory database: 5,803 events, 2,697 videos/statuses, 873 feeds, zero invalid video rows; 2,697 duplicate summary rows and 47 unsupported entries skipped. The user's actual Qube database was not touched.
+- All earlier UI/performance behavior was user-verified. Removed those TODO checkpoints and the smart-playlist task at the user's request; existing filters suffice.
