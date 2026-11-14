@@ -905,3 +905,12 @@ without known videos and regardless of the selected video-status filter. Unassig
 uses the same view. Entries are ordered by platform/name and open that feed's panel;
 the section shows its feed count and an empty-category message. This follows the
 library's existing followed-feed-only scope. Type checking and production build pass.
+
+## Video recency and status tints (2026-11-13)
+
+Metadata backgrounds use the displayed publication/content-update time: under 6 hours
+light red, 6–24 hours light orange, 1–7 days light yellow; older, unknown, and future
+timestamps stay untinted. A single queue timer updates recency once per minute.
+Thumbnail borders and recorded-progress fills are blue for Watched, green for Watch
+Later, and gray otherwise. Coloring does not change the recorded progress fraction.
+This is a user-requested exception to the earlier color-free styling preference.

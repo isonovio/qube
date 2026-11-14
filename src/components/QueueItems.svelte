@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from "svelte";
     import type { AppItemRecord } from "../app/item-operations";
     import type { ItemState } from "../models/item";
     import VideoCard from "./VideoCard.svelte";
@@ -17,6 +18,11 @@
     let selectedIds = $state<string[]>([]);
     let saving = $state(false);
     let error = $state("");
+    let now = $state(Date.now());
+    onMount(() => {
+        const timer = setInterval(() => { now = Date.now(); }, 60000);
+        return () => clearInterval(timer);
+    });
     const visibleIds = $derived(new Set(records.map((record) => record.item.id)));
     const selected = $derived(new Set(selectedIds.filter((id) => visibleIds.has(id))));
 
@@ -56,7 +62,7 @@
 {#if error}<p role="alert">{error}</p>{/if}
 <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-4">
     {#each records as record (record.item.id)}
-        <VideoCard {record} {followedFeedIds} busy={saving || pending.includes(record.item.id)} {update} {ensureMetadata} {selectFeed}
+        <VideoCard {record} {followedFeedIds} {now} busy={saving || pending.includes(record.item.id)} {update} {ensureMetadata} {selectFeed}
             {selecting} selected={selected.has(record.item.id)} toggle={() => toggle(record.item.id)} />
     {/each}
 </div>

@@ -14,7 +14,7 @@
 <div class="pointer-events-none absolute inset-x-0 bottom-0 flex h-2 gap-0.5" aria-label="Recorded playback by part">
     {#each progress.segments as segment (segment.id)}
         <div class="h-full min-w-0 bg-white/60" style:flex={weighted ? segment.total : 1} role="progressbar" aria-label={segment.label} aria-valuemin="0" aria-valuemax="100" aria-valuenow={segment.fraction === null ? undefined : segment.fraction * 100} aria-valuetext={segment.fraction === null ? "Progress unknown" : `${formatDuration(segment.watched)} / ${formatDuration(segment.total)} recorded`}>
-            <div class="h-full bg-black/80" style:width={`${(segment.fraction ?? 0) * 100}%`}></div>
+            <div class={`h-full ${status.state === "watched" ? "bg-blue-600" : status.state === "watch_later" ? "bg-green-600" : "bg-black/80"}`} style:width={`${(segment.fraction ?? 0) * 100}%`}></div>
         </div>
     {/each}
 </div>
