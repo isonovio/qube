@@ -1,6 +1,5 @@
-- [ ] Verify Bilibili Infinite History backup selection, account confirmation, import summary, and merged playback in Brave Beta.
 - [ ] Extend opening-time refresh with scheduled platform refresh and persisted last success/failure.
-- [ ] Add versioned manual backup export/import.
+- [ ] Add versioned manual backup export/import using Qube’s own data format.
 - [ ] Later: add automatic backup.
 
 ## Backlog

@@ -1,5 +1,4 @@
 <script lang="ts">
-    import HistoryBackupImport from "../../integrations/bilibili/components/HistoryBackupImport.svelte";
     import { onDestroy, onMount } from "svelte";
     import { approveAccount } from "../app/account-operations";
     import { libraryStorage } from "../app/storage";
@@ -119,7 +118,6 @@
         {#if loadingAll}<button disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
         {#if busy}<span role="status">Loading…</span>{/if}
     </div>
-    <HistoryBackupImport {changed} bind:busy />
     {#if pending}
         <div class="flex flex-wrap items-center gap-2 border p-2">
             <span>Add Bilibili account {pending.name ?? ""} ({pending.id}) to this library?</span>
