@@ -899,3 +899,9 @@ URL in a new tab. Type checking, production build, and whitespace checks pass.
 Category removal now requires a browser confirmation naming the category and explaining
 that its feeds become Unassigned without deleting feeds/videos. Cancel performs no write.
 The shared control applies this to both sidebar and feed-page removal actions.
+
+Category pages now list their followed feeds above the video queue, including feeds
+without known videos and regardless of the selected video-status filter. Unassigned
+uses the same view. Entries are ordered by platform/name and open that feed's panel;
+the section shows its feed count and an empty-category message. This follows the
+library's existing followed-feed-only scope. Type checking and production build pass.

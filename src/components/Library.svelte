@@ -4,7 +4,7 @@
     import type { FeedCategory } from "../models/category";
     import { loadSavedItems, setItemState, setItemStates, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
     import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
-    import { filterItems, groupFeeds, countStatuses, countUnwatched, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
+    import { filterFeeds, filterItems, groupFeeds, countStatuses, countUnwatched, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
     import { createMetadataQueue } from "../app/metadata-queue";
     import { onDestroy } from "svelte";
     import { libraryStorage } from "../app/storage";
@@ -33,6 +33,8 @@
     const sidebarCounts = $derived(countUnwatched(items, feeds));
     const counts = $derived(countStatuses(filterItems(items, feeds, selected, "all")));
     const visible = $derived(filterItems(items, feeds, selected, status));
+    const categoryFeeds = $derived(selected.type === "category" ? filterFeeds(feeds, selected).toSorted((a, b) =>
+        a.feed.type.localeCompare(b.feed.type) || a.feed.metadata.name.localeCompare(b.feed.metadata.name) || a.feed.id.localeCompare(b.feed.id)) : []);
     const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId) : undefined);
     const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? selected.priority === null ? "Unassigned" : `Priority ${selected.priority}` : selected.type === "category" ? categories.find((category) => selected.type === "category" && category.id === selected.categoryId)?.name ?? "Unassigned" : "All followed feeds"));
 
@@ -150,6 +152,17 @@
                 {#key activeFeed.feed.id}
                     <FeedVideoControls feed={activeFeed.feed} status={activeFeed.preferences} changed={refresh} bind:busy={syncing} />
                 {/key}
+            {/if}
+            {#if selected.type === "category"}
+                <section class="flex flex-col gap-2" aria-label="Feeds in this category">
+                    <h3 class="font-bold">Feeds ({categoryFeeds.length})</h3>
+                    <div class="flex flex-wrap gap-2">
+                        {#each categoryFeeds as { feed } (feed.id)}
+                            <button class="rounded border px-3 py-2" onclick={() => selected = { type: "feed", feedId: feed.id }}>{feed.metadata.name}</button>
+                        {/each}
+                    </div>
+                    {#if categoryFeeds.length === 0}<p>No followed feeds in this category.</p>{/if}
+                </section>
             {/if}
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
                 {#each ["all", "unwatched", "watch_later", "watched", "ignored"] as choice}
