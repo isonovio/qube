@@ -31,6 +31,16 @@
         if (busy) return;
         automaticStarted = true;
         busy = true;
+        try {
+            await navigator.locks.request("qube:bilibili:load", { ifAvailable: true }, async (lock) => {
+                if (!lock) { message = "Bilibili is loading in another Qube tab."; return; }
+                await runLoad(latest);
+            });
+        } catch (cause) { error = cause instanceof Error ? cause.message : "Could not start loading videos."; }
+        finally { busy = false; }
+    }
+
+    async function runLoad(latest: boolean | "all" | "refresh"): Promise<void> {
         loadingAll = latest === "all" || latest === "refresh";
         stopped = false;
         message = "Loading videos…";
@@ -57,7 +67,7 @@
         } catch (cause) {
             message = "";
             error = cause instanceof Error ? cause.message : "Could not load feed videos.";
-        } finally { busy = false; loadingAll = false; }
+        } finally { loadingAll = false; }
     }
 </script>
 

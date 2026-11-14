@@ -1,5 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte";
+    import { formatDateTime } from "../app/date";
+    import { readRefreshSchedule, saveRefreshSchedule, finishRefresh, refreshDue, refreshIntervals, refreshScheduleKey } from "../app/refresh-schedule";
     import { approveAccount } from "../app/account-operations";
     import { libraryStorage } from "../app/storage";
     import { followingsAccess } from "../app/followings-operations";
@@ -23,7 +25,31 @@
     let loadingAll = $state(false);
     let destroyed = false;
     onDestroy(() => { destroyed = true; });
-    onMount(() => { void load("refresh"); });
+    let schedule = $state(readRefreshSchedule(localStorage));
+
+    function periodic(): void {
+        schedule = readRefreshSchedule(localStorage);
+        if (!busy && !pending && !destroyed && refreshDue(schedule, Date.now())) void load("refresh", true);
+    }
+
+    function setIntervalMinutes(minutes: number): void {
+        try { schedule = saveRefreshSchedule(localStorage, { minutes }); }
+        catch { error = "Could not save the refresh interval."; }
+    }
+
+    onMount(() => {
+        void load("refresh");
+        const timer = setInterval(periodic, 15000);
+        const visible = () => { if (document.visibilityState === "visible") periodic(); };
+        const sync = (event: StorageEvent) => { if (event.key === refreshScheduleKey) schedule = readRefreshSchedule(localStorage); };
+        document.addEventListener("visibilitychange", visible);
+        window.addEventListener("storage", sync);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", visible);
+            window.removeEventListener("storage", sync);
+        };
+    });
 
     async function showProgress(result: HistoryLoadResult): Promise<void> {
         if (destroyed) return;
@@ -31,9 +57,23 @@
         await changed();
     }
 
-    async function load(mode: LoadMode): Promise<void> {
-        if (busy) return;
+    async function load(mode: LoadMode, periodic = false): Promise<void> {
+        if (busy || destroyed) return;
         busy = true;
+        try {
+            await navigator.locks.request("qube:bilibili:load", { ifAvailable: true }, async (lock) => {
+                if (!lock) {
+                    if (!periodic) message = "Bilibili is loading in another Qube tab.";
+                    return;
+                }
+                if (periodic && !refreshDue(readRefreshSchedule(localStorage), Date.now())) return;
+                await runLoad(mode);
+            });
+        } catch (cause) { error = cause instanceof Error ? cause.message : "Could not start refresh."; }
+        finally { busy = false; }
+    }
+
+    async function runLoad(mode: LoadMode): Promise<void> {
         pending = null;
         pendingMode = mode;
         stopRequested = false;
@@ -73,7 +113,7 @@
                         await changed();
                     }, () => stopRequested || destroyed);
                 }
-                message = stopRequested ? "Refresh stopped. Saved progress is retained." : "Refresh finished.";
+                message = stopRequested ? "Refresh stopped. Saved progress is retained." : pending ? "Refresh needs account confirmation." : error ? "Refresh finished with errors." : "Refresh finished.";
             } else if (mode === "feeds") {
                 const result = await loadFollowings(followingsAccess(await libraryStorage()), (loaded, total) => {
                     if (!destroyed) message = `Loading followed feeds: ${loaded} / ${total}`;
@@ -89,7 +129,14 @@
         } catch (cause) {
             if (cause instanceof UnknownAccountError) pending = cause.account;
             else error = [error, cause instanceof Error ? cause.message : "Could not load updates."].filter(Boolean).join(" ");
-        } finally { busy = false; loadingAll = false; }
+        } finally {
+            loadingAll = false;
+            if (mode === "refresh") {
+                try {
+                    schedule = finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, stopRequested || destroyed);
+                } catch { error = [error, "Could not save refresh status."].filter(Boolean).join(" "); }
+            }
+        }
     }
 
     async function confirm(): Promise<void> {
@@ -117,6 +164,16 @@
         <button disabled={busy} onclick={() => load("feeds")}>Load followed feeds</button>
         {#if loadingAll}<button disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
         {#if busy}<span role="status">Loading…</span>{/if}
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+        <label class="flex items-center gap-2">Auto refresh
+            <select class="border px-2 py-1" value={schedule.minutes} onchange={(event) => setIntervalMinutes(Number(event.currentTarget.value))}>
+                {#each refreshIntervals as minutes}<option value={minutes}>{minutes === 0 ? "Off" : `Every ${minutes} minutes`}</option>{/each}
+            </select>
+        </label>
+        <span>While Qube is open</span>
+        {#if schedule.lastSuccessAt !== null}<span>Last success: {formatDateTime(schedule.lastSuccessAt)}</span>{/if}
+        {#if schedule.lastFailureAt !== null && schedule.lastError}<span>Last failure: {formatDateTime(schedule.lastFailureAt)} · {schedule.lastError}</span>{/if}
     </div>
     {#if pending}
         <div class="flex flex-wrap items-center gap-2 border p-2">

@@ -1,4 +1,4 @@
-- [ ] Extend opening-time refresh with scheduled platform refresh and persisted last success/failure.
+- [ ] Verify periodic refresh in Brave Beta: interval/Off persistence, busy-load deferral, Stop, account confirmation, multiple tabs, and saved success/failure status.
 - [ ] Add versioned manual backup export/import using Qube’s own data format.
 - [ ] Later: add automatic backup.
 
