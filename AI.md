@@ -949,3 +949,8 @@ This is a user-requested exception to the earlier color-free styling preference.
 
 - Show all filters is an accessible switch at the top of the sidebar, off by default on each dashboard opening. With it off, ALL, priorities, categories (including Unassigned), and individual feeds appear only when their unwatched count is positive. Empty feed groups and the empty priority section are hidden.
 - Visibility responds to count updates without changing the active queue filter. Category creation remains available. Feed-page category assignment continues to show all categories.
+
+## Watched status during first detail load
+
+- Initial part discovery from incomplete metadata must not be treated as evidence that a creator added parts. Metadata reconciliation preserves Watched when the previous item did not have a complete part inventory, while still recording the discovered part IDs.
+- Once a complete inventory exists, a subsequent added part still reopens a watched video. Added a storage regression covering both empty and partially known initial inventories, persisted manual Watched, and later genuine additions.

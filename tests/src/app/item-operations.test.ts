@@ -171,3 +171,27 @@ test("a missing item rolls back the entire bulk status change", async (context) 
     await assert.rejects(setItemStates(storage, [first.item.id, "missing"], "watched"), /not saved/);
     assert.deepEqual(await db.get("itemStatuses", first.item.id), first.status);
 });
+
+test("first complete details preserve a watched choice made while metadata was incomplete", async (context) => {
+    const db = await database(context);
+    const storage = createStorage(db);
+    for (const knownParts of [0, 1]) {
+        const partial = snapshot(1000 + knownParts * 10000);
+        partial.bvid = `BVpartial${knownParts}`;
+        partial.id = `bilibili:video:${partial.bvid}`;
+        partial.parts = partial.parts.slice(0, knownParts);
+        partial.partsComplete = false;
+        await saveVideoSnapshot(storage, partial);
+        const details = { ...snapshot(partial.fetchedAt + 1000), id: partial.id, bvid: partial.bvid };
+        await setItemState(storage, partial.id, "watched");
+        const loaded = await saveVideoSnapshot(storage, details);
+        assert.equal(loaded.item.partsComplete, true);
+        assert.equal(loaded.status.state, "watched");
+        assert.equal((await db.get("itemStatuses", partial.id))?.state, "watched");
+        assert.deepEqual(loaded.status.knownPartIds, ["101", "202"]);
+
+        const added = { ...details, fetchedAt: details.fetchedAt + 1000,
+            parts: [...details.parts, { identifier: "303", position: 3, title: "Added later", durationSeconds: 30 }] };
+        assert.equal((await saveVideoSnapshot(storage, added)).status.state, "unwatched");
+    }
+});

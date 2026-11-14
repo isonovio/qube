@@ -75,7 +75,9 @@ export function reconcileVideoSnapshot(previousItem: Item | null, previousStatus
     const incoming: AppItemStatus = {
         itemId: item.id, type: item.type, state: "unwatched", parts: {}, knownPartIds: [],
     };
-    const status = integration.reconcileStatus(previous?.status ?? incoming, incoming, item);
+    const reconciled = integration.reconcileStatus(previous?.status ?? incoming, incoming, item);
+    const status = previous && !previous.item.partsComplete && previous.status.state === "watched" && reconciled.state === "unwatched"
+        ? { ...reconciled, state: previous.status.state } : reconciled;
     return { item, status, feeds: item.creators, fetchedAt: item.metadataFetchedAt };
 }
 
