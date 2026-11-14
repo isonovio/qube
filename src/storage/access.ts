@@ -1,11 +1,14 @@
 import type { Item, ItemStatus } from "../models/item.ts";
 import type { Feed, FeedUserState } from "../models/feed.ts";
 import type { AccountIdentity, AccountRecord } from "../models/account.ts";
+import type { FeedCategory } from "../models/category.ts";
 
 export type ItemRecord = { item: Item; status: ItemStatus };
 export type FeedRecord = { id: string; data: Feed; fetchedAt: number };
 
 export interface ReadAccess {
+    loadCategories(): Promise<FeedCategory[]>;
+    loadCategory(id: string): Promise<FeedCategory | null>;
     loadAccountRecords(): Promise<AccountRecord[]>;
     loadAccountRecord(identity: AccountIdentity): Promise<AccountRecord | null>;
     loadItemRecord(itemId: string): Promise<ItemRecord | null>;
@@ -16,6 +19,8 @@ export interface ReadAccess {
 }
 
 export interface WriteAccess extends ReadAccess {
+    saveCategory(category: FeedCategory): Promise<void>;
+    removeCategory(id: string): Promise<void>;
     saveAccountRecord(record: AccountRecord): Promise<void>;
     saveItemRecord(record: ItemRecord): Promise<void>;
     saveFeed(record: FeedRecord): Promise<void>;

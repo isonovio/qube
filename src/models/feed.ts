@@ -12,9 +12,9 @@ export interface FeedUserState {
     feedId: string;
     followed: boolean;
     priority: number | null;
-    categories: string[];
+    categoryId: string | null;
 }
 
 export function createFeedUserState(feed: Feed): FeedUserState {
-    return { feedId: feed.id, followed: false, priority: null, categories: [] };
+    return { feedId: feed.id, followed: false, priority: null, categoryId: null };
 }

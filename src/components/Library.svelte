@@ -1,4 +1,7 @@
 <script lang="ts">
+    import CategoryButtons from "./CategoryButtons.svelte";
+    import { loadCategories } from "../app/category-operations";
+    import type { FeedCategory } from "../models/category";
     import { loadSavedItems, setItemState, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
     import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
     import { filterItems, groupFeeds, countStatuses, countUnwatched, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
@@ -14,6 +17,8 @@
     import FeedVideoControls from "./FeedVideoControls.svelte";
 
     let items = $state<AppItemRecord[]>([]);
+    let categories = $state<FeedCategory[]>([]);
+    let savingCategory = $state(false);
     let feeds = $state<AppFeedRecord[]>([]);
     let selected = $state<QueueFilter>({ type: "all" });
     let status = $state<StatusFilter>("unwatched");
@@ -29,7 +34,7 @@
     const counts = $derived(countStatuses(filterItems(items, feeds, selected, "all")));
     const visible = $derived(filterItems(items, feeds, selected, status));
     const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId) : undefined);
-    const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? selected.priority === null ? "Unassigned" : `Priority ${selected.priority}` : "All followed feeds"));
+    const title = $derived(activeFeed?.feed.metadata.name ?? (selected.type === "priority" ? selected.priority === null ? "Unassigned" : `Priority ${selected.priority}` : selected.type === "category" ? categories.find((category) => selected.type === "category" && category.id === selected.categoryId)?.name ?? "Unassigned" : "All followed feeds"));
 
     async function refresh(): Promise<void> {
         const current = ++request;
@@ -37,10 +42,12 @@
         error = "";
         try {
             const storage = await libraryStorage();
-            const [nextItems, nextFeeds] = await Promise.all([loadSavedItems(storage), loadSavedFeeds(storage)]);
+            const [nextItems, nextFeeds, nextCategories] = await Promise.all([loadSavedItems(storage), loadSavedFeeds(storage), loadCategories(storage)]);
             if (current === request) {
                 items = nextItems;
                 feeds = nextFeeds;
+                categories = nextCategories;
+                if (selected.type === "category" && selected.categoryId !== null && !nextCategories.some((category) => selected.type === "category" && category.id === selected.categoryId)) selected = { type: "category", categoryId: null };
                 if (selected.type === "feed" && !nextFeeds.some(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId)) selected = { type: "all" };
             }
         } catch (cause) {
@@ -85,6 +92,17 @@
         finally { savingPriority = false; }
     }
 
+    async function assignCategory(feedId: string, categoryId: string | null): Promise<void> {
+        if (savingCategory) return;
+        savingCategory = true;
+        error = "";
+        try {
+            await setFeedPreferences(await libraryStorage(), { feedId, categoryId });
+            await refresh();
+        } catch (cause) { error = cause instanceof Error ? cause.message : "Could not assign category."; }
+        finally { savingCategory = false; }
+    }
+
     $effect(() => { void refresh(); });
 </script>
 
@@ -97,7 +115,7 @@
         </div>
     </header>
     <div class="grid flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside class="border-r p-3"><QueueFilters {groups} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
+        <aside class="border-r p-3"><QueueFilters {groups} {categories} changed={refresh} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
         <main class="flex min-w-0 flex-col gap-4 p-4">
             <div class="flex items-center gap-4 overflow-x-auto">
                 <h2 class="shrink-0 text-xl font-bold">{title}</h2>
@@ -111,6 +129,7 @@
             {/if}
             </div>
             {#if activeFeed}
+                <CategoryButtons {categories} changed={refresh} selected={activeFeed.preferences.categoryId} busy={savingCategory} select={(categoryId) => activeFeed && assignCategory(activeFeed.feed.id, categoryId)} />
                 {#key activeFeed.feed.id}
                     <FeedVideoControls feed={activeFeed.feed} status={activeFeed.preferences} changed={refresh} bind:busy={syncing} />
                 {/key}

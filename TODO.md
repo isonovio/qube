@@ -1,14 +1,7 @@
-- [ ] Verify sidebar unwatched counts and None priority filtering/assignment in Brave Beta, including counts after state changes.
-- [ ] Verify Bilibili dynamics in Brave Beta: startup uses the aggregate stream without scanning creators, pagination reaches the saved boundary, and a creator refreshes only on panel selection.
-- [ ] Verify exclusive item states and thumbnail icons in Brave Beta: active highlighting, toggling to unwatched, Watch Later filtering/counts, and persistence after reload.
-- [ ] Verify automatic dashboard catch-up in Brave Beta: current approved account history, refreshed follow membership (new follows/unfollows), aggregate dynamics, multiple pages to saved boundaries, Stop/reopen, errors, and unknown-account confirmation.
-- [ ] Verify Load all videos in Brave Beta: complete pagination, Stop, saved older-page continuation, and unchanged watched/ignored flags.
-- [ ] Verify feed video loading in Brave Beta: latest/older pages, saved cursor after reload, preserved flags, API errors, and restart when the upload list changes.
-- [ ] Verify Load all history in Brave Beta, including new-account confirmation, progress, Stop, and continuation from the saved cursor.
-- [ ] Compare displayed publication time and creator completeness with Bilibili; establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
-- [ ] Validate live history for completed and replayed videos, including missing and zero durations; partial progress and matching part CID/duration are confirmed in a multipart example.
+- [ ] Verify feed categories in Brave Beta: exclusive assignment, Unassigned, sidebar filters/counts, add/rename/remove, and persistence.
+- [ ] Verify the version-5 to version-6 category upgrade, then remove its one-time migration code.
+- [ ] Establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
 - [ ] Add saved smart playlists with structured filters for categories, priorities, and watch state, ordered newest first.
-- [ ] Validate logged-out responses, account-change detection before mixing personal state, rate limits, and interrupted requests/imports.
 - [ ] Extend opening-time refresh with scheduled platform refresh and persisted last success/failure.
 - [ ] Add versioned manual backup export/import.
 - [ ] Later: add automatic backup.

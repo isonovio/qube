@@ -1,8 +1,10 @@
 <script lang="ts">
+    import CategoryButtons from "./CategoryButtons.svelte";
+    import type { FeedCategory } from "../models/category";
     import { priorities, type FeedGroup, type QueueFilter, type UnwatchedCounts } from "../app/queue";
 
-    interface Props { counts: UnwatchedCounts; groups: FeedGroup[]; selected: QueueFilter; select: (filter: QueueFilter) => void }
-    let { groups, counts, selected, select }: Props = $props();
+    interface Props { categories: FeedCategory[]; changed: () => Promise<void>; counts: UnwatchedCounts; groups: FeedGroup[]; selected: QueueFilter; select: (filter: QueueFilter) => void }
+    let { groups, counts, selected, select, categories, changed }: Props = $props();
 </script>
 
 <nav class="flex flex-col gap-5" aria-label="Video filters">
@@ -14,6 +16,10 @@
                 <button class="flex items-center justify-between gap-2 rounded border px-3 py-2 aria-pressed:font-bold aria-pressed:underline" aria-label={`${priority === null ? "Unassigned" : `Priority ${priority}`}, ${counts.priorities.get(priority) ?? 0} unwatched videos`} aria-pressed={selected.type === "priority" && selected.priority === priority} onclick={() => select({ type: "priority", priority })}><span>{priority ?? "None"}</span><span class="shrink-0 tabular-nums">{counts.priorities.get(priority) ?? 0}</span></button>
             {/each}
         </div>
+    </section>
+    <section class="flex flex-col gap-2" aria-label="Category filters">
+        <h2 class="font-bold">Categories</h2>
+        <CategoryButtons {categories} {changed} counts={counts.categories} selected={selected.type === "category" ? selected.categoryId : undefined} select={(categoryId) => select({ type: "category", categoryId })} />
     </section>
     {#if groups.length === 0}<p class="text-sm">Load followed feeds to add creators here.</p>{/if}
     {#each groups as group (group.priority)}

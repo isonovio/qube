@@ -9,7 +9,7 @@ import { snapshot, status } from "../../integrations/bilibili/fixtures.ts";
 
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {
     const creator = bilibiliUp(id, name);
-    return { feed: creator, preferences: { feedId: creator.id, priority, followed: true, categories: [] } };
+    return { feed: creator, preferences: { feedId: creator.id, priority, followed: true, categoryId: null } };
 }
 
 function item(id: string, creators: AppFeedRecord[], publishedAt: number | null = 100): AppItemRecord {
@@ -118,4 +118,27 @@ test("sidebar unwatched counts match each selection, deduplicating collaboration
     assert.equal(countUnwatched(records, feeds).priorities.get(null), 2);
     records[0]!.status.state = "watched";
     assert.equal(countUnwatched(records, feeds).all, 1);
+});
+
+test("category filters count the followed-feed union once and Unassigned matches only absent categories", () => {
+    const first = feed("1", 1);
+    const second = feed("2", 2);
+    const unassigned = feed("3", null);
+    const unfollowed = feed("4", null);
+    first.preferences.categoryId = "coding";
+    second.preferences.categoryId = "coding";
+    unfollowed.preferences.categoryId = "other";
+    unfollowed.preferences.followed = false;
+    const feeds = [first, second, unassigned, unfollowed];
+    const records = [item("shared", [first, second]), item("mixed", [first, unassigned]),
+        item("outside", [unfollowed]), item("later", [second])];
+    records[3]!.status.state = "watch_later";
+    const counts = countUnwatched(records, feeds);
+    assert.equal(counts.categories.get("coding"), 2);
+    assert.equal(counts.categories.get(null), 1);
+    for (const categoryId of ["coding", "other", null]) {
+        assert.equal(counts.categories.get(categoryId) ?? 0,
+            filterItems(records, feeds, { type: "category", categoryId }, "unwatched").length);
+    }
+    assert.deepEqual(filterItems(records, feeds, { type: "category", categoryId: null }, "all").map(({ item }) => item.id), ["mixed"]);
 });

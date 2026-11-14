@@ -49,7 +49,8 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     const initial = snapshot();
     await saveVideoSnapshot(storage, initial);
     const feedId = initial.creators[0]!.id;
-    await setFeedPreferences(storage, { feedId, followed: true, priority: 3, categories: ["Test"] });
+    await db.put("categories", { id: "Test", name: "Test" });
+    await setFeedPreferences(storage, { feedId, followed: true, priority: 3, categoryId: "Test" });
     await setItemState(storage, initial.id, "ignored");
     const partial = { ...snapshot(2000), parts: [], partsComplete: false, creatorsComplete: false };
     await applyFeedVideos(storage, feedId, 0, { videos: [partial], page: 1, total: 31, hasMore: true });
@@ -59,7 +60,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     assert.equal(saved.item.partsComplete, true);
     const status = await db.get("feedUserStates", feedId) as BilibiliUpStatus;
     assert.equal(status.priority, 3);
-    assert.deepEqual(status.categories, ["Test"]);
+    assert.deepEqual(status.categoryId, "Test");
     assert.equal(status.videoCursor?.nextPage, 2);
     await assert.rejects(applyFeedVideos(storage, feedId, 0, { videos: [], page: 1, total: 0, hasMore: false }), /changed/);
     await assert.rejects(applyFeedVideos(storage, feedId, 1, { videos: [], page: 2, total: 32, hasMore: false }), /changed/);

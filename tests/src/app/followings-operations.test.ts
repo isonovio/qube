@@ -12,6 +12,7 @@ import { bilibiliUp } from "../../../integrations/bilibili/models/feed.ts";
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-followings-${crypto.randomUUID()}`);
     context.after(async () => { db.close(); await deleteDB(db.name); });
+    await db.put("categories", { id: "coding", name: "Coding" });
     const storage = createStorage(db);
     for (const accountId of ["1", "2"]) await approveAccount(storage, { integration: "bilibili", accountId }, accountId);
     async function save(accountId: string, ids: string[]) {
@@ -25,13 +26,13 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
 test("follow memberships combine across accounts and preserve local preferences", async (context) => {
     const { db, storage, save } = await setup(context);
     await save("1", ["10", "20"]);
-    await setFeedPreferences(storage, { feedId: "bilibili:up:10", priority: 3, categories: ["coding"] });
+    await setFeedPreferences(storage, { feedId: "bilibili:up:10", priority: 3, categoryId: "coding" });
     await save("2", ["10"]);
     await save("1", []);
     assert.equal((await db.get("feedUserStates", "bilibili:up:10"))?.followed, true);
     assert.equal((await db.get("feedUserStates", "bilibili:up:20"))?.followed, false);
     await save("2", []);
-    assert.deepEqual(await db.get("feedUserStates", "bilibili:up:10"), { feedId: "bilibili:up:10", followed: false, priority: 3, categories: ["coding"] });
+    assert.deepEqual(await db.get("feedUserStates", "bilibili:up:10"), { feedId: "bilibili:up:10", followed: false, priority: 3, categoryId: "coding" });
     assert.equal(await db.count("feeds"), 2);
     assert.equal(await db.count("items"), 0);
 });

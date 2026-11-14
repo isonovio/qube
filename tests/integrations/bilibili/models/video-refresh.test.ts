@@ -70,7 +70,7 @@ test("creator refresh deduplicates relationships without modifying feed preferen
     const feedState = createFeedUserState(first.creators[0]!);
     assert.equal(feedState.followed, false);
     feedState.priority = 1;
-    feedState.categories = ["coding"];
+    feedState.categoryId = "coding";
     const before = structuredClone(feedState);
     const next = snapshot(2000);
     next.metadata.title = "Updated title";

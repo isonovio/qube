@@ -824,3 +824,36 @@ use one column on narrow layouts and two on wider layouts to allow room for coun
 Validation: 113 tests, type checking, production build, and whitespace checks pass.
 New coverage compares sidebar counts with each actual filter, including unassigned,
 collaborations, excluded states, unfollowed creators, and subsequent changes.
+
+## Feed categories (2026-11-13; current)
+
+The user verified all prior implemented behaviors. Their pending UI/loading verification
+checkpoints were removed from TODO; research and unimplemented features remain.
+
+FeedUserState now holds categoryId: string | null instead of a category-name list.
+FeedCategory is an independent { id, name } record, so empty categories persist and
+renaming preserves assignments. Application operations create, rename, list, and remove
+categories through storage accesses. Names are trimmed and case-insensitively unique;
+Unassigned is reserved. Assignment validates the category in the write transaction.
+Removal unassigns all matching saved feeds, including unfollowed feeds, and deletes the
+category atomically, preserving other preferences and integration cursor fields.
+
+Shared CategoryButtons appears below a feed's title/priority row and in the sidebar
+between priorities and individual feeds. Feed buttons assign exactly one category;
+Unassigned clears it. Sidebar selections filter the followed-feed union by category and
+show right-aligned unlabeled/unwatched counts, with collaborations counted once per
+category. Add category opens an inline form. Hover or keyboard focus reveals Rename and
+Remove actions; touch layouts keep actions visible. No nested buttons. Deleting the
+currently selected category returns its filter to Unassigned.
+
+Database version 6 adds a categories store. One-time version-5 upgrade creates named
+categories from prior experimental lists, keeps the first nonblank name as each feed's
+single assignment, retains additional names in the catalog, and strips the old list.
+It retains priorities, follow membership and cursor extensions. Empty lists become null.
+Malformed legacy lists abort the entire upgrade. Earlier DB versions remain explicitly
+unsupported. Fresh version-6 databases need no migration. Remove the migration only
+after the user verifies this new upgrade.
+
+Validation: 119 tests pass, covering CRUD, persistence, duplicate-name races, category
+removal/assignment ordering, stable rename identity, retained preferences, exact category
+filters/counts, and migration rollback. Live category UI verification is pending.
