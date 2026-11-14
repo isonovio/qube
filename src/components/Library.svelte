@@ -1,4 +1,5 @@
 <script lang="ts">
+    import BackupControls from "./BackupControls.svelte";
     import CategoryButtons from "./CategoryButtons.svelte";
     import { loadCategories } from "../app/category-operations";
     import type { FeedCategory } from "../models/category";
@@ -167,6 +168,7 @@
             <button disabled={loading} onclick={() => { void refresh().catch(() => {}); }}>Refresh library</button>
         </div>
         <LibraryControls changed={() => refreshChanges()} bind:busy={syncing} />
+        <BackupControls />
     </header>
     <div class="grid min-h-0 flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
         <aside class="overflow-y-auto overscroll-contain border-r p-3"><QueueFilters {groups} {categories} changed={() => refreshChanges()} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
