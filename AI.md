@@ -954,3 +954,8 @@ This is a user-requested exception to the earlier color-free styling preference.
 
 - Initial part discovery from incomplete metadata must not be treated as evidence that a creator added parts. Metadata reconciliation preserves Watched when the previous item did not have a complete part inventory, while still recording the discovered part IDs.
 - Once a complete inventory exists, a subsequent added part still reopens a watched video. Added a storage regression covering both empty and partially known initial inventories, persisted manual Watched, and later genuine additions.
+
+## Queue search
+
+- Queue search matches a case-sensitive literal substring of the video title. No trimming, tokenization, regex, or fuzzy matching; empty search shows all otherwise matching records.
+- Search composes with the selected sidebar scope and status. Status-button counts reflect search results, sidebar counts remain global, and date ordering is preserved. Search changes reset queue scroll and multiselect through the existing keyed queue boundary; Select All applies to the matching queue.

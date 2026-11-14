@@ -1,3 +1,4 @@
+- [ ] Verify exact-substring title search with queue filters, status counts, Clear, and multiselect.
 - [ ] Verify marking a video watched while its first detail load is pending preserves Watched after loading finishes.
 - [ ] Verify the sidebar Show all filters switch: default positive unwatched counts, zero-count hiding, and live count updates.
 - [ ] Add versioned manual backup export/import using Qube’s own data format.

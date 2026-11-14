@@ -23,6 +23,7 @@
     let feeds = $state.raw<AppFeedRecord[]>([]);
     let selected = $state<QueueFilter>({ type: "all" });
     let status = $state<StatusFilter>("unwatched");
+    let search = $state("");
     let loading = $state(true);
     let error = $state("");
     let pending = $state<string[]>([]);
@@ -40,8 +41,9 @@
     const groups = $derived(groupFeeds(feeds));
     const sidebarCounts = $derived(countUnwatched(items, feeds));
     const scoped = $derived(filterItems(items, feeds, selected, "all"));
-    const counts = $derived(countStatuses(scoped));
-    const visible = $derived(status === "all" ? scoped : scoped.filter((record) => record.status.state === status));
+    const matches = $derived(search === "" ? scoped : scoped.filter((record) => record.item.metadata.title.includes(search)));
+    const counts = $derived(countStatuses(matches));
+    const visible = $derived(status === "all" ? matches : matches.filter((record) => record.status.state === status));
     const categoryFeeds = $derived(selected.type === "category" ? filterFeeds(feeds, selected).toSorted((a, b) =>
         a.feed.type.localeCompare(b.feed.type) || a.feed.metadata.name.localeCompare(b.feed.metadata.name) || a.feed.id.localeCompare(b.feed.id)) : []);
     const activeFeed = $derived(selected.type === "feed" ? feeds.find(({ feed, preferences }) => preferences.followed && selected.type === "feed" && feed.id === selected.feedId) : undefined);
@@ -201,6 +203,13 @@
                     {#if categoryFeeds.length === 0}<p>No followed feeds in this category.</p>{/if}
                 </section>
             {/if}
+            <div class="flex items-center gap-2">
+                <label class="flex min-w-0 flex-1 items-center gap-2">Search
+                    <input class="min-w-0 flex-1 border px-3 py-1" type="search" bind:value={search}
+                        placeholder="Exact substring in title" aria-label="Search video titles" title="Case-sensitive literal substring match" />
+                </label>
+                {#if search}<button onclick={() => search = ""}>Clear</button>{/if}
+            </div>
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
                 {#each ["all", "unwatched", "watch_later", "watched", "ignored"] as choice}
                     <button class="capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice.replace("_", " ")} ({counts[choice as StatusFilter]})</button>
@@ -208,10 +217,10 @@
                 {#if loading}<span role="status">Loading…</span>{/if}
             </div>
             {#if error}<p role="alert">{error}</p>{/if}
-            {#key JSON.stringify([selected, status])}
+            {#key JSON.stringify([selected, status, search])}
                 <QueueItems {scrollElement} records={visible} {followedFeedIds} {pending} {update} {updateMany} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
             {/key}
-            {#if !loading && !error && visible.length === 0}<p>{followedFeedIds.size === 0 ? "No followed feeds loaded. Load followed feeds to get started." : "No saved videos from these followed feeds match the selected status."}</p>{/if}
+            {#if !loading && !error && visible.length === 0}<p>{followedFeedIds.size === 0 ? "No followed feeds loaded. Load followed feeds to get started." : "No saved videos match the selected filters and search."}</p>{/if}
             </div>
         </main>
     </div>
