@@ -1,7 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte";
-    import { formatDateTime } from "../app/date";
-    import { readRefreshSchedule, saveRefreshSchedule, finishRefresh, refreshDue, refreshIntervals, refreshScheduleKey } from "../app/refresh-schedule";
+    import { readRefreshSchedule, finishRefresh, refreshDue, refreshIntervalMs } from "../app/refresh-schedule";
     import { approveAccount } from "../app/account-operations";
     import { libraryStorage } from "../app/storage";
     import { followingsAccess } from "../app/followings-operations";
@@ -25,30 +24,15 @@
     let loadingAll = $state(false);
     let destroyed = false;
     onDestroy(() => { destroyed = true; });
-    let schedule = $state(readRefreshSchedule(localStorage));
+    let automatic = $state(false);
 
     function periodic(): void {
-        schedule = readRefreshSchedule(localStorage);
-        if (!busy && !pending && !destroyed && refreshDue(schedule, Date.now())) void load("refresh", true);
-    }
-
-    function setIntervalMinutes(minutes: number): void {
-        try { schedule = saveRefreshSchedule(localStorage, { minutes }); }
-        catch { error = "Could not save the refresh interval."; }
+        if (!busy && !pending && !destroyed && refreshDue(readRefreshSchedule(localStorage), Date.now())) void load("refresh", true);
     }
 
     onMount(() => {
-        void load("refresh");
-        const timer = setInterval(periodic, 15000);
-        const visible = () => { if (document.visibilityState === "visible") periodic(); };
-        const sync = (event: StorageEvent) => { if (event.key === refreshScheduleKey) schedule = readRefreshSchedule(localStorage); };
-        document.addEventListener("visibilitychange", visible);
-        window.addEventListener("storage", sync);
-        return () => {
-            clearInterval(timer);
-            document.removeEventListener("visibilitychange", visible);
-            window.removeEventListener("storage", sync);
-        };
+        const timer = setInterval(periodic, refreshIntervalMs);
+        return () => clearInterval(timer);
     });
 
     async function showProgress(result: HistoryLoadResult): Promise<void> {
@@ -59,6 +43,7 @@
 
     async function load(mode: LoadMode, periodic = false): Promise<void> {
         if (busy || destroyed) return;
+        automatic = periodic;
         busy = true;
         try {
             await navigator.locks.request("qube:bilibili:load", { ifAvailable: true }, async (lock) => {
@@ -133,7 +118,7 @@
             loadingAll = false;
             if (mode === "refresh") {
                 try {
-                    schedule = finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, stopRequested || destroyed);
+                    finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, stopRequested || destroyed);
                 } catch { error = [error, "Could not save refresh status."].filter(Boolean).join(" "); }
             }
         }
@@ -141,6 +126,7 @@
 
     async function confirm(): Promise<void> {
         if (!pending || busy) return;
+        automatic = false;
         busy = true;
         error = "";
         try {
@@ -162,18 +148,8 @@
         <button disabled={busy} onclick={() => load("resume")}>Load older history</button>
         <button disabled={busy} onclick={() => load("all")}>Load all history</button>
         <button disabled={busy} onclick={() => load("feeds")}>Load followed feeds</button>
-        {#if loadingAll}<button disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
-        {#if busy}<span role="status">Loading…</span>{/if}
-    </div>
-    <div class="flex flex-wrap items-center gap-2 text-sm">
-        <label class="flex items-center gap-2">Auto refresh
-            <select class="border px-2 py-1" value={schedule.minutes} onchange={(event) => setIntervalMinutes(Number(event.currentTarget.value))}>
-                {#each refreshIntervals as minutes}<option value={minutes}>{minutes === 0 ? "Off" : `Every ${minutes} minutes`}</option>{/each}
-            </select>
-        </label>
-        <span>While Qube is open</span>
-        {#if schedule.lastSuccessAt !== null}<span>Last success: {formatDateTime(schedule.lastSuccessAt)}</span>{/if}
-        {#if schedule.lastFailureAt !== null && schedule.lastError}<span>Last failure: {formatDateTime(schedule.lastFailureAt)} · {schedule.lastError}</span>{/if}
+        {#if loadingAll && !automatic}<button disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
+        {#if busy && !automatic}<span role="status">Loading…</span>{/if}
     </div>
     {#if pending}
         <div class="flex flex-wrap items-center gap-2 border p-2">
@@ -182,6 +158,6 @@
             <button disabled={busy} onclick={() => pending = null}>Cancel</button>
         </div>
     {/if}
-    {#if message}<p class="text-sm" role="status">{message}</p>{/if}
-    {#if error}<p role="alert">{error}</p>{/if}
+    {#if message && !automatic}<p class="text-sm" role="status">{message}</p>{/if}
+    {#if error && !automatic}<p role="alert">{error}</p>{/if}
 </section>

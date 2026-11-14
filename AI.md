@@ -938,9 +938,7 @@ This is a user-requested exception to the earlier color-free styling preference.
 
 ## Periodic refresh (2026-11-14)
 
-- Bilibili refresh defaults to every 15 minutes while a Qube dashboard remains open. Interval choices: Off, 5, 15, 30, 60 minutes. Opening-time refresh remains enabled even when periodic refresh is Off.
-- A 15-second due check and visibility-return check reuse the existing history/followings/dynamics flow, never a sweep of all followed UP uploads. The next interval starts after the previous full refresh finishes, fails, or is stopped. Busy loads and pending account confirmation defer automatic work.
-- Integration-level scheduling preferences and last finish/success/failure timestamps/error are persisted in localStorage under qube:bilibili:refresh; no account cursor or database schema changes. Storage events synchronize these settings across dashboards.
-- All dashboard Bilibili load controls, including individual-feed loading, share an exclusive Web Lock. Competing tabs skip rather than queue duplicate loads; automatic refresh rechecks persisted due time after obtaining the lock. This does not add cross-tab library-data subscriptions.
-- No background-service-worker refresh is implemented. Browser suspension can delay timers; returning to the dashboard checks whether refresh is overdue.
-- Validation: 124 tests passed, Svelte checks have no errors or warnings, production build passed. Tests cover interval boundaries/Off, stored settings validation, and success/failure/cancellation persistence including settings changed during a run. Real periodic behavior remains on TODO for user verification.
+- Simplified at the user's request: refresh silently every five minutes while the dashboard is open. No interval/Off controls, opening-time refresh, visibility-triggered refresh, or status timestamps in the UI. Use Refresh updates for immediate refresh.
+- Timer ticks reuse history/followings/dynamics refresh, skipping busy loads, pending account confirmation, and recently completed refreshes. No bulk UP sweep. Timers stop when the component is destroyed; no service-worker background schedule.
+- Existing exclusive Web Lock prevents concurrent Bilibili loads across tabs. Last finish/success/failure remains persisted locally for due checks and diagnostics; old interval settings are ignored.
+- Automatic progress/completion/errors are not displayed; unknown accounts still require explicit confirmation. Manual loads show normal progress/errors.
