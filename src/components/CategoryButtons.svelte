@@ -51,9 +51,6 @@
 
 <div class="flex flex-col gap-2">
     <div class={counts ? "flex flex-col gap-1" : "flex flex-wrap gap-2"} role="group" aria-label="Categories">
-        <button class="flex items-center justify-between gap-2 rounded border px-3 py-2 text-left aria-pressed:font-bold aria-pressed:underline" aria-pressed={selected === null} disabled={saving || busy} onclick={() => select(null)}>
-            <span>Unassigned</span>{#if counts}<span class="shrink-0 tabular-nums">{counts.get(null) ?? 0}</span>{/if}
-        </button>
         {#each categories as category (category.id)}
             <div class="category relative min-w-0">
                 <button class="flex w-full items-center justify-between gap-2 rounded border px-3 py-2 text-left aria-pressed:font-bold aria-pressed:underline" aria-pressed={selected === category.id} disabled={saving || busy} onclick={() => select(category.id)}>
@@ -65,11 +62,16 @@
                 </div>
             </div>
         {/each}
+        <div class={counts ? "flex flex-col gap-2" : "flex min-w-0 flex-1 basis-72 items-center gap-2"}>
+            <button class="flex shrink-0 items-center justify-between gap-2 rounded border px-3 py-2 text-left aria-pressed:font-bold aria-pressed:underline" aria-pressed={selected === null} disabled={saving || busy} onclick={() => select(null)}>
+                <span>Unassigned</span>{#if counts}<span class="shrink-0 tabular-nums">{counts.get(null) ?? 0}</span>{/if}
+            </button>
+            <form class="flex min-w-0 flex-1 items-center gap-2" onsubmit={(event) => save(event)}>
+                <input class="min-w-0 flex-1 rounded border px-3 py-2" aria-label="New category" placeholder="New category" bind:value={newName} required disabled={saving || busy} />
+                <button class="rounded border px-3 py-2" disabled={saving || busy || !newName.trim()}>Save</button>
+            </form>
+        </div>
     </div>
-    <form class="flex items-center gap-2" onsubmit={(event) => save(event)}>
-        <input class="min-w-0 flex-1 rounded border px-3 py-2" aria-label="New category" placeholder="New category" bind:value={newName} required disabled={saving || busy} />
-        <button class="rounded border px-3 py-2" disabled={saving || busy || !newName.trim()}>Save</button>
-    </form>
     {#if editing}
         <form class="flex flex-wrap items-end gap-2" onsubmit={(event) => save(event, true)}>
             <label class="flex min-w-0 flex-1 flex-col gap-1">Rename category

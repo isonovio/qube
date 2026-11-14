@@ -132,7 +132,10 @@
         <main class="min-w-0 overflow-y-auto overscroll-contain p-4">
             <div class="flex flex-col gap-4">
             <div class="flex items-center gap-4 overflow-x-auto">
-                <h2 class="shrink-0 text-xl font-bold">{title}</h2>
+                <h2 class="shrink-0 text-xl font-bold">
+                    {#if activeFeed}<a class="hover:underline" href={activeFeed.feed.metadata.url} target="_blank" rel="noreferrer">{title}</a>
+                    {:else}{title}{/if}
+                </h2>
             {#if activeFeed}
                 <div class="flex shrink-0 items-center gap-2" role="group" aria-label="Assign feed priority">
                     <span>Priority</span>

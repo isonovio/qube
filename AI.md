@@ -890,3 +890,8 @@ area. Sidebar and main queue each scroll independently; overscroll stays within 
 active panel. The main panel's content keeps natural height inside its scroll container.
 Validation: 119 tests pass, type checking and production build pass; live multiselect,
 category-input, and independent-scroll verification remains pending.
+
+Category order now places Unassigned after all named categories in both locations. On
+feed pages the creation input and Save sit to its right and expand across the remaining
+row; the sidebar retains its vertical layout. The selected feed title opens its platform
+URL in a new tab. Type checking, production build, and whitespace checks pass.
