@@ -1,5 +1,4 @@
-- [ ] Verify feed categories in Brave Beta: exclusive assignment, Unassigned, sidebar filters/counts, add/rename/remove, and persistence.
-- [ ] Verify the version-5 to version-6 category upgrade, then remove its one-time migration code.
+- [ ] Verify always-visible category creation and queue multiselect in Brave Beta: Select All scope, filter changes, selected highlighting, all three bulk actions, persistence, and independent sidebar/queue scrolling.
 - [ ] Establish completed-part and replay semantics for multipart videos before implementing automatic whole-video completion.
 - [ ] Add saved smart playlists with structured filters for categories, priorities, and watch state, ordered newest first.
 - [ ] Extend opening-time refresh with scheduled platform refresh and persisted last success/failure.

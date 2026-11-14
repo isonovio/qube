@@ -14,8 +14,11 @@
         update: (id: string, state: ItemState) => Promise<void>;
         ensureMetadata: (record: AppItemRecord, retry?: boolean) => Promise<void>;
         selectFeed: (feedId: string) => void;
+        selecting?: boolean;
+        selected?: boolean;
+        toggle?: () => void;
     }
-    let { record, followedFeedIds, busy, update, ensureMetadata, selectFeed }: Props = $props();
+    let { record, followedFeedIds, busy, update, ensureMetadata, selectFeed, selecting = false, selected = false, toggle = () => {} }: Props = $props();
     let failedImage = $state<string | null>(null);
     let card: HTMLElement;
     let loadingDetails = $state(false);
@@ -44,15 +47,20 @@
     const time = $derived(videoTime(record));
 </script>
 
-<article bind:this={card} class="flex flex-col overflow-hidden rounded border">
+<article bind:this={card} class="flex flex-col overflow-hidden rounded border" class:ring-2={selecting && selected} class:ring-inset={selecting && selected}>
     <div class="relative aspect-video border-b">
-        <a class="flex h-full items-center justify-center" href={record.item.metadata.url} target="_blank" rel="noreferrer" aria-label={`Open ${record.item.metadata.title}`}>
+        <a class="flex h-full items-center justify-center" href={record.item.metadata.url} target="_blank" rel="noreferrer" aria-label={`${selecting ? "Select" : "Open"} ${record.item.metadata.title}`} onclick={(event) => { if (selecting) { event.preventDefault(); if (!busy) toggle(); } }}>
             {#if record.item.metadata.thumbnailUrl && failedImage !== record.item.metadata.thumbnailUrl}
                 <img class="h-full w-full object-cover" src={record.item.metadata.thumbnailUrl} alt="" loading="lazy" onerror={() => failedImage = record.item.metadata.thumbnailUrl} />
             {:else}<span>No thumbnail</span>{/if}
         </a>
         <ThumbnailProgress item={record.item} status={record.status} />
         <ItemStateButtons state={record.status.state} {busy} update={(state) => update(record.item.id, state)} />
+        {#if selecting}
+            <label class="absolute top-2 right-2 flex items-center rounded bg-white/90 p-2">
+                <input type="checkbox" class="size-5" aria-label={`Select ${record.item.metadata.title}`} checked={selected} disabled={busy} onchange={toggle} />
+            </label>
+        {/if}
     </div>
     <div class="flex flex-col gap-2 p-3">
         <a class="font-bold break-words" href={record.item.metadata.url} target="_blank" rel="noreferrer">{record.item.metadata.title}</a>

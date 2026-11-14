@@ -12,20 +12,25 @@
         busy?: boolean;
     }
     let { categories, selected, select, changed, counts, busy = false }: Props = $props();
-    let editing = $state<{ id: string | null; name: string } | null>(null);
+    let newName = $state("");
+    let editing = $state<{ id: string; name: string } | null>(null);
     let saving = $state(false);
     let error = $state("");
 
-    async function save(event: SubmitEvent): Promise<void> {
+    async function save(event: SubmitEvent, rename: boolean = false): Promise<void> {
         event.preventDefault();
-        if (!editing || saving) return;
+        if (saving || busy || (rename && !editing)) return;
         saving = true;
         error = "";
         try {
             const storage = await libraryStorage();
-            if (editing.id === null) await addCategory(storage, editing.name);
-            else await renameCategory(storage, editing.id, editing.name);
-            editing = null;
+            if (rename && editing) {
+                await renameCategory(storage, editing.id, editing.name);
+                editing = null;
+            } else {
+                await addCategory(storage, newName);
+                newName = "";
+            }
             await changed();
         } catch (cause) { error = cause instanceof Error ? cause.message : "Could not save category."; }
         finally { saving = false; }
@@ -60,11 +65,14 @@
                 </div>
             </div>
         {/each}
-        <button class="rounded border px-3 py-2" disabled={saving || busy} onclick={() => { editing = { id: null, name: "" }; error = ""; }}>Add category</button>
     </div>
+    <form class="flex items-center gap-2" onsubmit={(event) => save(event)}>
+        <input class="min-w-0 flex-1 rounded border px-3 py-2" aria-label="New category" placeholder="New category" bind:value={newName} required disabled={saving || busy} />
+        <button class="rounded border px-3 py-2" disabled={saving || busy || !newName.trim()}>Save</button>
+    </form>
     {#if editing}
-        <form class="flex flex-wrap items-end gap-2" onsubmit={save}>
-            <label class="flex min-w-0 flex-1 flex-col gap-1">{editing.id === null ? "New category" : "Rename category"}
+        <form class="flex flex-wrap items-end gap-2" onsubmit={(event) => save(event, true)}>
+            <label class="flex min-w-0 flex-1 flex-col gap-1">Rename category
                 <input class="min-w-0 rounded border px-3 py-2" bind:value={editing.name} required disabled={saving} />
             </label>
             <button class="rounded border px-3 py-2" disabled={saving}>Save</button>

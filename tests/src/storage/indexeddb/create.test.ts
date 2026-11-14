@@ -18,7 +18,7 @@ test("a fresh version-six database creates current stores and reopens without da
 });
 
 test("legacy databases are rejected without modifying their version or data", async () => {
-    for (const version of [1, 2, 3, 4]) {
+    for (const version of [1, 2, 3, 4, 5]) {
         const name = `qube-legacy-${crypto.randomUUID()}`;
         const old = await openDB(name, version, { upgrade(db) { db.createObjectStore("legacy"); } });
         await old.put("legacy", { retained: true }, "record");

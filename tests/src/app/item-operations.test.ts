@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { createStorage } from "../../../src/storage/indexeddb/transaction.ts";
 import { openLibrary } from "../../../src/storage/indexeddb/create.ts";
-import { saveItem, setItemState } from "../../../src/app/item-operations.ts";
+import { saveItem, setItemState, setItemStates } from "../../../src/app/item-operations.ts";
 import { saveVideoSnapshot } from "../../../src/app/item-operations.ts";
 import { snapshot } from "../../integrations/bilibili/fixtures.ts";
 
@@ -140,4 +140,34 @@ test("each state replaces the prior choice and persists without losing playback 
     const updated = await saveVideoSnapshot(storage, snapshot(2000));
     assert.equal(updated.status.state, "watch_later");
     assert.deepEqual(updated.status.parts, original.status.parts);
+});
+
+
+test("bulk state changes are exclusive, deduplicated and preserve unselected records and playback", async (context) => {
+    const db = await database(context);
+    const storage = createStorage(db);
+    const first = update();
+    await saveItem(storage, first.item.id, () => first);
+    const second = { ...first, item: { ...first.item, id: "second" }, status: { ...first.status, itemId: "second" } };
+    const outside = { ...first, item: { ...first.item, id: "outside" }, status: { ...first.status, itemId: "outside" } };
+    await saveItem(storage, second.item.id, () => second);
+    await saveItem(storage, outside.item.id, () => outside);
+    for (const state of ["watched", "watch_later", "ignored"] as const) {
+        await setItemStates(storage, [first.item.id, first.item.id, second.item.id], state);
+        assert.deepEqual(await db.get("itemStatuses", first.item.id), { ...first.status, state });
+        assert.deepEqual(await db.get("itemStatuses", second.item.id), { ...second.status, state });
+        assert.deepEqual(await db.get("itemStatuses", outside.item.id), outside.status);
+    }
+    const before = await db.getAll("itemStatuses");
+    await setItemStates(storage, [], "watched");
+    assert.deepEqual(await db.getAll("itemStatuses"), before);
+});
+
+test("a missing item rolls back the entire bulk status change", async (context) => {
+    const db = await database(context);
+    const storage = createStorage(db);
+    const first = update();
+    await saveItem(storage, first.item.id, () => first);
+    await assert.rejects(setItemStates(storage, [first.item.id, "missing"], "watched"), /not saved/);
+    assert.deepEqual(await db.get("itemStatuses", first.item.id), first.status);
 });

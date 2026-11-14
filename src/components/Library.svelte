@@ -2,7 +2,7 @@
     import CategoryButtons from "./CategoryButtons.svelte";
     import { loadCategories } from "../app/category-operations";
     import type { FeedCategory } from "../models/category";
-    import { loadSavedItems, setItemState, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
+    import { loadSavedItems, setItemState, setItemStates, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
     import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
     import { filterItems, groupFeeds, countStatuses, countUnwatched, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
     import { createMetadataQueue } from "../app/metadata-queue";
@@ -12,7 +12,7 @@
     import { fetchVideo } from "../../integrations/bilibili/api/video";
     import { videoSnapshot } from "../../integrations/bilibili/api/video-snapshot";
     import QueueFilters from "./QueueFilters.svelte";
-    import VideoCard from "./VideoCard.svelte";
+    import QueueItems from "./QueueItems.svelte";
     import LibraryControls from "./LibraryControls.svelte";
     import FeedVideoControls from "./FeedVideoControls.svelte";
 
@@ -68,6 +68,19 @@
         await changeItem(id, async () => setItemState(await libraryStorage(), id, state));
     }
 
+    async function updateMany(ids: string[], state: ItemState): Promise<void> {
+        if (pending.length) throw new Error("Wait for the current item update to finish.");
+        pending = [...ids];
+        error = "";
+        try {
+            await setItemStates(await libraryStorage(), ids, state);
+            await refresh();
+        } catch (cause) {
+            error = cause instanceof Error ? cause.message : "Could not update selected videos.";
+            throw cause;
+        } finally { pending = pending.filter((id) => !ids.includes(id)); }
+    }
+
     let destroyed = false;
     onDestroy(() => { destroyed = true; });
     const ensureMetadata = createMetadataQueue(async (record) => {
@@ -106,17 +119,18 @@
     $effect(() => { void refresh(); });
 </script>
 
-<div class="flex min-h-screen flex-col font-sans">
-    <header class="flex flex-wrap items-start justify-between gap-3 border-b p-4">
+<div class="flex h-dvh flex-col overflow-hidden font-sans">
+    <header class="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b p-4">
         <h1 class="text-xl font-bold">Qube</h1>
         <div class="flex flex-wrap items-start gap-2">
             <LibraryControls changed={refresh} bind:busy={syncing} />
             <button class="rounded border px-3 py-2" disabled={loading} onclick={refresh}>Refresh library</button>
         </div>
     </header>
-    <div class="grid flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside class="border-r p-3"><QueueFilters {groups} {categories} changed={refresh} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
-        <main class="flex min-w-0 flex-col gap-4 p-4">
+    <div class="grid min-h-0 flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside class="overflow-y-auto overscroll-contain border-r p-3"><QueueFilters {groups} {categories} changed={refresh} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
+        <main class="min-w-0 overflow-y-auto overscroll-contain p-4">
+            <div class="flex flex-col gap-4">
             <div class="flex items-center gap-4 overflow-x-auto">
                 <h2 class="shrink-0 text-xl font-bold">{title}</h2>
             {#if activeFeed}
@@ -141,12 +155,11 @@
                 {#if loading}<span role="status">Loading…</span>{/if}
             </div>
             {#if error}<p role="alert">{error}</p>{/if}
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-4">
-                {#each visible as record (record.item.id)}
-                    <VideoCard {record} {followedFeedIds} busy={pending.includes(record.item.id)} {update} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
-                {/each}
-            </div>
+            {#key JSON.stringify([selected, status])}
+                <QueueItems records={visible} {followedFeedIds} {pending} {update} {updateMany} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />
+            {/key}
             {#if !loading && !error && visible.length === 0}<p>{followedFeedIds.size === 0 ? "No followed feeds loaded. Load followed feeds to get started." : "No saved videos from these followed feeds match the selected status."}</p>{/if}
+            </div>
         </main>
     </div>
 </div>

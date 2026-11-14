@@ -857,3 +857,36 @@ after the user verifies this new upgrade.
 Validation: 119 tests pass, covering CRUD, persistence, duplicate-name races, category
 removal/assignment ordering, stable rename identity, retained preferences, exact category
 filters/counts, and migration rollback. Live category UI verification is pending.
+
+## Category cleanup and queue multiselect (2026-11-13)
+
+User verified categories and reloaded the extension. Removed the one-time version-5
+category migration and its tests; fresh and existing version-6 databases work, versions
+1–5 are rejected without mutation. Verified category checkpoints removed from TODO.
+
+Category creation now always shows a New category input and Save button in both shared
+category controls. Enter submits, successful creation clears the input, and failure
+retains it. No Add category or creation Cancel button. Rename remains a separate inline
+form with Cancel.
+
+QueueItems owns multiselect controls and card selection. Multiselect exposes checkboxes,
+selected-card outlines, Select all, Clear selection, selected count, and Mark Watched /
+Watch Later / Ignored bulk actions. Thumbnail clicks toggle selection instead of opening
+the video while in selection mode. Select all captures current filtered items, including
+items below the viewport, but does not select videos arriving afterward. Hidden records
+are pruned from selection, and changing sidebar or status filters resets selection via a
+keyed component. Done clears selection and exits the mode.
+
+setItemStates deduplicates IDs and updates the entire selection in one transaction,
+reading latest persisted statuses and retaining integration playback fields. Any missing
+item or write error rolls back the batch. The UI refreshes from storage afterward and
+clears successful selections. Item controls and further bulk updates wait for the current
+write; selected IDs are captured before asynchronous work. Failed updates expose errors
+and retain the current selection for retry.
+
+
+The dashboard uses the viewport height with a fixed header above a bounded two-column
+area. Sidebar and main queue each scroll independently; overscroll stays within the
+active panel. The main panel's content keeps natural height inside its scroll container.
+Validation: 119 tests pass, type checking and production build pass; live multiselect,
+category-input, and independent-scroll verification remains pending.
