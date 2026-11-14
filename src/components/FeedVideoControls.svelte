@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { onDestroy } from "svelte";
+    import { onDestroy, untrack } from "svelte";
     import type { BilibiliUp, BilibiliUpStatus } from "../../integrations/bilibili/models/feed";
-    import { loadFeedVideos, loadAllFeedVideos } from "../app/feed-video-operations";
+    import { loadFeedVideos, loadAllFeedVideos, refreshFeedVideos } from "../app/feed-video-operations";
     import { libraryStorage } from "../app/storage";
 
     interface Props {
@@ -13,22 +13,37 @@
 
     let { feed, status, changed, busy = $bindable(false) }: Props = $props();
     let loadingAll = $state(false);
+    let automaticStarted = $state(false);
     let stopped = $state(false);
     let destroyed = false;
     onDestroy(() => { destroyed = true; });
     let message = $state("");
     let error = $state("");
 
-    async function load(latest: boolean | "all"): Promise<void> {
+    $effect(() => {
+        if (!busy && !automaticStarted) {
+            automaticStarted = true;
+            untrack(() => { void load("refresh"); });
+        }
+    });
+
+    async function load(latest: boolean | "all" | "refresh"): Promise<void> {
         if (busy) return;
+        automaticStarted = true;
         busy = true;
-        loadingAll = latest === "all";
+        loadingAll = latest === "all" || latest === "refresh";
         stopped = false;
         message = "Loading videos…";
         error = "";
         try {
             const storage = await libraryStorage();
-            if (latest === "all") {
+            if (latest === "refresh") {
+                await refreshFeedVideos(storage, feed.id, async (count) => {
+                    message = `Refreshed ${count} videos.`;
+                    await changed();
+                }, () => stopped || destroyed);
+                if (stopped) message = "Refresh stopped. Loaded videos are saved.";
+            } else if (latest === "all") {
                 await loadAllFeedVideos(storage, feed.id, async (count) => {
                     message = `Loaded ${count} videos.`;
                     await changed();

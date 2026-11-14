@@ -4,8 +4,8 @@
     import { libraryStorage } from "../app/storage";
     import { followingsAccess } from "../app/followings-operations";
     import { loadFollowings } from "../../integrations/bilibili/followings-source";
-    import { loadSavedFeeds } from "../app/feed-operations";
-    import { refreshFeedVideos } from "../app/feed-video-operations";
+    import { dynamicsAccess } from "../app/dynamics-operations";
+    import { refreshDynamics } from "../../integrations/bilibili/dynamics-source";
     import { historyAccess } from "../app/source-operations";
     import { loadHistory, loadAllHistory, refreshHistory, type HistoryLoadResult } from "../../integrations/bilibili/history-source";
     import { UnknownAccountError } from "../../integrations/bilibili/api/account-history";
@@ -66,15 +66,12 @@
                         else error = [error, cause instanceof Error ? cause.message : "Could not refresh followed feeds."].filter(Boolean).join(" ");
                     }
                 }
-                const feeds = (await loadSavedFeeds(storage)).filter((record) => record.preferences.followed);
-                for (const { feed } of feeds) {
-                    if (stopRequested || destroyed) break;
-                    message = `Refreshing ${feed.metadata.name}…`;
-                    await refreshFeedVideos(storage, feed.id, async (loaded) => {
-                        message = `Refreshing ${feed.metadata.name}: ${loaded} videos.`;
+                if (!stopRequested && !destroyed && !pending) {
+                    message = "Refreshing dynamics…";
+                    await refreshDynamics(dynamicsAccess(storage), async (loaded) => {
+                        message = `Refreshing dynamics: ${loaded} videos.`;
                         await changed();
                     }, () => stopRequested || destroyed);
-                    if (!stopRequested && !destroyed) await new Promise((resolve) => setTimeout(resolve, 500));
                 }
                 message = stopRequested ? "Refresh stopped. Saved progress is retained." : "Refresh finished.";
             } else if (mode === "feeds") {

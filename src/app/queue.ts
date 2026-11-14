@@ -35,9 +35,7 @@ export function filterFeeds(feeds: AppFeedRecord[], filter: QueueFilter): AppFee
 export function filterItems(items: AppItemRecord[], feeds: AppFeedRecord[], filter: QueueFilter, status: StatusFilter): AppItemRecord[] {
     const feedIds = new Set(filterFeeds(feeds, filter).map((record) => record.feed.id));
     return items.filter((record) => {
-        if (status === "unwatched") {
-            if (record.status.state === "watched" || record.status.state === "ignored") return false;
-        } else if (status !== "all" && record.status.state !== status) return false;
+        if (status !== "all" && record.status.state !== status) return false;
         return record.item.creators.some((feed) => feedIds.has(feed.id));
     }).toSorted((a, b) => {
         const first = videoTime(a);
@@ -50,7 +48,7 @@ export function filterItems(items: AppItemRecord[], feeds: AppFeedRecord[], filt
 export function countStatuses(items: AppItemRecord[]): Record<StatusFilter, number> {
     return {
         all: items.length,
-        unwatched: items.filter(({ status }) => status.state === "unwatched" || status.state === "watch_later").length,
+        unwatched: items.filter(({ status }) => status.state === "unwatched").length,
         watch_later: items.filter(({ status }) => status.state === "watch_later").length,
         watched: items.filter(({ status }) => status.state === "watched").length,
         ignored: items.filter(({ status }) => status.state === "ignored").length,

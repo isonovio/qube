@@ -29,13 +29,13 @@ test("priority filters match exactly and collaborations appear once", () => {
     assert.equal(filterItems(items, [first, second], { type: "feed", feedId: first.feed.id }, "all").length, 2);
 });
 
-test("unwatched excludes watched and ignored; all includes both", () => {
+test("unwatched includes only unlabeled items; all includes every state", () => {
     const creator = feed("1", 1);
     const records = [item("new", [creator]), item("watched", [creator]), item("ignored", [creator]), item("later", [creator])];
     records[1]!.status.state = "watched";
     records[2]!.status.state = "ignored";
     records[3]!.status.state = "watch_later";
-    assert.deepEqual(filterItems(records, [creator], { type: "all" }, "unwatched").map(({ item }) => item.id), ["later", "new"]);
+    assert.deepEqual(filterItems(records, [creator], { type: "all" }, "unwatched").map(({ item }) => item.id), ["new"]);
     assert.equal(filterItems(records, [creator], { type: "all" }, "all").length, 4);
     assert.deepEqual(filterItems(records, [creator], { type: "all" }, "watch_later").map(({ item }) => item.id), ["later"]);
     assert.equal(filterItems(records, [creator], { type: "all" }, "watched").length, 1);
@@ -70,7 +70,7 @@ test("status counts include watch later and reflect the selected feed", () => {
     records[2]!.status.state = "ignored";
     records[3]!.status.state = "watch_later";
     const filter = { type: "feed" as const, feedId: first.feed.id };
-    assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 2, watch_later: 1, watched: 1, ignored: 1 });
+    assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 1, watch_later: 1, watched: 1, ignored: 1 });
     assert.deepEqual(filterItems(records, [first, other], filter, "ignored").map(({ item }) => item.id), ["ignored"]);
 });
 

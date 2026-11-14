@@ -11,6 +11,8 @@ export interface BilibiliAccountStatus extends AccountStatus {
     followedFeedIds?: string[];
     followingsFetchedAt?: number;
     historyLatestViewedAt?: number;
+    dynamicsHeadIds?: string[];
+    dynamicsFetchedAt?: number;
     historyCursor: HistoryCursor | null;
     historySeenCursors: string[];
     historyStopReason: string;

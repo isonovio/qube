@@ -760,3 +760,49 @@ Watch Later reconciliation, persistent migration, and rollback of a malformed mi
 Live visual and migration verification remains pending in Brave Beta.
 Validation: 106 tests pass, Svelte/TypeScript checking has zero errors/warnings,
 production build and whitespace checks pass. No commit made.
+
+
+## Aggregate dynamics and unlabeled queue (2026-11-13; current)
+
+User reloaded the item-state migration and requested its removal. The version-4 upgrade
+module and its migration tests are removed; version 5 opens normally and fresh DBs
+create version 5. Versions 1–4 are explicitly rejected without mutation. No database
+reset is needed for the user's upgraded library.
+
+Unwatched now means state === unwatched (unlabeled), excluding Watch Later. All four
+non-All status filters and counts match exactly; this supersedes the earlier inclusive
+Unwatched behavior.
+
+The user follows ~700 channels. Startup must not scan individual UP video lists. Opening
+refresh now loads history, the followed-feed membership list, and aggregate dynamics.
+It no longer enumerates creators to request their uploads. Selecting a feed mounts its
+keyed controls and triggers one creator catch-up, waiting until the shared dashboard
+loader is idle. Leaving the panel stops subsequent pages. Manual latest/older/all
+buttons remain. The automatic attempt is once per mount, not on each reactive refresh.
+
+Dynamics API: https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/all with type=video,
+platform=web and opaque offset for pagination. It uses the existing cookie-bearing
+request helper, no additional permissions or header overrides. Primary implementation:
+https://github.com/Yuelioi/bpi-rs/blob/main/src/dynamic/client.rs
+Envelope model: https://github.com/Yuelioi/bpi-rs/blob/main/src/dynamic/all.rs
+Archive and author fields: https://github.com/PastGone/bilibili_go/blob/master/dynamic.go
+The endpoint may return other activity types; only direct DYNAMIC_TYPE_AV archive entries
+become video snapshots. Reposts are skipped so the reposter is not mistaken for the
+creator. Blocked/deleted entries are skipped. Malformed upload rows fail the page.
+Snapshots merge creators per BVID, preserve complete part metadata and item state, and
+do not assert a dynamic post timestamp is a video's publication date. Missing publication
+and part metadata use the existing visible-card automatic detail loader.
+
+BilibiliAccountStatus.dynamicsHeadIds stores the first page's dynamic IDs solely as a
+catch-up boundary, with dynamicsFetchedAt recording completed refresh. No dynamic/history
+entity is persisted. First use loads one recent page; subsequent refresh follows offsets
+until encountering the saved boundary or source end. Intermediate snapshots and account
+revision commit atomically without advancing the head marker. Stop/failure can safely
+retry from newest. Repeated offsets/entries fail; known-account and before/after session
+checks prevent mixed-account writes. Dynamics do not change followed membership; library
+filtering still restricts display to the followed-feed union. API coverage is the current
+account's visible activity stream, not a full archive of every followed creator.
+
+Live authenticated dynamics and panel-selection behavior await Brave verification.
+Validation: 112 tests pass, type checking reports zero errors/warnings, production build
+and whitespace checks pass. No commit made.

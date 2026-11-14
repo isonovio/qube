@@ -1,6 +1,6 @@
+- [ ] Verify Bilibili dynamics in Brave Beta: startup uses the aggregate stream without scanning creators, pagination reaches the saved boundary, and a creator refreshes only on panel selection.
 - [ ] Verify exclusive item states and thumbnail icons in Brave Beta: active highlighting, toggling to unwatched, Watch Later filtering/counts, and persistence after reload.
-- [ ] Verify the version-4 to version-5 item-status upgrade, then remove the one-time migration code.
-- [ ] Verify automatic dashboard catch-up in Brave Beta: current approved account history, refreshed follow membership (new follows/unfollows), every followed feed, multiple pages to saved boundaries, Stop/reopen, errors, and unknown-account confirmation.
+- [ ] Verify automatic dashboard catch-up in Brave Beta: current approved account history, refreshed follow membership (new follows/unfollows), aggregate dynamics, multiple pages to saved boundaries, Stop/reopen, errors, and unknown-account confirmation.
 - [ ] Verify Load all videos in Brave Beta: complete pagination, Stop, saved older-page continuation, and unchanged watched/ignored flags.
 - [ ] Verify feed video loading in Brave Beta: latest/older pages, saved cursor after reload, preserved flags, API errors, and restart when the upload list changes.
 - [ ] Verify Load all history in Brave Beta, including new-account confirmation, progress, Stop, and continuation from the saved cursor.
