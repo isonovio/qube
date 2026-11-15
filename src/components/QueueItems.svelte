@@ -56,7 +56,7 @@
         <button disabled={saving || !records.length} onclick={() => selectedIds = [...visibleIds]}>Select all</button>
         <button disabled={saving || !selected.size} onclick={() => selectedIds = []}>Clear selection</button>
         <span role="status">{selected.size} selected</span>
-        {#each [{ state: "watched", label: "Mark Watched" }, { state: "watch_later", label: "Watch Later" }, { state: "ignored", label: "Ignored" }] as action}
+        {#each [{ state: "watched", label: "Mark Watched" }, { state: "watch_later", label: "Watch Later" }, { state: "ignored", label: "Ignore" }, { state: "unwatched", label: "Unset Status" }] as action}
             <button disabled={saving || pending.length > 0 || !selected.size} onclick={() => apply(action.state as ItemState)}>{action.label}</button>
         {/each}
         {#if saving}<span role="status">Saving…</span>{/if}

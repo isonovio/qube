@@ -1066,3 +1066,7 @@ This is a user-requested exception to the earlier color-free styling preference.
 - Queue title row has 8px left and 12px bottom padding, using the shared Section component’s optional class prop.
 
 - Shared text inputs now use only a dotted gray bottom border, retaining their 8px leading inset and native keyboard focus indicator.
+
+## Bulk status clearing (2026-11-15)
+
+Multiselect actions are Mark Watched, Watch Later, Ignore, and Unset Status. Unset Status uses the existing bulk update control to set state to unwatched; playback evidence is retained.
