@@ -16,9 +16,9 @@
             {#if model.emptyText}<p class="text-sm">{model.emptyText}</p>{/if}
             {#each model.sections as section (section.kind === "filters" ? section.section.id : section.id)}
                 {#if section.kind === "categories"}
-                    <CollapsibleSection title={section.title}><CategoryButtons model={section.model} vertical /></CollapsibleSection>
+                    <CollapsibleSection title={section.title} count={section.model.entries.length + (section.model.unassigned ? 1 : 0)}><CategoryButtons model={section.model} vertical /></CollapsibleSection>
                 {:else}
-                    <CollapsibleSection title={section.section.title}>
+                    <CollapsibleSection title={section.section.title} count={section.section.filters.length}>
                         <div class="grid gap-x-4 gap-y-1" style:grid-template-columns={`repeat(${section.section.columns}, minmax(0, 1fr))`}>
                             {#each section.section.filters as entry (entry.action.id)}<FilterButton {entry} />{/each}
                         </div>

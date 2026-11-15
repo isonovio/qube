@@ -17,6 +17,8 @@ This map supersedes older paths in the historical notes below.
 
 Validation: all 160 tests pass; production build and Svelte check pass (zero errors/warnings). Automated tests cover existing behavior plus filter extensibility, panel membership/fallback, and layer dependency boundaries. Isolated localhost preview verified category scope/member display, counts, bulk Unset Status, search, and automatic cross-tab updates using synthetic records. Live authenticated Bilibili refresh and filesystem permissions still require verification after reloading Brave Beta. The preview contains no thumbnail assets and does not use the real extension database.
 
+Sidebar section headings show a right-aligned count of the filter buttons currently offered in that section (including Unassigned in Categories). Counts follow Show all filters; collapsing a section does not change its count. Individual filter buttons retain their unwatched-video counts.
+
 ## Working agreement
 
 Read TODO.md first and follow relevant specifications in ~/Files/workspace/specs.
