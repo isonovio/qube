@@ -1,4 +1,7 @@
 <script lang="ts">
+    import Section from "./Section.svelte";
+    import ActiveJobs from "./ActiveJobs.svelte";
+    import { setJob } from "../app/jobs.svelte";
     import BackupControls from "./BackupControls.svelte";
     import CategoryButtons from "./CategoryButtons.svelte";
     import { loadCategories } from "../app/category-operations";
@@ -6,7 +9,7 @@
     import { loadSavedItems, setItemState, setItemStates, saveVideoSnapshot, type AppItemRecord } from "../app/item-operations";
     import { loadSavedFeeds, setFeedPreferences, type AppFeedRecord } from "../app/feed-operations";
     import { filterFeeds, filterItems, groupFeeds, countStatuses, countUnwatched, priorities, type QueueFilter, type StatusFilter } from "../app/queue";
-    import { createMetadataQueue } from "../app/metadata-queue";
+    import { createMetadataQueue, needsMetadata } from "../app/metadata-queue";
     import { onDestroy } from "svelte";
     import { emptyChanges } from "../storage/changes";
     import { libraryStorage, subscribeLibraryChanges } from "../app/storage";
@@ -124,16 +127,20 @@
     }
 
     let destroyed = false;
-    onDestroy(() => { destroyed = true; unsubscribe(); });
+    onDestroy(() => { destroyed = true; unsubscribe(); setJob("library", null); setJob("details", null); });
+    $effect(() => { setJob("library", loading ? { label: "Load library" } : null); });
     const ensureMetadata = createMetadataQueue(async (record) => {
         if (destroyed) return;
         const storage = await libraryStorage();
         const current = await storage.read((access) => access.loadItemRecord(record.item.id)) as AppItemRecord | null;
-        if (!current || (current.item.metadata.thumbnailUrl && current.item.metadata.publishedAt !== null && current.item.partsComplete)) return;
+        if (!current || !needsMetadata(current)) return;
         const started = Date.now();
-        const metadata = await fetchVideo(current.item.bvid);
-        await saveVideoSnapshot(storage, videoSnapshot(metadata, started));
-        if (!destroyed) await refreshChanges();
+        setJob("details", { label: `Load details: ${current.item.metadata.title}` });
+        try {
+            const metadata = await fetchVideo(current.item.bvid);
+            await saveVideoSnapshot(storage, videoSnapshot(metadata, started));
+            if (!destroyed) await refreshChanges();
+        } finally { setJob("details", null); }
     });
 
     async function assignPriority(feedId: string, priority: number | null): Promise<void> {
@@ -162,32 +169,36 @@
 </script>
 
 <div class="flex h-dvh flex-col overflow-hidden font-sans">
-    <header class="flex shrink-0 flex-col items-start gap-2 border-b p-4">
-        <div class="flex flex-wrap items-center gap-4">
-            <h1 class="text-xl font-bold">Qube</h1>
-            <button disabled={loading} onclick={() => { void refresh().catch(() => {}); }}>Refresh library</button>
+    <header class="dashboard-header shrink-0 border-b p-4">
+        <div class="section-stack">
+            <Section kind="title"><h1>Qube</h1></Section>
+            <Section label="Library controls">
+                <h2>Library</h2>
+                <button disabled={loading} onclick={() => { void refresh().catch(() => {}); }}>Refresh</button>
+            </Section>
+            <BackupControls />
+            <LibraryControls changed={() => refreshChanges()} bind:busy={syncing} />
         </div>
-        <LibraryControls changed={() => refreshChanges()} bind:busy={syncing} />
-        <BackupControls />
+        <div class="relative min-w-0"><ActiveJobs /></div>
     </header>
     <div class="grid min-h-0 flex-1 grid-cols-[10rem_minmax(0,1fr)] sm:grid-cols-[15rem_minmax(0,1fr)]">
         <aside class="overflow-y-auto overscroll-contain border-r p-3"><QueueFilters {groups} {categories} changed={() => refreshChanges()} counts={sidebarCounts} selected={selected} select={(filter) => selected = filter} /></aside>
         <main bind:this={scrollElement} class="min-w-0 overflow-y-auto overscroll-contain p-4">
-            <div class="flex flex-col gap-4">
-            <div class="flex items-center gap-4 overflow-x-auto">
-                <h2 class="shrink-0 text-xl font-bold">
-                    {#if activeFeed}<a class="hover:underline" href={activeFeed.feed.metadata.url} target="_blank" rel="noreferrer">{title}</a>
+            <div class="section-stack">
+            <Section kind="title" class="pl-2 pb-3">
+                <h2>
+                    {#if activeFeed}<a href={activeFeed.feed.metadata.url} target="_blank" rel="noreferrer">{title}</a>
                     {:else}{title}{/if}
                 </h2>
             {#if activeFeed}
-                <div class="flex shrink-0 items-center gap-2" role="group" aria-label="Assign feed priority">
+                <div class="control-row" role="group" aria-label="Assign feed priority">
                     <span>Priority</span>
                     {#each priorities as priority}
-                        <button class="aria-pressed:font-bold aria-pressed:underline" aria-label={priority === null ? "Clear priority" : `Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority ?? "None"}</button>
+                        <button  aria-label={priority === null ? "Clear priority" : `Assign priority ${priority}`} aria-pressed={activeFeed.preferences.priority === priority} disabled={savingPriority} onclick={() => activeFeed && assignPriority(activeFeed.feed.id, priority)}>{priority ?? "None"}</button>
                     {/each}
                 </div>
             {/if}
-            </div>
+            </Section>
             {#if activeFeed}
                 <CategoryButtons {categories} changed={() => refreshChanges()} selected={activeFeed.preferences.categoryId} busy={savingCategory} select={(categoryId) => activeFeed && assignCategory(activeFeed.feed.id, categoryId)} />
                 {#key activeFeed.feed.id}
@@ -195,29 +206,29 @@
                 {/key}
             {/if}
             {#if selected.type === "category"}
-                <section class="flex flex-col gap-2" aria-label="Feeds in this category">
-                    <h3 class="font-bold">Feeds ({categoryFeeds.length})</h3>
-                    <div class="flex flex-wrap gap-2">
+                <Section label="Feeds in this category">
+                    <h3>Feeds ({categoryFeeds.length})</h3>
+                    <div class="control-row">
                         {#each categoryFeeds as { feed } (feed.id)}
                             <button onclick={() => selected = { type: "feed", feedId: feed.id }}>{feed.metadata.name}</button>
                         {/each}
                     </div>
                     {#if categoryFeeds.length === 0}<p>No followed feeds in this category.</p>{/if}
-                </section>
+                </Section>
             {/if}
-            <div class="flex items-center gap-2">
+            <Section label="Queue search">
                 <label class="flex min-w-0 flex-1 items-center gap-2">Search
-                    <input class="min-w-0 flex-1 border px-3 py-1" type="search" bind:value={search}
+                    <input class="control-input flex-1" type="search" bind:value={search}
                         placeholder="Exact substring in title" aria-label="Search video titles" title="Case-sensitive literal substring match" />
                 </label>
                 {#if search}<button onclick={() => search = ""}>Clear</button>{/if}
-            </div>
-            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Watch status">
+            </Section>
+            <Section label="Watch status">
                 {#each ["all", "unwatched", "watch_later", "watched", "ignored"] as choice}
-                    <button class="capitalize aria-pressed:font-bold aria-pressed:underline" aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice.replace("_", " ")} ({counts[choice as StatusFilter]})</button>
+                    <button class="capitalize " aria-pressed={status === choice} onclick={() => status = choice as StatusFilter}>{choice.replace("_", " ")} ({counts[choice as StatusFilter]})</button>
                 {/each}
                 {#if loading}<span role="status">Loading…</span>{/if}
-            </div>
+            </Section>
             {#if error}<p role="alert">{error}</p>{/if}
             {#key JSON.stringify([selected, status, search])}
                 <QueueItems {scrollElement} records={visible} {followedFeedIds} {pending} {update} {updateMany} {ensureMetadata} selectFeed={(feedId) => selected = { type: "feed", feedId }} />

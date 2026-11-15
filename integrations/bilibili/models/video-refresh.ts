@@ -11,6 +11,7 @@ export interface VideoSnapshot extends Item {
     creatorsComplete: boolean;
     parts: PartMetadata[];
     partsComplete: boolean;
+    activityAt?: number;
 }
 
 function validTime(value: number): boolean {
@@ -28,6 +29,7 @@ function validateSnapshot(snapshot: VideoSnapshot): void {
     if (snapshot.creatorsComplete && snapshot.creators.length === 0) {
         throw new Error("A complete creator snapshot must contain at least one creator.");
     }
+    if (snapshot.activityAt !== undefined && !validTime(snapshot.activityAt)) throw new Error("Invalid dynamic activity timestamp.");
     const partIds = new Set<string>();
     const positions = new Set<number>();
     for (const part of snapshot.parts) {
@@ -91,6 +93,9 @@ export function reconcileMetadata(previous: BilibiliVideo | null, snapshot: Vide
         },
         firstSeenAt: previous?.firstSeenAt ?? snapshot.fetchedAt,
         metadataFetchedAt: snapshot.fetchedAt,
+        fullMetadataFetchedAt: snapshot.partsComplete && snapshot.creatorsComplete ? snapshot.fetchedAt : previous?.fullMetadataFetchedAt,
+        ...(snapshot.activityAt !== undefined || previous?.activityAt !== undefined
+            ? { activityAt: Math.max(snapshot.activityAt ?? 0, previous?.activityAt ?? 0) } : {}),
         partsComplete: snapshot.partsComplete || (snapshot.parts.length === 0 && (previous?.partsComplete ?? false)),
         creators: [...creators.values()],
         parts: [...parts.values()],

@@ -17,6 +17,7 @@ export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | nul
 
 export interface BilibiliUpStatus extends FeedUserState {
     videoCursor?: {
+        pageSize?: number;
         nextPage: number | null;
         total: number;
         seenIds: string[];

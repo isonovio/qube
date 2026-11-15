@@ -142,3 +142,14 @@ test("category filters count the followed-feed union once and Unassigned matches
     }
     assert.deepEqual(filterItems(records, feeds, { type: "category", categoryId: null }, "all").map(({ item }) => item.id), ["mixed"]);
 });
+
+test("recent dynamic videos sort before older videos while waiting for full publication metadata", () => {
+    const creator = feed("1", 1);
+    const older = item("older", [creator], 100);
+    const recent = item("recent", [creator], null);
+    recent.item.activityAt = 200;
+    assert.deepEqual(filterItems([older, recent], [creator], { type: "all" }, "unwatched").map((record) => record.item.id), ["recent", "older"]);
+    assert.equal(recent.item.metadata.publishedAt, null);
+    recent.item.metadata.publishedAt = 50;
+    assert.equal(videoTime(recent), 50);
+});

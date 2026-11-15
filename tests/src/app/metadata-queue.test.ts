@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createMetadataQueue } from "../../../src/app/metadata-queue.ts";
+import { createMetadataQueue, needsMetadata } from "../../../src/app/metadata-queue.ts";
 import type { AppItemRecord } from "../../../src/app/item-operations.ts";
 import { reconcileMetadata } from "../../../integrations/bilibili/models/video-refresh.ts";
 import { snapshot, status } from "../../integrations/bilibili/fixtures.ts";
@@ -29,7 +29,7 @@ test("automatic metadata requests are serialized and deduplicated", async () => 
     await Promise.all([first, second]);
     assert.deepEqual(calls, ["first", "second"]);
     await load(record("first"));
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
 });
 
 test("failed metadata requests do not loop or block other videos and can be retried", async () => {
@@ -44,4 +44,18 @@ test("failed metadata requests do not loop or block other videos and can be retr
     await load(record("second"));
     await load(record("first"), true);
     assert.deepEqual(calls, ["first", "second", "first"]);
+});
+
+
+test("full details expire independently of partial metadata fetches", () => {
+    const saved = record("test");
+    saved.item.metadata.thumbnailUrl = "https://example.com/image.jpg";
+    saved.item.metadata.publishedAt = 1;
+    saved.item.partsComplete = true;
+    saved.item.fullMetadataFetchedAt = 1000;
+    saved.item.metadataFetchedAt = 1000 + 86400000;
+    assert.equal(needsMetadata(saved, 1001), false);
+    assert.equal(needsMetadata(saved, 1000 + 86400000), true);
+    delete saved.item.fullMetadataFetchedAt;
+    assert.equal(needsMetadata(saved, 1001), true);
 });

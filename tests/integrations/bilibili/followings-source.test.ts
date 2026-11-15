@@ -59,3 +59,22 @@ test("stopping and a verified empty list have distinct outcomes", async (context
     assert.equal((await loadFollowings(state.store, () => {}, () => false))?.count, 0);
     assert.equal(state.writes(), 1);
 });
+
+
+test("automatic follow refresh reuses recent coverage but manual refresh still fetches", async (context) => {
+    const state = access();
+    const status = await state.store.loadAccountStatus({ id: "1", name: "One" });
+    status!.followingsFetchedAt = Date.now();
+    status!.followedFeedIds = ["bilibili:up:10"];
+    let requests = 0;
+    context.mock.method(globalThis, "fetch", async (input: string) => {
+        requests++;
+        return Response.json(input.includes("/nav") ? nav : page([10], 1));
+    });
+    assert.equal((await loadFollowings(state.store, () => {}, () => false, 3600000))?.count, 1);
+    assert.equal(requests, 1);
+    assert.equal(state.writes(), 0);
+    await loadFollowings(state.store, () => {}, () => false);
+    assert.equal(requests, 4);
+    assert.equal(state.writes(), 1);
+});

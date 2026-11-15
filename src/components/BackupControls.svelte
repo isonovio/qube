@@ -1,5 +1,7 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import Section from "./Section.svelte";
+    import { setJob } from "../app/jobs.svelte";
+    import { onMount, onDestroy } from "svelte";
     import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus } from "../app/backups";
     import { chooseDirectory, folderPickerAvailable } from "../backup/directory";
     import { formatDateTime } from "../app/date";
@@ -9,6 +11,8 @@
     let error = $state("");
     let message = $state("");
     let service: ReturnType<typeof startBackups> | undefined;
+    $effect(() => { setJob("backup", working || status.busy ? { label: "Back up library" } : null); });
+    onDestroy(() => setJob("backup", null));
     const supported = folderPickerAvailable();
 
     onMount(() => {
@@ -51,24 +55,20 @@
     }
 </script>
 
-<details class="w-full">
-    <summary class="cursor-pointer">Backups{status.error ? " · Needs attention" : status.directory ? ` · ${status.directory.name}` : ""}</summary>
-    <div class="flex flex-col gap-2 pt-2">
+<div class="section-stack">
+    <Section label="Backup controls">
+        <h2>Backup</h2>
+        <span aria-label="Backup folder">{status.directory?.name ?? "No folder selected"}</span>
         {#if supported}
-            <div class="flex flex-wrap items-center gap-2">
-                <button disabled={working || status.busy} onclick={select}>{status.directory ? "Change backup folder" : "Choose backup folder"}</button>
-                {#if status.directory}
-                    <button disabled={working || status.busy} onclick={reconnect}>Reconnect</button>
-                    <button disabled={working || status.busy || status.lastSavedAt === null} onclick={clear}>Delete backups older than latest snapshot</button>
-                {/if}
-                {#if working || status.busy}<span role="status">Working…</span>{/if}
-            </div>
-            <p class="text-sm">Changes are backed up automatically in “Qube backups” inside your chosen folder, with a full snapshot daily while Qube is open.</p>
-            {#if status.lastSavedAt !== null}<p class="text-sm">Last backup: {formatDateTime(status.lastSavedAt)}</p>{/if}
-        {:else}
-            <p>Folder access is unavailable. In Brave, open <code>brave://flags/#file-system-access-api</code>, enable File System Access API, then relaunch the browser.</p>
+            <button disabled={working || status.busy} onclick={select}>{status.directory ? "Change folder" : "Choose folder"}</button>
+            {#if status.directory}
+                <button disabled={working || status.busy} onclick={reconnect}>Reconnect</button>
+                <button disabled={working || status.busy || status.lastSavedAt === null} onclick={clear}>Clear older backups</button>
+            {/if}
+            {#if status.lastSavedAt !== null}<span>Last backup: {formatDateTime(status.lastSavedAt)}</span>{/if}
         {/if}
-        {#if message}<p role="status">{message}</p>{/if}
-        {#if error || status.error}<p role="alert">{error || status.error}</p>{/if}
-    </div>
-</details>
+    </Section>
+    {#if !supported}<p>Folder access is unavailable. In Brave, open <code>brave://flags/#file-system-access-api</code>, enable File System Access API, then relaunch the browser.</p>{/if}
+    {#if message}<p role="status">{message}</p>{/if}
+    {#if error || status.error}<p role="alert">{error || status.error}</p>{/if}
+</div>

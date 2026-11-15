@@ -28,7 +28,7 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
             sub_url: `https://example.com/${"b".repeat(32)}.png`,
         } } });
         assert.equal(url.searchParams.get("mid"), feed.mid);
-        return Response.json({ code: 0, data: { page: { pn: 1, ps: 30, count: 1 }, list: {
+        return Response.json({ code: 0, data: { page: { pn: 1, ps: 50, count: 1 }, list: {
             vlist: [{ bvid: "BVnew", title: "New upload", pic: "//example.com/cover.jpg", created: 100 }],
         } } });
     });
@@ -87,23 +87,26 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
     const feedId = initial.creators[0]!.id;
     await setFeedPreferences(storage, { feedId, followed: true });
     let refresh = false;
+    let keyRequests = 0;
     const requested: number[] = [];
     context.mock.method(globalThis, "fetch", async (input: string) => {
         const url = new URL(input);
+        if (url.pathname.endsWith("/nav")) keyRequests++;
         if (url.pathname.endsWith("/nav")) return Response.json({ data: { wbi_img: {
             img_url: `https://example.com/${"a".repeat(32)}.png`, sub_url: `https://example.com/${"b".repeat(32)}.png`,
         } } });
         const page = Number(url.searchParams.get("pn"));
         requested.push(page);
-        const ids = page === 1 ? Array.from({ length: 30 }, (_, i) => `BV${refresh ? "new" : "old"}${i}`) : ["BVold0"];
+        const ids = page === 1 ? Array.from({ length: 50 }, (_, i) => `BV${refresh ? "new" : "old"}${i}`) : ["BVold0"];
         if (!refresh && page === 2) ids[0] = "BVlast";
-        return Response.json({ code: 0, data: { page: { pn: page, ps: 30, count: 31 }, list: {
+        return Response.json({ code: 0, data: { page: { pn: page, ps: 50, count: 51 }, list: {
             vlist: ids.map((bvid) => ({ bvid, title: bvid, created: 100 })),
         } } });
     });
     const progress: number[] = [];
     await loadAllFeedVideos(storage, feedId, async (loaded) => { progress.push(loaded); }, () => false);
-    assert.deepEqual(progress, [30, 31]);
+    assert.deepEqual(progress, [50, 51]);
+    assert.equal(keyRequests, 1);
     assert.deepEqual(requested, [1, 2]);
     const before = await db.get("feedUserStates", feedId) as BilibiliUpStatus;
     assert.equal(before.videoCursor?.nextPage, null);
@@ -118,7 +121,7 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
     assert.equal(heads[1]?.[0], "bilibili:video:BVnew0");
     const after = await db.get("feedUserStates", feedId) as BilibiliUpStatus;
     assert.deepEqual(after.videoCursor, before.videoCursor);
-    assert.equal(await db.count("items"), 62);
+    assert.equal(await db.count("items"), 102);
     requested.length = 0;
     await refreshFeedVideos(storage, feedId, async () => {}, () => false);
     assert.deepEqual(requested, [1]);
@@ -148,8 +151,8 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
         } } });
         requests++;
         assert.equal(url.searchParams.get("pn"), "1");
-        return Response.json({ code: 0, data: { page: { pn: 1, ps: 30, count: 31 }, list: {
-            vlist: Array.from({ length: 30 }, (_, i) => ({ bvid: `BVnew${i}`, title: "New", created: 100 })),
+        return Response.json({ code: 0, data: { page: { pn: 1, ps: 50, count: 51 }, list: {
+            vlist: Array.from({ length: 50 }, (_, i) => ({ bvid: `BVnew${i}`, title: "New", created: 100 })),
         } } });
     });
     let stopped = false;
@@ -161,5 +164,26 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
         assert.deepEqual(current.videoCursor, old.videoCursor);
     }
     assert.equal(requests, 2);
-    assert.equal(await db.count("items"), 31);
+    assert.equal(await db.count("items"), 51);
+});
+
+
+test("older uploads retain the page size of an existing cursor", async (context) => {
+    const db = await openLibrary(`qube-feed-${crypto.randomUUID()}`);
+    context.after(async () => { const name = db.name; db.close(); await deleteDB(name); });
+    const storage = createStorage(db);
+    const initial = snapshot();
+    await saveVideoSnapshot(storage, initial);
+    const feedId = initial.creators[0]!.id;
+    await setFeedPreferences(storage, { feedId, followed: true });
+    await applyFeedVideos(storage, feedId, 0, { videos: [initial], page: 1, total: 31, hasMore: true });
+    const status = await db.get("feedUserStates", feedId) as BilibiliUpStatus;
+    delete status.videoCursor!.pageSize;
+    await db.put("feedUserStates", status);
+    await loadFeedVideos(storage, feedId, false, async (feed, page, pageSize) => {
+        assert.equal(page, 2);
+        assert.equal(pageSize, 30);
+        return { videos: [], page, pageSize, total: 31, hasMore: false };
+    });
+    assert.equal((await db.get("feedUserStates", feedId) as BilibiliUpStatus).videoCursor?.nextPage, null);
 });

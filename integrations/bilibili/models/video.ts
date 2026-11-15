@@ -24,6 +24,8 @@ export interface BilibiliVideo extends Item {
     partsComplete: boolean;
     firstSeenAt: number;
     metadataFetchedAt: number;
+    fullMetadataFetchedAt?: number;
+    activityAt?: number;
 }
 
 export type PlaybackEvidence = {

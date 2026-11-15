@@ -1,78 +1,112 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { refreshDynamics, type DynamicsAccess } from "../../../integrations/bilibili/dynamics-source.ts";
 import type { BilibiliAccountStatus } from "../../../integrations/bilibili/models/account.ts";
 
-function access(head: string[] = []) {
+const now = 1800000000000;
+const day = 86400000;
+const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
+function access(fields: Partial<BilibiliAccountStatus> = {}) {
     let status: BilibiliAccountStatus = { integration: "bilibili", accountId: "1", approvedAt: 1, revision: 0,
-        historyCursor: { max: 9, viewAt: 100, business: "archive" }, historySeenCursors: [], historyStopReason: "", historyPages: 3,
-        followedFeedIds: ["bilibili:up:10"], dynamicsHeadIds: head };
+        historyCursor: null, historySeenCursors: [], historyStopReason: "", historyPages: 0, ...fields };
     const store: DynamicsAccess = {
         async loadAccountStatus() { return status; },
         async applyUpdates(next) { status = next; },
     };
     return { store, current: () => status };
 }
-const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
-function page(id: string, next: string | null) {
-    return { code: 0, data: { has_more: next !== null, offset: next, items: [{ id_str: id, type: "DYNAMIC_TYPE_WORD" }] } };
+function page(id: number, age: number, next: string | null = String(id)) {
+    return { code: 0, data: { has_more: next !== null, offset: next, items: [{
+        id_str: String(id), type: "DYNAMIC_TYPE_AV", modules: {
+            module_author: { mid: 10, name: "Creator", pub_ts: String(Math.floor((now - age) / 1000)) },
+            module_dynamic: { major: { archive: { bvid: `BVtest${id}`, title: "Video" } } },
+        },
+    }] } };
 }
-
-test("catch-up follows aggregate offsets to the saved boundary and commits its head only at completion", async (context) => {
-    const state = access(["1"]);
+function responses(context: TestContext, pages: unknown[]) {
+    context.mock.method(Date, "now", () => now);
     const offsets: (string | null)[] = [];
     context.mock.method(globalThis, "fetch", async (input: string) => {
         const url = new URL(input);
         if (url.pathname.endsWith("/nav")) return Response.json(nav);
         offsets.push(url.searchParams.get("offset"));
-        return Response.json(offsets.length === 1 ? page("2", "next") : page("1", "older"));
+        assert.ok(pages.length, "unexpected extra dynamics request");
+        return Response.json(pages.shift());
     });
-    const heads: (string[] | undefined)[] = [];
-    await refreshDynamics(state.store, async () => { heads.push(state.current().dynamicsHeadIds); }, () => false);
-    assert.deepEqual(offsets, [null, "next"]);
-    assert.deepEqual(heads, [["1"], ["2"]]);
-    assert.equal(state.current().historyCursor?.max, 9);
-    assert.deepEqual(state.current().followedFeedIds, ["bilibili:up:10"]);
+    return offsets;
+}
+
+test("initial dynamics covers seven days and commits timestamps only at completion", async (context) => {
+    const state = access();
+    const offsets = responses(context, [page(1, 0), page(2, 3 * day), page(3, 8 * day)]);
+    const ends: (number | undefined)[] = [];
+    await refreshDynamics(state.store, async () => { ends.push(state.current().dynamicsEndAt); }, () => false);
+    assert.deepEqual(offsets, [null, "1", "2"]);
+    assert.deepEqual(ends, [undefined, undefined, now]);
+    assert.equal(state.current().dynamicsStartAt, now - 8 * day);
+    assert.equal(state.current().dynamicsOlderOffset, "3");
+    assert.equal(state.current().dynamicsUpdate, undefined);
 });
 
-test("first load establishes one recent page; stop retains the previous marker", async (context) => {
-    let requests = 0;
-    context.mock.method(globalThis, "fetch", async (input: string) => {
-        if (input.includes("/nav")) return Response.json(nav);
-        requests++;
-        return Response.json(page("2", "next"));
-    });
-    const fresh = access();
-    await refreshDynamics(fresh.store, async () => {}, () => false);
-    assert.equal(requests, 1);
-    assert.deepEqual(fresh.current().dynamicsHeadIds, ["2"]);
-    const existing = access(["1"]);
+test("established coverage fetches only from the saved end to now", async (context) => {
+    const state = access({ dynamicsStartAt: now - 10 * day, dynamicsEndAt: now - day });
+    const offsets = responses(context, [page(1, 0), page(2, 2 * day)]);
+    await refreshDynamics(state.store, async () => {}, () => false);
+    assert.deepEqual(offsets, [null, "1"]);
+    assert.equal(state.current().dynamicsStartAt, now - 10 * day);
+    assert.equal(state.current().dynamicsEndAt, now);
+});
+
+test("short coverage catches up first then resumes older pages until seven days", async (context) => {
+    const state = access({ dynamicsStartAt: now - 2 * day, dynamicsEndAt: now - day, dynamicsOlderOffset: "older" });
+    const offsets = responses(context, [page(1, 1.5 * day), page(2, 8 * day)]);
+    await refreshDynamics(state.store, async () => {}, () => false);
+    assert.deepEqual(offsets, [null, "older"]);
+    assert.equal(state.current().dynamicsStartAt, now - 8 * day);
+    assert.equal(state.current().dynamicsEndAt, now);
+});
+
+test("interrupted scans resume their saved offset without claiming unfinished coverage", async (context) => {
+    const state = access();
+    const offsets = responses(context, [page(1, day), page(2, 8 * day)]);
     let stopped = false;
-    await refreshDynamics(existing.store, async () => { stopped = true; }, () => stopped);
-    assert.deepEqual(existing.current().dynamicsHeadIds, ["1"]);
+    await refreshDynamics(state.store, async () => { stopped = true; }, () => stopped);
+    assert.equal(state.current().dynamicsEndAt, undefined);
+    assert.equal(state.current().dynamicsUpdate?.offset, "1");
+    await refreshDynamics(state.store, async () => {}, () => false);
+    assert.deepEqual(offsets, [null, "1"]);
+    assert.equal(state.current().dynamicsEndAt, now);
 });
 
-test("unknown or changed accounts cannot save personalized dynamics", async (context) => {
+test("work limit retains a resumable checkpoint and feed exhaustion establishes coverage", async (context) => {
+    const state = access();
+    const offsets = responses(context, [page(1, day), { code: 0, data: { items: [], has_more: false } }]);
+    await assert.rejects(refreshDynamics(state.store, async () => {}, () => false, 1), /work limit/);
+    assert.equal(state.current().dynamicsEndAt, undefined);
+    await refreshDynamics(state.store, async () => {}, () => false);
+    assert.deepEqual(offsets, [null, "1"]);
+    assert.equal(state.current().dynamicsStartAt, now - 7 * day);
+    assert.equal(state.current().dynamicsOlderOffset, null);
+});
+
+test("unknown dates and repeated offsets cannot advance coverage", async (context) => {
+    const state = access();
+    responses(context, [{ code: 0, data: { has_more: true, offset: "1", items: [{ id_str: "1", type: "DYNAMIC_TYPE_WORD" }] } }, page(1, 0), page(2, day, "1")]);
+    await assert.rejects(refreshDynamics(state.store, async () => {}, () => false), /usable dates/);
+    assert.equal(state.current().revision, 0);
+    await assert.rejects(refreshDynamics(state.store, async () => {}, () => false), /repeated/);
+    assert.equal(state.current().revision, 1);
+    assert.equal(state.current().dynamicsEndAt, undefined);
+});
+
+test("unknown or changed accounts cannot save dynamics", async (context) => {
     let navs = 0;
     context.mock.method(globalThis, "fetch", async (input: string) => {
-        if (!input.includes("/nav")) return Response.json(page("2", null));
-        navs++;
-        return Response.json(navs === 3 ? { code: 0, data: { isLogin: true, mid: 2 } } : nav);
+        if (!input.includes("/nav")) return Response.json(page(1, 8 * day));
+        return Response.json(++navs === 3 ? { code: 0, data: { isLogin: true, mid: 2 } } : nav);
     });
     const state = access();
     await assert.rejects(refreshDynamics(state.store, async () => {}, () => false), /account changed/);
     assert.equal(state.current().revision, 0);
-    await assert.rejects(refreshDynamics({ async loadAccountStatus() { return null; }, async applyUpdates() { assert.fail(); } }, async () => {}, () => false), /Confirm this account/);
-});
-
-test("repeated offsets fail without advancing the catch-up boundary", async (context) => {
-    const state = access(["1"]);
-    let requests = 0;
-    context.mock.method(globalThis, "fetch", async (input: string) => {
-        if (input.includes("/nav")) return Response.json(nav);
-        return Response.json(page(String(++requests + 1), "same"));
-    });
-    await assert.rejects(refreshDynamics(state.store, async () => {}, () => false), /repeated/);
-    assert.equal(state.current().revision, 1);
-    assert.deepEqual(state.current().dynamicsHeadIds, ["1"]);
+    await assert.rejects(refreshDynamics({ async loadAccountStatus() { return null; }, async applyUpdates() { assert.fail(); } }, async () => {}, () => false), /Confirm/);
 });

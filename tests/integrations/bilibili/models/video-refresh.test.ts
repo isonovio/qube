@@ -115,3 +115,23 @@ test("tagged item metadata retains integration fields through serialization", ()
     assert.equal("watched" in item, false);
     assert.notEqual(videoId("10"), bilibiliUp("10", "Creator").id);
 });
+
+test("dynamic activity time survives full details without replacing publication time", () => {
+    const partial = { ...snapshot(), activityAt: 3000, parts: [], partsComplete: false,
+        metadata: { ...snapshot().metadata, publishedAt: null } };
+    const first = reconcileMetadata(null, partial);
+    assert.equal(first.activityAt, 3000);
+    assert.equal(first.metadata.publishedAt, null);
+    const detailed = reconcileMetadata(first, snapshot(4000));
+    assert.equal(detailed.activityAt, 3000);
+    assert.equal(detailed.metadata.publishedAt, 500);
+});
+
+
+test("partial metadata does not renew the full-detail freshness timestamp", () => {
+    const original = reconcileMetadata(null, snapshot(1000));
+    const partial = reconcileMetadata(original, { ...snapshot(2000), parts: [], partsComplete: false, creatorsComplete: false });
+    assert.equal(partial.fullMetadataFetchedAt, 1000);
+    assert.equal(partial.metadataFetchedAt, 2000);
+    assert.equal(reconcileMetadata(partial, snapshot(3000)).fullMetadataFetchedAt, 3000);
+});

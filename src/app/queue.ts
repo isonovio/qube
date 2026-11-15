@@ -29,7 +29,7 @@ export function countUnwatched(items: AppItemRecord[], feeds: AppFeedRecord[]): 
 }
 
 export function videoTime(record: AppItemRecord): number | null {
-    const times = [record.item.metadata.publishedAt, ...record.item.parts.map((part) => part.contentChangedAt)]
+    const times = [record.item.metadata.publishedAt ?? record.item.activityAt ?? null, ...record.item.parts.map((part) => part.contentChangedAt)]
         .filter((time): time is number => time !== null);
     return times.length ? Math.max(...times) : null;
 }

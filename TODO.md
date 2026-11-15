@@ -1,4 +1,4 @@
-- [ ] Verify folder selection/reconnection, automatic incremental backups, daily snapshots, and confirmed cleanup in Brave Beta.
+- [ ] Verify seven-day dynamics coverage/resume, API refresh changes, New sidebar, and unified sections and stable right-aligned header jobs in Brave Beta after reloading.
 - [ ] Add manual export and restore UI for Qube snapshots and incremental backup chains.
 
 ## Backlog

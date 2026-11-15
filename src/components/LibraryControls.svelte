@@ -1,4 +1,6 @@
 <script lang="ts">
+    import Section from "./Section.svelte";
+    import { setJob } from "../app/jobs.svelte";
     import { onDestroy, onMount } from "svelte";
     import { readRefreshSchedule, finishRefresh, refreshDue, refreshIntervalMs } from "../app/refresh-schedule";
     import { approveAccount } from "../app/account-operations";
@@ -23,8 +25,14 @@
     let stopRequested = $state(false);
     let loadingAll = $state(false);
     let destroyed = false;
-    onDestroy(() => { destroyed = true; });
+    onDestroy(() => { destroyed = true; setJob("bilibili", null); });
+    let working = $state(false);
     let automatic = $state(false);
+
+    $effect(() => {
+        setJob("bilibili", working && message && !destroyed ? { label: message,
+            ...(loadingAll && !stopRequested ? { stop: () => { stopRequested = true; } } : {}) } : null);
+    });
 
     function periodic(): void {
         if (!busy && !pending && !destroyed && refreshDue(readRefreshSchedule(localStorage), Date.now())) void load("refresh", true);
@@ -48,7 +56,7 @@
         try {
             await navigator.locks.request("qube:bilibili:load", { ifAvailable: true }, async (lock) => {
                 if (!lock) {
-                    if (!periodic) message = "Bilibili is loading in another Qube tab.";
+                    if (!periodic) error = "Bilibili is loading in another Qube tab.";
                     return;
                 }
                 if (periodic && !refreshDue(readRefreshSchedule(localStorage), Date.now())) return;
@@ -59,11 +67,12 @@
     }
 
     async function runLoad(mode: LoadMode): Promise<void> {
+        working = true;
         pending = null;
         pendingMode = mode;
         stopRequested = false;
         loadingAll = mode === "all" || mode === "feeds" || mode === "refresh";
-        message = "";
+        message = mode === "all" ? "Load all history…" : mode === "resume" ? "Load older history…" : "Load history…";
         error = "";
         try {
             const access = historyAccess(await libraryStorage());
@@ -84,7 +93,7 @@
                     try {
                         const result = await loadFollowings(followingsAccess(storage), (loaded, total) => {
                             if (!destroyed) message = `Refreshing followed feeds: ${loaded} / ${total}`;
-                        }, () => stopRequested || destroyed);
+                        }, () => stopRequested || destroyed, automatic ? 3600000 : 0);
                         if (result && !destroyed) await changed();
                     } catch (cause) {
                         if (cause instanceof UnknownAccountError) pending = cause.account;
@@ -94,7 +103,7 @@
                 if (!stopRequested && !destroyed && !pending) {
                     message = "Refreshing dynamics…";
                     await refreshDynamics(dynamicsAccess(storage), async (loaded) => {
-                        message = `Refreshing dynamics: ${loaded} videos.`;
+                        message = `Refresh dynamics: ${loaded} videos processed.`;
                         await changed();
                     }, () => stopRequested || destroyed);
                 }
@@ -116,6 +125,7 @@
             else error = [error, cause instanceof Error ? cause.message : "Could not load updates."].filter(Boolean).join(" ");
         } finally {
             loadingAll = false;
+            working = false;
             if (mode === "refresh") {
                 try {
                     finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, stopRequested || destroyed);
@@ -140,24 +150,21 @@
     }
 </script>
 
-<section class="flex flex-col gap-2" aria-label="Bilibili loading controls">
-    <div class="flex flex-wrap items-center gap-2">
-        <h2 class="font-semibold">Bilibili</h2>
+<div class="section-stack">
+    <Section label="Bilibili controls">
+        <h2>Bilibili</h2>
         <button disabled={busy} onclick={() => load("refresh")}>Refresh updates</button>
         <button disabled={busy} onclick={() => load("recent")}>Load history</button>
         <button disabled={busy} onclick={() => load("resume")}>Load older history</button>
         <button disabled={busy} onclick={() => load("all")}>Load all history</button>
         <button disabled={busy} onclick={() => load("feeds")}>Load followed feeds</button>
-        {#if loadingAll && !automatic}<button disabled={stopRequested} onclick={() => stopRequested = true}>{stopRequested ? "Stopping…" : "Stop"}</button>{/if}
-        {#if busy && !automatic}<span role="status">Loading…</span>{/if}
-    </div>
+    </Section>
     {#if pending}
-        <div class="flex flex-wrap items-center gap-2 border p-2">
+        <Section label="Confirm account">
             <span>Add Bilibili account {pending.name ?? ""} ({pending.id}) to this library?</span>
             <button disabled={busy} onclick={confirm}>Confirm</button>
             <button disabled={busy} onclick={() => pending = null}>Cancel</button>
-        </div>
+        </Section>
     {/if}
-    {#if message && !automatic}<p class="text-sm" role="status">{message}</p>{/if}
-    {#if error && !automatic}<p role="alert">{error}</p>{/if}
-</section>
+    {#if error}<p role="alert">{error}</p>{/if}
+</div>

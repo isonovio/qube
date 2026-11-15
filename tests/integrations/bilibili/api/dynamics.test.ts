@@ -21,6 +21,7 @@ test("dynamics normalize direct uploads, deduplicate videos and skip reposts and
     assert.deepEqual(page.videos[0]?.creators.map((creator) => creator.mid), ["10", "20"]);
     assert.equal(page.videos[0]?.metadata.thumbnailUrl, "https://example.com/cover");
     assert.equal(page.videos[0]?.metadata.publishedAt, null);
+    assert.equal(page.videos[0]?.activityAt, 100000);
     assert.equal(page.videos[0]?.partsComplete, false);
     assert.equal(page.nextOffset, null);
 });
@@ -43,5 +44,35 @@ test("requests use the aggregate video feed and opaque offset, without requestin
         assert.equal(options.credentials, "include");
         return Response.json({ code: 0, data: { has_more: false, items: [] } });
     });
-    assert.deepEqual(await fetchDynamics("opaque/next"), { ids: [], videos: [], nextOffset: null });
+    assert.deepEqual(await fetchDynamics("opaque/next"), { ids: [], videos: [], nextOffset: null, latestActivityAt: null });
+});
+
+test("page age uses the newest post, and unknown timestamps cannot establish coverage", () => {
+    const old = entry("1");
+    old.modules.module_author.pub_ts = 100;
+    const recent = entry("2", "BVrecent");
+    recent.modules.module_author.pub_ts = 200;
+    const normalize = (items: unknown[]) => normalizeDynamics({ code: 0, data: { has_more: true, offset: "next", items } }, 300000);
+    assert.equal(normalize([old, recent]).latestActivityAt, 200000);
+    assert.equal(normalize([old, { id_str: "3", type: "DYNAMIC_TYPE_WORD" }]).latestActivityAt, null);
+    old.modules.module_author.pub_ts = -1;
+    assert.equal(normalize([old]).videos[0]?.activityAt, undefined);
+});
+
+test("decimal string timestamps from the live API date videos and establish page coverage", () => {
+    const row = entry("1270703900302770216", "BV1hFsL6REV7");
+    const normalize = (pub_ts: unknown) => normalizeDynamics({ code: 0, data: { has_more: true, offset: "next", items: [
+        { ...row, modules: { ...row.modules, module_author: { ...row.modules.module_author, pub_ts } } },
+    ] } }, 1794698139255);
+    for (const timestamp of ["1794697207", 1794697207]) {
+        const page = normalize(timestamp);
+        assert.equal(page.videos[0]?.activityAt, 1794697207000);
+        assert.equal(page.latestActivityAt, 1794697207000);
+        assert.equal(page.videos[0]?.metadata.publishedAt, null);
+    }
+    for (const timestamp of ["", " ", "0", "-1", "1.5", "1e3", "Infinity", "8640000000001", null, true]) {
+        const page = normalize(timestamp);
+        assert.equal(page.videos[0]?.activityAt, undefined);
+        assert.equal(page.latestActivityAt, null);
+    }
 });

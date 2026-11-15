@@ -1,6 +1,7 @@
 <script lang="ts">
     import ItemStateButtons from "./ItemStateButtons.svelte";
     import ThumbnailProgress from "../../integrations/bilibili/components/ThumbnailProgress.svelte";
+    import { needsMetadata } from "../app/metadata-queue";
     import { onMount } from "svelte";
     import type { AppItemRecord } from "../app/item-operations";
     import type { ItemState } from "../models/item";
@@ -35,15 +36,15 @@
     }
 
     onMount(() => {
-        if (record.item.metadata.thumbnailUrl && record.item.metadata.publishedAt !== null && record.item.partsComplete) return;
+        let visible = false;
+        const refresh = () => { if (visible && !loadingDetails && !detailError && needsMetadata(record)) void loadDetails(); };
         const observer = new IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) {
-                observer.disconnect();
-                void loadDetails();
-            }
+            visible = entries.some((entry) => entry.isIntersecting);
+            refresh();
         }, { rootMargin: "200px" });
         observer.observe(card);
-        return () => observer.disconnect();
+        const timer = setInterval(refresh, 60000);
+        return () => { observer.disconnect(); clearInterval(timer); };
     });
     const time = $derived(videoTime(record));
     const age = $derived(time === null ? null : now - time);
@@ -70,15 +71,15 @@
         <a class="font-bold break-words" href={record.item.metadata.url} target="_blank" rel="noreferrer">{record.item.metadata.title}</a>
         <div class="flex flex-wrap gap-2 text-sm">
             {#each record.item.creators as feed (feed.id)}
-                {#if followedFeedIds.has(feed.id)}<button class="p-0 underline" onclick={() => selectFeed(feed.id)}>{feed.metadata.name}</button>
+                {#if followedFeedIds.has(feed.id)}<button class="underline" onclick={() => selectFeed(feed.id)}>{feed.metadata.name}</button>
                 {:else}<span>{feed.metadata.name}</span>{/if}
             {/each}
         </div>
-        <p class="text-sm">{time === null ? "Publication date unknown" : formatDateTime(time)}</p>
+        <p class="text-sm">{time === null ? "Publication date unknown" : `${record.item.metadata.publishedAt === null && record.item.activityAt !== undefined ? "Posted " : ""}${formatDateTime(time)}`}</p>
         {#if loadingDetails}<p class="text-sm" role="status">Loading details…</p>{/if}
         {#if detailError}
             <p class="text-sm" role="alert">{detailError}</p>
-            <button class="self-start px-2 py-1 text-sm" disabled={loadingDetails} onclick={() => loadDetails(true)}>Retry details</button>
+            <button class="self-start text-sm" disabled={loadingDetails} onclick={() => loadDetails(true)}>Retry details</button>
         {/if}
     </div>
 </article>

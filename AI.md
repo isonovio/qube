@@ -976,3 +976,77 @@ This is a user-requested exception to the earlier color-free styling preference.
 
 - Per-record hashing/diff planning runs in a dedicated browser worker so 20,000-record comparisons do not block the dashboard. A separate isolated Brave test successfully planned a 20,000-record snapshot and one-record increment and replayed the chain.
 - Final validation: 138 tests passed, Svelte check passed without warnings, production build passed.
+
+## Recent dynamics visibility and initial coverage
+
+- User verified folder backups; removed that verification checkpoint.
+- Found a visibility loop: dynamic snapshots intentionally lacked confirmed publication dates, sorted below dated videos, and therefore never mounted to trigger detail fetching. Retain Bilibili module_author.pub_ts as a separate optional activityAt field; use it for sorting/tints only until confirmed publication metadata exists. Cards label this fallback “Posted”; never persist it as metadata.publishedAt. Full metadata refresh retains activityAt.
+- First dynamics refresh previously saved only one recent page. Accounts without dynamicsBackfilledAt (or an empty head boundary) now traverse aggregate pages until an entire timestamped page is older than 24 hours, or the feed ends. Old head IDs do not truncate this initial catch-up. Persist dynamicsBackfilledAt only after completion; interruption/failure leaves it unset. Subsequent refreshes retain normal saved-head catch-up.
+- Unknown post timestamps cannot establish time coverage. Use the newest timestamp on a page to avoid stopping at a single old/pinned entry.
+- Successful automatic refresh stays quiet, but errors are now displayed so failed updates are actionable.
+- Validation: 143 tests passed, Svelte checks and production build passed. New regressions cover undated recent-video ordering, timestamp preservation, multi-page first loads, existing one-page checkpoint repair, and interrupted backfill. User should reload and click Refresh updates to backfill recent uploads.
+
+## Live dynamics timestamp diagnosis
+
+- Read-only inspection in the user's Brave Beta dashboard confirmed module_author.pub_ts is a decimal string (for example "1794697207"), not a number. The five newest response videos were already persisted, unwatched, and from followed feeds, but had neither activityAt nor publishedAt. This explains their low queue position and the initial backfill failing to establish time coverage.
+- Normalize digit-only timestamp strings as well as numeric timestamps, retaining integer/range validation. Regression uses the observed response shape; backfill stopping test now also uses string timestamps.
+- Validation: 144 tests passed and Svelte check passed without warnings. Rebuild/reload and Refresh updates are needed to repair recent records through normal reconciliation; no database migration or direct record edits were performed. Live verification after reload remains in TODO.
+
+## Bilibili API audit (2026-11-14)
+
+- Tested authenticated GET responses in the user's Brave Beta Qube console with a temporary bundle of the actual request, normalizer, and signing functions. No application operations or database writes were invoked. Account identity matched at the beginning and end. Removed the temporary bundle after testing. Existing 144 automated tests also passed.
+- `/x/web-interface/nav`: account parser accepted the live numeric mid and boolean isLogin; WBI keys from this response successfully signed creator-upload requests.
+- `/x/web-interface/history/cursor`: two 30-row pages parsed, with 28/30 supported archive entries on the first and 30/30 on the second, zero invalid rows, and an advancing cursor. First-page supported rows all had view timestamps and CIDs. `ps=50` and `ps=100` each returned -400; keep 30. A separate `type=archive&ps=30` request returned 30 supported rows and an archive cursor, suggesting a useful replacement for type=all while only archive videos are modeled. Filtered older-page/end behavior still needs testing before changing persisted cursor semantics.
+- `/x/relation/followings`: total 630; pages 1 and 2 returned 50 each without overlap; page 13 returned 30. All passed the actual parser. Requesting ps=100 still returned only 50. Keep ps=50. This sampled pagination; it did not fetch all 630 follows.
+- `/x/polymer/web-dynamic/v1/feed/all`: six consecutive video pages returned 20 entries each. All 120 videos parsed with activity timestamps; page 2 was older than page 1 with no ID overlap. Page 6's newest activity was older than the 24-hour cutoff, satisfying the current initial-backfill stop rule. This was a read-only traversal, not a persisted refresh.
+- `/x/web-interface/view`: accepted a single-part video, a six-part video with all durations, and a collaboration with two staff/creators. No second pagelist call is needed for these responses.
+- `/x/space/wbi/arc/search`: signed requests accepted; a small creator returned 23/23 uploads; a larger creator returned two distinct 30-row pages, descending by publication, with total 3994. A ps=50 request returned 50 rows and page.ps=50. Current normalizer hardcodes 30; switching requires page-size-aware cursors or explicitly restarting old 30-row pagination, not blindly reusing stored page numbers.
+- Samples establish compatibility for these responses, not all paid/deleted/restricted videos or concurrent feed edits. Deliberate invalid page-size probes were limited to one request each; no retries or large creator sweep.
+
+### Audit recommendations (not implemented)
+
+- Highest reliability priority: bound automatic dynamics work by pages/time. Missing timestamps or a disappeared saved boundary can still cause a long scan. On reaching the budget, retain incomplete coverage and offer continuation; never mark a partial refresh complete. Progress currently counts processed entries, not new videos.
+- Give complete video details a freshness policy. Library.svelte and VideoCard.svelte skip all complete records indefinitely, so later added parts, changed durations, or removed collaborators are not discovered. Use a separate last-full-detail timestamp: partial dynamics/feed snapshots also update metadataFetchedAt, so that timestamp alone cannot measure full-detail freshness.
+- Following-list cadence dominates quiet refresh cost. With 630 follows, each full following sync makes 13 list + 14 identity requests. One-page history and dynamics bring a quiet full refresh to 35 requests. Consider a slower following cadence while retaining five-minute history/dynamics and explicit full refresh. This is a proposed behavior change, not yet approved.
+- Reuse WBI signing keys during a creator load (and refresh once on an appropriate signature failure) instead of requesting nav for every page. Do not conflate signing-key caching with account identity validation for personalized data.
+- Consider 50-row creator pages, archive-only history after cursor compatibility checks, and coalescing genuinely adjacent identity checks. Preserve identity checks surrounding personalized requests; never optimize them away by caching the logged-in identity indefinitely.
+- Keep aggregate dynamics for global discovery, creator uploads only for the selected feed, and lazy/deduplicated full details. These choices are appropriate. Request timeout and atomic checkpoint commits are useful existing safeguards. Stop currently waits for an in-flight request; propagate cancellation into fetch as a later improvement.
+
+
+## Timestamp coverage, API efficiency, and operation UI (2026-11-14)
+
+- Dynamics now uses account-status dynamicsStartAt/dynamicsEndAt for completed coverage. Fetch from the saved end to the run's start time; when coverage starts less than seven days ago, extend it backwards to at least seven days. Initial loads cover seven days. Feed-specific historical browsing remains on creator pages; this does not delete previously saved older videos.
+- dynamicsUpdate holds an unfinished scan's mode, target/end timestamps, oldest observed activity, next offset, and seen offsets. Each page commits snapshots with that cursor; completed coverage advances only when the scan reaches its timestamp boundary or the API ends. dynamicsOlderOffset preserves the older continuation. No database-version migration: accounts without these coverage fields start a seven-day scan, ignoring old head-ID markers.
+- Each dynamics run is limited to 50 pages / 60 seconds (checked between requests). A limit reports a resumable pause; Stop also retains committed continuation. Missing dates and repeated offsets fail without claiming coverage. The next refresh resumes unfinished work. An in-flight request still has the existing 15-second timeout.
+- Automatic follow-list refresh uses a one-hour freshness check on the verified account; manual Refresh updates and Load followed feeds still refresh immediately. History/dynamics retain the five-minute schedule. Personalized identity checks remain intact. History stays at 30 with its existing cursor/filter semantics; archive-only history remains a possible separate improvement.
+- New creator upload loads use 50 rows; page size is retained in the feed cursor. Existing cursors without pageSize continue at 30, so old page numbers cannot skip uploads. WBI keys are fetched once per multi-page creator operation rather than once per page.
+- fullMetadataFetchedAt records complete details independently of partial snapshots. Visible/near-visible cards refresh full details after 24 hours, checking once per minute while mounted. Existing items without this field are rechecked lazily. Successful request deduplication lasts only while in flight; errors remain deduplicated until explicit retry. No bulk detail sweep.
+- Sidebar sections use native collapsible disclosure triangles. New appears at the bottom and lists followed feeds whose videoCursor.nextPage is not null, including absent cursors, sorted by platform/name. It respects the sidebar's existing positive-unwatched switch. Completed histories remain in their normal priority sections.
+- Per user correction: Library, Backup, and Bilibili operations are vertically stacked, non-collapsible rows below Qube. Active jobs appear beneath all operation rows, one job per row, including background sync, selected-feed loading, metadata, library reads, and backups. Long-load Stop controls live on their job rows; finished jobs disappear and errors remain actionable.
+- Validation: 149 tests passed, Svelte check clean, production build passed. Isolated in-app browser fixture verified New includes unfinished/unopened feeds and excludes completed feeds, sidebar disclosure toggles, vertical operation rows without collapse controls, and active-job appearance/cleanup using a delayed signed-out test response. Real-library behavior after extension reload remains in TODO. No real library records were changed by preview tests.
+
+
+## Unified section styling
+
+- Section.svelte supplies the common horizontal, wrapping row for operation groups and title rows. section-stack composes these rows vertically. Applied to header operations, page titles, priority controls, search/status rows, category/feed controls, multiselect, and active jobs.
+- main.css owns shared typography, spacing, input styling, dotted gray clickable underlines, and selected-button weight. Native button/input/link semantics remain intact; no wrapper is required for each control. Removed repeated selected-state utility strings and the smaller backup/job typography.
+- User model: sections stack vertically, with horizontally aligned children (title, clickable, text, input). Titles differ by weight; peer text/controls share font size and line height. Operation sections remain non-collapsible; sidebar disclosures are retained.
+- Validation: Svelte check and production build passed. Browser preview confirmed Backup title, plain text, and button all compute to 16px/24px, with dotted decoration on the clickable; screenshot reviewed. Behavior-only tests were not added for this presentation refactor.
+
+
+## Stable header job column
+
+- Active jobs now occupy the right third of the header, vertically stacked and right-aligned. The column is always reserved; its contents are positioned within the header height established by the left operation rows and scroll independently when necessary. This supersedes the earlier job-below-operations layout.
+- Browser measurement confirmed the queue top and header height both stayed at 180px before and during a delayed test job. Svelte check and production build passed.
+
+- Section controls, inputs, and plain text now share a smaller 14px font; operation headings remain 16px and title headings 18px. Direct text children share control-like padding, making the separate backup-folder span visually distinct from the Backup heading.
+
+- Section spacing now belongs to parents: section rows have vertical padding and shared horizontal/vertical gaps; controls, inputs, and direct text children have no padding. Queue search, filters, and multiselect align to the same main-panel inset. This supersedes the preceding text/control padding convention. Category popovers likewise own their padding/gap.
+
+- Wrapped section/control rows use a 4px vertical gap, versus the 8px gap between sections (plus section padding), preserving visible grouping when rows wrap.
+
+- Priority filters use a 16px column gap and retain a 4px row gap. Shared text inputs have an 8px leading inset, an explicit exception to padding-free controls.
+
+- Queue title row has 8px left and 12px bottom padding, using the shared Section component’s optional class prop.
+
+- Shared text inputs now use only a dotted gray bottom border, retaining their 8px leading inset and native keyboard focus indicator.

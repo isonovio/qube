@@ -13,11 +13,15 @@ export async function loadFollowings(
     access: FollowingsAccess,
     progress: (loaded: number, total: number) => void,
     shouldStop: () => boolean,
+    maxAge: number = 0,
 ): Promise<{ account: BilibiliSession; count: number } | null> {
     const account = await fetchAccount();
     const previous = await access.loadAccountStatus(account);
     if (!previous) throw new UnknownAccountError(account);
     const fetchedAt = Date.now();
+    if (previous.followingsFetchedAt !== undefined && fetchedAt - previous.followingsFetchedAt < maxAge) {
+        return { account, count: previous.followedFeedIds?.length ?? 0 };
+    }
     const feeds = new Map<string, BilibiliUp>();
     let total: number | undefined;
     for (let page = 1; ; page++) {

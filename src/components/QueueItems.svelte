@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Section from "./Section.svelte";
     import { onMount } from "svelte";
     import type { AppItemRecord } from "../app/item-operations";
     import type { ItemState } from "../models/item";
@@ -49,7 +50,7 @@
     }
 </script>
 
-<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Queue selection">
+<Section label="Queue selection">
     <button aria-pressed={selecting} disabled={saving} onclick={() => { selecting = !selecting; selectedIds = []; error = ""; }}>{selecting ? "Done" : "Multiselect"}</button>
     {#if selecting}
         <button disabled={saving || !records.length} onclick={() => selectedIds = [...visibleIds]}>Select all</button>
@@ -60,7 +61,7 @@
         {/each}
         {#if saving}<span role="status">Saving…</span>{/if}
     {/if}
-</div>
+</Section>
 {#if error}<p role="alert">{error}</p>{/if}
 <VirtualGrid {records} {scrollElement} key={(record) => record.item.id}>
     {#snippet children(record)}

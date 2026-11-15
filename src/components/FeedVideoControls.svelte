@@ -1,4 +1,6 @@
 <script lang="ts">
+    import Section from "./Section.svelte";
+    import { setJob } from "../app/jobs.svelte";
     import { onDestroy, untrack } from "svelte";
     import type { BilibiliUp, BilibiliUpStatus } from "../../integrations/bilibili/models/feed";
     import { loadFeedVideos, loadAllFeedVideos, refreshFeedVideos } from "../app/feed-video-operations";
@@ -13,12 +15,17 @@
 
     let { feed, status, changed, busy = $bindable(false) }: Props = $props();
     let loadingAll = $state(false);
+    let working = $state(false);
+    const jobId = untrack(() => `feed:${feed.id}`);
     let automaticStarted = $state(false);
     let stopped = $state(false);
     let destroyed = false;
-    onDestroy(() => { destroyed = true; });
+    onDestroy(() => { destroyed = true; setJob(jobId, null); });
     let message = $state("");
     let error = $state("");
+
+    $effect(() => { setJob(jobId, working && !destroyed ? { label: `${feed.metadata.name}: ${message}`,
+        ...(loadingAll && !stopped ? { stop: () => { stopped = true; } } : {}) } : null); });
 
     $effect(() => {
         if (!busy && !automaticStarted) {
@@ -33,7 +40,7 @@
         busy = true;
         try {
             await navigator.locks.request("qube:bilibili:load", { ifAvailable: true }, async (lock) => {
-                if (!lock) { message = "Bilibili is loading in another Qube tab."; return; }
+                if (!lock) { error = "Bilibili is loading in another Qube tab."; return; }
                 await runLoad(latest);
             });
         } catch (cause) { error = cause instanceof Error ? cause.message : "Could not start loading videos."; }
@@ -41,6 +48,7 @@
     }
 
     async function runLoad(latest: boolean | "all" | "refresh"): Promise<void> {
+        working = true;
         loadingAll = latest === "all" || latest === "refresh";
         stopped = false;
         message = "Loading videos…";
@@ -67,16 +75,14 @@
         } catch (cause) {
             message = "";
             error = cause instanceof Error ? cause.message : "Could not load feed videos.";
-        } finally { loadingAll = false; }
+        } finally { loadingAll = false; working = false; }
     }
 </script>
 
-<div class="flex flex-wrap items-center gap-2">
+<Section label="Feed loading controls">
     <button disabled={busy} onclick={() => load(true)}>Load latest videos</button>
     <button disabled={busy || !status.videoCursor?.nextPage} onclick={() => load(false)}>Load older videos</button>
     <button disabled={busy} onclick={() => load("all")}>Load all videos</button>
-    {#if loadingAll}<button disabled={stopped} onclick={() => stopped = true}>{stopped ? "Stopping…" : "Stop"}</button>{/if}
-    {#if message}<span role="status">{message}</span>{/if}
     {#if status.videoCursor?.nextPage === null}<span>Reached the end of this upload list.</span>{/if}
     {#if error}<span role="alert">{error}</span>{/if}
-</div>
+</Section>
