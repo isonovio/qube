@@ -1,4 +1,4 @@
-import type { ControlContext } from "../../../src/controls/context.ts";
+import type { ControlContext } from "../../../src/app/contracts/context.ts";
 import { loadFeedVideos, type FeedVideosAccess } from "../adapters/feed-videos.ts";
 import { loadAllFeedVideos } from "../adapters/load-all-feed-videos.ts";
 import { refreshFeedVideos } from "../adapters/refresh-feed-videos.ts";

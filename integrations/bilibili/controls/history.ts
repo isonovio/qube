@@ -1,4 +1,4 @@
-import type { ControlContext } from "../../../src/controls/context.ts";
+import type { ControlContext } from "../../../src/app/contracts/context.ts";
 import { loadHistory, type HistoryAccess, type HistoryLoadResult } from "../adapters/history.ts";
 import { loadAllHistory } from "../adapters/load-all-history.ts";
 

@@ -1,4 +1,4 @@
-import type { Feed, FeedMetadata, FeedUserState } from "../../../src/models/feed.ts";
+import type { Feed, FeedMetadata, FeedUserState } from "../../../src/data/models/feed.ts";
 
 export interface BilibiliUp extends Feed {
     type: "bilibili_up";

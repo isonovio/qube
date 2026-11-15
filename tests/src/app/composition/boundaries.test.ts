@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { test } from "node:test";
+
+const root = path.resolve(import.meta.dirname, "../../../..");
+
+test("data, UI, and integration dependencies respect their architectural boundaries", async () => {
+    const files = await readdir(path.join(root, "src"), { recursive: true });
+    for (const file of files.filter((file) => /\.(ts|svelte)$/.test(file))) {
+        const source = await readFile(path.join(root, "src", file), "utf8");
+        for (const match of source.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)) {
+            const specifier = match[1]!;
+            if (!specifier.startsWith(".")) continue;
+            const target = path.relative(root, path.resolve(root, "src", path.dirname(file), specifier));
+            if (target.startsWith("integrations/")) assert.equal(file, "app/composition/integrations.ts", `${file} imports concrete integration`);
+            if (file.startsWith("data/")) assert.ok(target.startsWith("src/data/"), `${file} imports outside data: ${target}`);
+            if (file.startsWith("ui/")) assert.ok(target.startsWith("src/ui/") || target.startsWith("src/app/contracts/"), `${file} imports implementation: ${target}`);
+        }
+    }
+});

@@ -5,7 +5,7 @@ import { videoId, videoFeeds } from "../../../../integrations/bilibili/models/vi
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 import { normalizeVideo } from "../../../../integrations/bilibili/apis/video.ts";
 import { videoSnapshot } from "../../../../integrations/bilibili/adapters/video-snapshot.ts";
-import { createFeedUserState } from "../../../../src/models/feed.ts";
+import { createFeedUserState } from "../../../../src/data/models/feed.ts";
 import { snapshot } from "../fixtures.ts";
 
 test("new parts retain the video's publication and original discovery times", () => {

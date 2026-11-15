@@ -1,4 +1,4 @@
-import type { ControlContext } from "../../../src/controls/context.ts";
+import type { ControlContext } from "../../../src/app/contracts/context.ts";
 import { loadFollowings, type FollowingsAccess } from "../adapters/followings.ts";
 
 export async function loadFollowingsControl(access: FollowingsAccess, context: ControlContext): Promise<void> {

@@ -1,4 +1,4 @@
-import type { Item, ItemMetadata } from "../../../src/models/item.ts";
+import type { Item, ItemMetadata } from "../../../src/data/models/item.ts";
 import type { BilibiliUp } from "./feed.ts";
 import { videoId, type BilibiliPart, type BilibiliVideo, type PartMetadata } from "./video.ts";
 

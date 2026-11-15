@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { categoryFilter } from "../../../../../../src/app/presentation/queue/filters/category.ts";
+import { feedFilter } from "../../../../../../src/app/presentation/queue/filters/feed.ts";
+import { queryItems } from "../../../../../../src/data/queries/filters.ts";
+import type { LibraryFeed, LibraryItem } from "../../../../../../src/data/models/library.ts";
+
+function feed(id: string, categoryId: string | null): LibraryFeed {
+    return { feed: { id, type: "example", metadata: { name: id, url: "https://example.com", thumbnailUrl: null } }, history: "unsupported", preferences: { feedId: id, categoryId, priority: null, followed: true } };
+}
+
+test("category scope and panel members refresh together when assignments change", () => {
+    const first = feed("a", "category");
+    const second = feed("b", null);
+    const library = { feeds: [first, second], categories: [{ id: "category", name: "Example" }] };
+    const filter = categoryFilter("category");
+    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first] }]);
+    second.preferences.categoryId = "category";
+    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first, second] }]);
+    library.categories = [];
+    assert.equal(filter.resolve(library), null);
+    assert.equal(filter.fallback().resolve(library)?.title, "Unassigned");
+});
+
+test("unfollowing a selected feed invalidates its panel and falls back to all", () => {
+    const selected = feed("a", null);
+    const library = { feeds: [selected], categories: [] };
+    const filter = feedFilter("a");
+    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "feed", feed: selected }]);
+    selected.preferences.followed = false;
+    assert.equal(filter.resolve(library), null);
+    assert.equal(filter.fallback().resolve(library)?.title, "All followed feeds");
+});
+
+test("custom matching behavior works without registering another filter variant", () => {
+    const items: LibraryItem[] = [null, 10, 20].map((time, index) => ({
+        item: { id: String(index), metadata: { title: "Example", url: "", thumbnailUrl: null, publishedAt: time } },
+        status: { itemId: String(index), state: "unwatched" },
+        summary: { feeds: [], sortTime: time, timeLabel: "", playback: null },
+    }));
+    const result = queryItems(items, { matches: (item) => item.item.id !== "1" });
+    assert.deepEqual(result.map((item) => item.item.id), ["2", "0"]);
+    assert.deepEqual(items.map((item) => item.item.id), ["0", "1", "2"]);
+});
