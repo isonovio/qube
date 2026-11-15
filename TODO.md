@@ -1,3 +1,4 @@
+- [ ] Verify the queue header and Show all filters remain visible while their panels scroll.
 - [ ] Verify the data/app/UI refactor in Brave Beta after reloading: feed/category panels, status changes, refresh/history/feed loading, account confirmation, Stop, periodic refresh, and backup folder actions.
 - [ ] Verify seven-day dynamics coverage/resume, API refresh changes, New sidebar, and unified sections and stable right-aligned header jobs in Brave Beta after reloading.
 - [ ] Add manual export and restore UI for Qube snapshots and incremental backup chains.

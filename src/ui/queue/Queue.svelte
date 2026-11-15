@@ -8,12 +8,16 @@
     let scrollElement = $state<HTMLElement | null>(null);
 </script>
 
-<main bind:this={scrollElement} class="min-w-0 overflow-y-auto overscroll-contain p-4">
-    <div class="section-stack">
+<main class="flex min-h-0 min-w-0 flex-col">
+    <div class="section-stack shrink-0 p-4">
         <Header {model} />
         <ControlGroup group={model.selection} />
-        {#if model.error}<p role="alert">{model.error}</p>{/if}
-        {#key model.key}<Items {model} {scrollElement} />{/key}
-        {#if model.emptyText}<p>{model.emptyText}</p>{/if}
+    </div>
+    <div bind:this={scrollElement} class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+        <div class="section-stack">
+            {#if model.error}<p role="alert">{model.error}</p>{/if}
+            {#key model.key}<Items {model} {scrollElement} />{/key}
+            {#if model.emptyText}<p>{model.emptyText}</p>{/if}
+        </div>
     </div>
 </main>
