@@ -1,13 +1,7 @@
-import type {
-    LibraryItem as AppItemRecord,
-    LibraryFeed as AppFeedRecord,
-} from "../../../data/models/library.ts";
+import type { LibraryItem as AppItemRecord, LibraryFeed as AppFeedRecord } from "../../../data/models/library.ts";
 import type { DataRegistry } from "../../../data/models/provider.ts";
 import type { FeedCategory } from "../../../data/models/category.ts";
-import {
-    loadLibraryItems,
-    loadLibraryFeeds,
-} from "../../../data/queries/library.ts";
+import { loadLibraryItems, loadLibraryFeeds } from "../../../data/queries/library.ts";
 import { loadCategories } from "../../../data/queries/categories.ts";
 import { emptyChanges } from "../../../data/storage/changes.ts";
 import { libraryStorage, subscribeLibraryChanges } from "../storage/library.ts";
@@ -35,45 +29,24 @@ export function createLibraryService(registry: DataRegistry) {
         const next = refreshTail.then(async () => {
             const batch = changes;
             changes = emptyChanges();
-            if (
-                !full &&
-                !batch.itemIds.size &&
-                !batch.feeds &&
-                !batch.categories
-            )
-                return;
+            if (!full && !batch.itemIds.size && !batch.feeds && !batch.categories) return;
             if (full) loading = true;
             error = "";
             try {
                 const storage = await libraryStorage();
-                const [nextItems, nextFeeds, nextCategories] =
-                    await Promise.all([
-                        full || batch.itemIds.size
-                            ? loadLibraryItems(
-                                  storage,
-                                  registry,
-                                  full ? undefined : batch.itemIds,
-                              )
-                            : null,
-                        full || batch.feeds
-                            ? loadLibraryFeeds(storage, registry)
-                            : null,
-                        full || batch.categories
-                            ? loadCategories(storage)
-                            : null,
-                    ]);
+                const [nextItems, nextFeeds, nextCategories] = await Promise.all([
+                    full || batch.itemIds.size ? loadLibraryItems(storage, registry, full ? undefined : batch.itemIds) : null,
+                    full || batch.feeds ? loadLibraryFeeds(storage, registry) : null,
+                    full || batch.categories ? loadCategories(storage) : null,
+                ]);
                 if (destroyed) return;
                 if (nextItems) {
                     if (full) items = nextItems;
                     else {
-                        const replacements = new Map(
-                            nextItems.map((record) => [record.item.id, record]),
-                        );
+                        const replacements = new Map(nextItems.map((record) => [record.item.id, record]));
                         items = items
                             .map((record) => {
-                                const replacement = replacements.get(
-                                    record.item.id,
-                                );
+                                const replacement = replacements.get(record.item.id);
                                 replacements.delete(record.item.id);
                                 return replacement ?? record;
                             })
@@ -86,10 +59,7 @@ export function createLibraryService(registry: DataRegistry) {
                 for (const id of batch.itemIds) changes.itemIds.add(id);
                 changes.feeds ||= batch.feeds;
                 changes.categories ||= batch.categories;
-                error =
-                    cause instanceof Error
-                        ? cause.message
-                        : "Could not load the library.";
+                error = cause instanceof Error ? cause.message : "Could not load the library.";
                 throw cause;
             } finally {
                 loading = false;

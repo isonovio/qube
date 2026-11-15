@@ -1,8 +1,5 @@
 import { fetchAccount, type BilibiliSession } from "../apis/account.ts";
-import {
-    fetchAccountHistoryPage,
-    UnknownAccountError,
-} from "./account-history.ts";
+import { fetchAccountHistoryPage, UnknownAccountError } from "./account-history.ts";
 import { historyCursorKey, type HistoryPage } from "../apis/history.ts";
 import type { BilibiliAccountStatus } from "../models/account.ts";
 import { historyItem, historyStatus } from "./history-update.ts";
@@ -21,34 +18,19 @@ export type HistoryLoadRequest = {
 export type VideoUpdate = { item: BilibiliVideo; status: BilibiliVideoStatus };
 
 export interface HistoryAccess {
-    loadAccountStatus(
-        account: BilibiliSession,
-    ): Promise<BilibiliAccountStatus | null>;
-    applyUpdates(
-        status: BilibiliAccountStatus,
-        updates: VideoUpdate[],
-    ): Promise<void>;
+    loadAccountStatus(account: BilibiliSession): Promise<BilibiliAccountStatus | null>;
+    applyUpdates(status: BilibiliAccountStatus, updates: VideoUpdate[]): Promise<void>;
 }
 
-export function nextAccountStatus(
-    previous: BilibiliAccountStatus,
-    page: HistoryPage,
-    restart: boolean,
-): BilibiliAccountStatus {
-    if (!restart && !previous.historyCursor)
-        throw new Error("There is no older history cursor to continue.");
+export function nextAccountStatus(previous: BilibiliAccountStatus, page: HistoryPage, restart: boolean): BilibiliAccountStatus {
+    if (!restart && !previous.historyCursor) throw new Error("There is no older history cursor to continue.");
     const seen = new Set(restart ? [] : previous.historySeenCursors);
-    if (!restart && previous.historyCursor)
-        seen.add(historyCursorKey(previous.historyCursor));
-    const repeated =
-        page.nextCursor !== null && seen.has(historyCursorKey(page.nextCursor));
+    if (!restart && previous.historyCursor) seen.add(historyCursorKey(previous.historyCursor));
+    const repeated = page.nextCursor !== null && seen.has(historyCursorKey(page.nextCursor));
     return {
         ...previous,
         revision: previous.revision + 1,
-        historyLatestViewedAt: Math.max(
-            previous.historyLatestViewedAt ?? 0,
-            ...page.records.map((record) => record.viewedAt ?? 0),
-        ),
+        historyLatestViewedAt: Math.max(previous.historyLatestViewedAt ?? 0, ...page.records.map((record) => record.viewedAt ?? 0)),
         historyCursor: repeated || page.received === 0 ? null : page.nextCursor,
         historySeenCursors: [...seen],
         historyPages: restart ? 1 : previous.historyPages + 1,
@@ -62,36 +44,20 @@ export function nextAccountStatus(
     };
 }
 
-export async function loadHistory(
-    access: HistoryAccess,
-    input: HistoryLoadRequest,
-): Promise<HistoryLoadResult> {
+export async function loadHistory(access: HistoryAccess, input: HistoryLoadRequest): Promise<HistoryLoadResult> {
     const account = await fetchAccount();
     const current = await access.loadAccountStatus(account);
     if (!current) throw new UnknownAccountError(account);
-    if (
-        input.mode === "older" &&
-        input.accountStatus?.accountId !== account.id
-    ) {
-        throw new Error(
-            "The Bilibili account changed. Load recent history or resume this account's history.",
-        );
+    if (input.mode === "older" && input.accountStatus?.accountId !== account.id) {
+        throw new Error("The Bilibili account changed. Load recent history or resume this account's history.");
     }
     const previous = input.mode === "older" ? input.accountStatus! : current;
-    if (
-        input.mode === "resume" &&
-        previous.historyPages > 0 &&
-        !previous.historyCursor
-    ) {
+    if (input.mode === "resume" && previous.historyPages > 0 && !previous.historyCursor) {
         return { account, page: null, accountStatus: previous };
     }
     const restart = input.mode === "recent" || previous.historyPages === 0;
     const fetchedAt = Date.now();
-    const fetched = await fetchAccountHistoryPage(
-        async (session) => (await access.loadAccountStatus(session)) !== null,
-        restart ? null : previous.historyCursor,
-        account.id,
-    );
+    const fetched = await fetchAccountHistoryPage(async (session) => (await access.loadAccountStatus(session)) !== null, restart ? null : previous.historyCursor, account.id);
     const status = nextAccountStatus(previous, fetched.page, restart);
     const updates = fetched.page.records.map((record) => ({
         item: historyItem(record, fetchedAt),

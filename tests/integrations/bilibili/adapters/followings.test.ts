@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    loadFollowings,
-    type FollowingsAccess,
-} from "../../../../integrations/bilibili/adapters/followings.ts";
+import { loadFollowings, type FollowingsAccess } from "../../../../integrations/bilibili/adapters/followings.ts";
 import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
 
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
@@ -42,11 +39,7 @@ function access(known: boolean = true) {
 
 test("followings persist once after the whole list and matching account checks", async (context) => {
     const responses = [nav, page([10], 2), nav, page([20], 2), nav];
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async () => new Response(JSON.stringify(responses.shift())),
-    );
+    context.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(responses.shift())));
     const state = access();
     const progress: number[] = [];
     const result = await loadFollowings(
@@ -64,11 +57,7 @@ test("followings persist once after the whole list and matching account checks",
 
 test("unknown and switched accounts cannot commit follows", async (context) => {
     let responses: unknown[] = [nav];
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async () => new Response(JSON.stringify(responses.shift())),
-    );
+    context.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(responses.shift())));
     const unknown = access(false);
     await assert.rejects(
         loadFollowings(
@@ -79,11 +68,7 @@ test("unknown and switched accounts cannot commit follows", async (context) => {
         /Confirm/,
     );
     const state = access();
-    responses = [
-        nav,
-        page([10], 1),
-        { code: 0, data: { isLogin: true, mid: 2 } },
-    ];
+    responses = [nav, page([10], 1), { code: 0, data: { isLogin: true, mid: 2 } }];
     await assert.rejects(
         loadFollowings(
             state.store,
@@ -97,17 +82,8 @@ test("unknown and switched accounts cannot commit follows", async (context) => {
 
 test("truncated, repeated, changing-total and failed pages leave saved follows unchanged", async (context) => {
     let responses: unknown[] = [];
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async () => new Response(JSON.stringify(responses.shift())),
-    );
-    for (const last of [
-        page([], 2),
-        page([10], 2),
-        page([20], 3),
-        { code: -412 },
-    ]) {
+    context.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(responses.shift())));
+    for (const last of [page([], 2), page([10], 2), page([20], 3), { code: -412 }]) {
         responses = [nav, page([10], 2), nav, last];
         const state = access();
         await assert.rejects(
@@ -123,11 +99,7 @@ test("truncated, repeated, changing-total and failed pages leave saved follows u
 
 test("stopping and a verified empty list have distinct outcomes", async (context) => {
     let responses: unknown[] = [nav, page([10], 2), nav];
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async () => new Response(JSON.stringify(responses.shift())),
-    );
+    context.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(responses.shift())));
     let stopped = false;
     const state = access();
     assert.equal(

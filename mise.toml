@@ -12,3 +12,9 @@ run = "npm run build"
 
 [tasks.test]
 run = "npm test"
+
+[tasks.format]
+run = "npm run format"
+
+[tasks."format:check"]
+run = "npm run format:check"

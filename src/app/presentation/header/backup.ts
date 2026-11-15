@@ -2,9 +2,7 @@ import { action, type ControlGroup } from "../../contracts/controls.ts";
 import { formatDateTime } from "../format/date.ts";
 import type { createBackupControl } from "../../controls/backup/control.svelte.ts";
 
-export function backupGroup(
-    control: ReturnType<typeof createBackupControl>,
-): ControlGroup {
+export function backupGroup(control: ReturnType<typeof createBackupControl>): ControlGroup {
     const status = control.status;
     const available = !control.working && !status.busy;
     return {
@@ -18,14 +16,7 @@ export function backupGroup(
                 text: status.directory?.name ?? "No folder selected",
             },
             ...(control.supported
-                ? [
-                      action(
-                          "choose",
-                          status.directory ? "Change folder" : "Choose folder",
-                          control.select,
-                          available,
-                      ),
-                  ]
+                ? [action("choose", status.directory ? "Change folder" : "Choose folder", control.select, available)]
                 : [
                       {
                           kind: "text" as const,
@@ -34,20 +25,7 @@ export function backupGroup(
                       },
                   ]),
             ...(control.supported && status.directory
-                ? [
-                      action(
-                          "reconnect",
-                          "Reconnect",
-                          control.reconnect,
-                          available,
-                      ),
-                      action(
-                          "clear",
-                          "Clear older backups",
-                          control.clear,
-                          available && status.lastSavedAt !== null,
-                      ),
-                  ]
+                ? [action("reconnect", "Reconnect", control.reconnect, available), action("clear", "Clear older backups", control.clear, available && status.lastSavedAt !== null)]
                 : []),
             ...(status.lastSavedAt !== null
                 ? [

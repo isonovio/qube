@@ -59,10 +59,6 @@ test("history contributes typed playback fields without retaining rows or promot
 });
 
 test("missing CID remains unattributed and missing viewing time cannot fabricate progress", () => {
-    assert.equal(
-        historyStatus({ ...row, contentId: null }).unattributedPlayback!
-            .reportedPart,
-        1,
-    );
+    assert.equal(historyStatus({ ...row, contentId: null }).unattributedPlayback!.reportedPart, 1);
     assert.deepEqual(historyStatus({ ...row, viewedAt: null }).parts, {});
 });

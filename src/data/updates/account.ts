@@ -1,13 +1,8 @@
 import type { AccountIdentity, AccountRecord } from "../models/account.ts";
 import type { Storage, WriteAccess } from "../storage/access.ts";
 
-export async function approveAccount(
-    storage: Storage,
-    identity: AccountIdentity,
-    name: string | null,
-): Promise<AccountRecord> {
-    if (!identity.integration.trim() || !identity.accountId.trim())
-        throw new Error("Invalid account identity.");
+export async function approveAccount(storage: Storage, identity: AccountIdentity, name: string | null): Promise<AccountRecord> {
+    if (!identity.integration.trim() || !identity.accountId.trim()) throw new Error("Invalid account identity.");
     return storage.write(async (access) => {
         const previous = await access.loadAccountRecord(identity);
         const record: AccountRecord = {
@@ -27,16 +22,9 @@ export async function approveAccount(
     });
 }
 
-export async function writeAccountUpdates<T>(
-    storage: Storage,
-    identity: AccountIdentity,
-    operation: (access: WriteAccess) => Promise<T>,
-): Promise<T> {
+export async function writeAccountUpdates<T>(storage: Storage, identity: AccountIdentity, operation: (access: WriteAccess) => Promise<T>): Promise<T> {
     return storage.write(async (access) => {
-        if (!(await access.loadAccountRecord(identity)))
-            throw new Error(
-                "Confirm this account before importing its updates.",
-            );
+        if (!(await access.loadAccountRecord(identity))) throw new Error("Confirm this account before importing its updates.");
         return operation(access);
     });
 }

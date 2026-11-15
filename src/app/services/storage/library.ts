@@ -1,16 +1,11 @@
-import {
-    observeStorage,
-    type StorageChanges,
-} from "../../../data/storage/changes.ts";
+import { observeStorage, type StorageChanges } from "../../../data/storage/changes.ts";
 import type { Storage } from "../../../data/storage/access.ts";
 import { openLibrary } from "../../../data/storage/indexeddb/create.ts";
 import { createStorage } from "../../../data/storage/indexeddb/transaction.ts";
 
 const listeners = new Set<(changes: StorageChanges) => void>();
 
-export function subscribeLibraryChanges(
-    listener: (changes: StorageChanges) => void,
-): () => void {
+export function subscribeLibraryChanges(listener: (changes: StorageChanges) => void): () => void {
     listeners.add(listener);
     return () => {
         listeners.delete(listener);

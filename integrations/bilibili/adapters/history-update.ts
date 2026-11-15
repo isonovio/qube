@@ -1,16 +1,9 @@
 import type { HistoryRecord } from "../apis/history.ts";
 import { reconcileMetadata } from "../models/video-refresh.ts";
 import { bilibiliUp } from "../models/feed.ts";
-import {
-    videoId,
-    type BilibiliVideo,
-    type BilibiliVideoStatus,
-} from "../models/video.ts";
+import { videoId, type BilibiliVideo, type BilibiliVideoStatus } from "../models/video.ts";
 
-export function historyItem(
-    record: HistoryRecord,
-    fetchedAt: number,
-): BilibiliVideo {
+export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliVideo {
     return reconcileMetadata(null, {
         id: videoId(record.identifier),
         type: "bilibili_video",
@@ -22,10 +15,7 @@ export function historyItem(
             thumbnailUrl: record.thumbnailUrl ?? null,
             publishedAt: null,
         },
-        creators:
-            record.authorId && record.author?.trim()
-                ? [bilibiliUp(record.authorId, record.author, null)]
-                : [],
+        creators: record.authorId && record.author?.trim() ? [bilibiliUp(record.authorId, record.author, null)] : [],
         creatorsComplete: false,
         parts: [],
         partsComplete: false,
@@ -54,10 +44,7 @@ export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
             latestPlayback: evidence,
             completedAt: null,
             reportedCompletedAt:
-                record.completionReported ||
-                (record.durationSeconds !== null &&
-                    record.durationSeconds > 0 &&
-                    record.positionSeconds === record.durationSeconds)
+                record.completionReported || (record.durationSeconds !== null && record.durationSeconds > 0 && record.positionSeconds === record.durationSeconds)
                     ? record.viewedAt
                     : null,
         };

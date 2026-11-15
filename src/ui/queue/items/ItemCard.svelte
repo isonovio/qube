@@ -83,7 +83,7 @@
             >{/if}
     </div>
     <div class={`flex flex-col gap-2 p-3 ${tints[model.tint]}`}>
-        <a class="font-bold break-words" href={model.url} target="_blank" rel="noreferrer">{model.title}</a>
+        <a class="font-bold wrap-break-word" href={model.url} target="_blank" rel="noreferrer">{model.title}</a>
         <div class="flex flex-wrap gap-2 text-sm">
             {#each model.feeds as feed (feed.id)}
                 {#if feed.select}<button class="underline" onclick={feed.select}>{feed.name}</button>{:else}<span>{feed.name}</span>{/if}

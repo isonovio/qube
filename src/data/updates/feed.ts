@@ -6,7 +6,7 @@ export async function saveFeedMetadata(access: WriteAccess, feed: Feed, fetchedA
     if (!Number.isSafeInteger(fetchedAt) || fetchedAt < 0) throw new Error("Invalid metadata timestamp.");
     const previous = await access.loadFeed(feed.id);
     if (!previous || fetchedAt > previous.fetchedAt) await access.saveFeed({ id: feed.id, data: feed, fetchedAt });
-    if (!await access.loadFeedPreferences(feed.id)) await access.saveFeedPreferences(createFeedUserState(feed));
+    if (!(await access.loadFeedPreferences(feed.id))) await access.saveFeedPreferences(createFeedUserState(feed));
 }
 
 export async function setFeedPreferences(storage: Storage, state: Pick<FeedUserState, "feedId"> & Partial<Omit<FeedUserState, "feedId">>): Promise<void> {
@@ -16,8 +16,8 @@ export async function setFeedPreferences(storage: Storage, state: Pick<FeedUserS
     await storage.write(async (access) => {
         const feed = await access.loadFeed(state.feedId);
         if (!feed) throw new Error("This feed is not saved.");
-        const previous = await access.loadFeedPreferences(state.feedId) ?? createFeedUserState(feed.data);
-        if (state.categoryId !== undefined && state.categoryId !== null && !await access.loadCategory(state.categoryId)) {
+        const previous = (await access.loadFeedPreferences(state.feedId)) ?? createFeedUserState(feed.data);
+        if (state.categoryId !== undefined && state.categoryId !== null && !(await access.loadCategory(state.categoryId))) {
             throw new Error("This category no longer exists.");
         }
         await access.saveFeedPreferences({
@@ -28,5 +28,3 @@ export async function setFeedPreferences(storage: Storage, state: Pick<FeedUserS
         });
     });
 }
-
-

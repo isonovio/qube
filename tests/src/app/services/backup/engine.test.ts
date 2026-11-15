@@ -1,10 +1,7 @@
 import type { BackupFiles } from "../../../../../src/data/storage/backup/access.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    writeBackup,
-    removeOldBackups,
-} from "../../../../../src/app/services/backup/engine.ts";
+import { writeBackup, removeOldBackups } from "../../../../../src/app/services/backup/engine.ts";
 import {
     checksum,
     decodeBackup,
@@ -83,10 +80,7 @@ test("snapshot and changed/deleted records replay exactly, with no unchanged rec
     const increment = await decodeBackup(await f.files.read(second.filename));
     assert.deepEqual(increment.payload.records, [watched]);
     assert.deepEqual(replayBackups([snapshot, increment]), [item, watched]);
-    assert.equal(
-        await writeBackup(f.access, second, chain, today + 2000),
-        second,
-    );
+    assert.equal(await writeBackup(f.access, second, chain, today + 2000), second);
     assert.equal(f.disk.size, 2);
     f.records = [watched];
     const third = (await writeBackup(f.access, second, chain, today + 3000))!;
@@ -101,37 +95,16 @@ test("daily snapshot is independent and cleanup keeps it, later increments, and 
     const daily = (await writeBackup(f.access, first, chain, tomorrow))!;
     const watched = { ...state, value: { itemId: "video", state: "watched" } };
     f.records = [item, watched];
-    const latest = (await writeBackup(
-        f.access,
-        daily,
-        chain,
-        tomorrow + 1000,
-    ))!;
+    const latest = (await writeBackup(f.access, daily, chain, tomorrow + 1000))!;
     const standalone = await decodeBackup(await f.files.read(daily.filename));
     assert.equal(standalone.payload.kind, "snapshot");
     assert.equal(standalone.payload.previousChecksum, null);
     assert.deepEqual(replayBackups([standalone]), [item, state]);
     f.disk.set("notes.txt", new Blob(["Leave alone"]));
-    const otherChain = prepareBackup(
-        [item],
-        null,
-        "22222222-2222-4222-8222-222222222222",
-        today,
-    )!;
-    f.disk.set(
-        otherChain.checkpoint.filename,
-        await encodeBackup(otherChain.file),
-    );
+    const otherChain = prepareBackup([item], null, "22222222-2222-4222-8222-222222222222", today)!;
+    f.disk.set(otherChain.checkpoint.filename, await encodeBackup(otherChain.file));
     assert.equal(await removeOldBackups(f.files, latest), 1);
-    assert.deepEqual(
-        new Set(f.disk.keys()),
-        new Set([
-            daily.filename,
-            latest.filename,
-            "notes.txt",
-            otherChain.checkpoint.filename,
-        ]),
-    );
+    assert.deepEqual(new Set(f.disk.keys()), new Set([daily.filename, latest.filename, "notes.txt", otherChain.checkpoint.filename]));
     assert.equal(await removeOldBackups(f.files, latest), 0);
 });
 
@@ -149,10 +122,7 @@ test("interrupted file writes do not advance the baseline and retry includes out
             },
         },
     };
-    await assert.rejects(
-        writeBackup(failing, first, chain, today + 1000),
-        /Disk unavailable/,
-    );
+    await assert.rejects(writeBackup(failing, first, chain, today + 1000), /Disk unavailable/);
     assert.equal(f.saved, first);
     const retried = (await writeBackup(f.access, first, chain, today + 2000))!;
     assert.equal(retried.sequence, 2);
@@ -182,10 +152,7 @@ test("a crash after file close but before checkpoint save can be retried across 
     const retried = (await writeBackup(f.access, first, chain, tomorrow))!;
     assert.equal(retried.sequence, 2);
     assert.equal(f.disk.size, 2);
-    assert.equal(
-        (await decodeBackup(await f.files.read(retried.filename))).payload.kind,
-        "snapshot",
-    );
+    assert.equal((await decodeBackup(await f.files.read(retried.filename))).payload.kind, "snapshot");
     assert.equal(await removeOldBackups(f.files, retried), 1);
 });
 
@@ -202,13 +169,7 @@ test("writes racing with capture are recovered in the following increment", asyn
     };
     const first = (await writeBackup(captured, null, chain, today))!;
     const second = (await writeBackup(f.access, first, chain, today + 1))!;
-    assert.deepEqual(
-        replayBackups([
-            await decodeBackup(await f.files.read(first.filename)),
-            await decodeBackup(await f.files.read(second.filename)),
-        ]),
-        [item, next],
-    );
+    assert.deepEqual(replayBackups([await decodeBackup(await f.files.read(first.filename)), await decodeBackup(await f.files.read(second.filename))]), [item, next]);
 });
 
 test("corrupt or missing retained files block cleanup without deleting any older backups", async () => {
@@ -233,9 +194,7 @@ test("read-back verification rejects corrupted output before saving a checkpoint
             f.disk.set(name, new Blob(["corrupt"]));
         },
     };
-    await assert.rejects(
-        writeBackup({ ...f.access, files: corrupt }, null, chain, today),
-    );
+    await assert.rejects(writeBackup({ ...f.access, files: corrupt }, null, chain, today));
     assert.equal(f.saved, null);
 });
 
@@ -248,37 +207,14 @@ test("checksum and replay reject tampering, skipped increments, and unrelated ch
         ...second.file.payload,
         chainId: "22222222-2222-4222-8222-222222222222",
     };
-    assert.throws(
-        () =>
-            replayBackups([
-                first.file,
-                { payload: foreign, checksum: checksum(foreign) },
-            ]),
-        /unrelated/,
-    );
+    assert.throws(() => replayBackups([first.file, { payload: foreign, checksum: checksum(foreign) }]), /unrelated/);
     const tampered = structuredClone(first.file);
     tampered.payload.records = [];
-    await assert.rejects(
-        decodeBackup(await encodeBackup(tampered)),
-        /checksum/,
-    );
+    await assert.rejects(decodeBackup(await encodeBackup(tampered)), /checksum/);
     assert.equal(filename(first.file.payload), first.checkpoint.filename);
 });
 
 test("record property order does not create a redundant incremental backup", () => {
-    const initial = prepareBackup(
-        [{ collection: "items", id: "x", value: { id: "x", a: 1, b: 2 } }],
-        null,
-        chain,
-        today,
-    )!;
-    assert.equal(
-        prepareBackup(
-            [{ collection: "items", id: "x", value: { b: 2, a: 1, id: "x" } }],
-            initial.checkpoint,
-            chain,
-            today + 1,
-        ),
-        null,
-    );
+    const initial = prepareBackup([{ collection: "items", id: "x", value: { id: "x", a: 1, b: 2 } }], null, chain, today)!;
+    assert.equal(prepareBackup([{ collection: "items", id: "x", value: { b: 2, a: 1, id: "x" } }], initial.checkpoint, chain, today + 1), null);
 });

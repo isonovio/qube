@@ -4,21 +4,12 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
-import {
-    addCategory,
-    renameCategory,
-    removeCategory,
-} from "../../../../src/data/updates/category.ts";
+import { addCategory, renameCategory, removeCategory } from "../../../../src/data/updates/category.ts";
 import { loadCategories } from "../../../../src/data/queries/categories.ts";
-import {
-    saveFeedMetadata,
-    setFeedPreferences,
-} from "../../../../src/data/updates/feed.ts";
+import { saveFeedMetadata, setFeedPreferences } from "../../../../src/data/updates/feed.ts";
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 
-async function setup(context: {
-    after: (callback: () => Promise<void>) => void;
-}) {
+async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-categories-${crypto.randomUUID()}`);
     context.after(async () => {
         db.close();
@@ -45,15 +36,9 @@ test("category assignment is exclusive, rename retains identity, and removal una
         feedId: feed.id,
         categoryId: second.id,
     });
-    assert.equal(
-        (await db.get("feedUserStates", feed.id))?.categoryId,
-        second.id,
-    );
+    assert.equal((await db.get("feedUserStates", feed.id))?.categoryId, second.id);
     await renameCategory(storage, second.id, "Audio");
-    assert.deepEqual(await loadCategories(storage), [
-        { id: second.id, name: "Audio" },
-        first,
-    ]);
+    assert.deepEqual(await loadCategories(storage), [{ id: second.id, name: "Audio" }, first]);
     const before = (await db.get("feedUserStates", feed.id))!;
     const extended = {
         ...before,
@@ -67,41 +52,23 @@ test("category assignment is exclusive, rename retains identity, and removal una
         categoryId: null,
     });
     assert.deepEqual(await loadCategories(storage), [first]);
-    await assert.rejects(
-        setFeedPreferences(storage, { feedId: feed.id, categoryId: second.id }),
-        /no longer exists/,
-    );
+    await assert.rejects(setFeedPreferences(storage, { feedId: feed.id, categoryId: second.id }), /no longer exists/);
     db.close();
     const reopened = await openLibrary(db.name);
     context.after(() => reopened.close());
     assert.deepEqual(await loadCategories(createStorage(reopened)), [first]);
-    assert.equal(
-        (await reopened.get("feedUserStates", feed.id))?.categoryId,
-        null,
-    );
+    assert.equal((await reopened.get("feedUserStates", feed.id))?.categoryId, null);
 });
 
 test("blank, reserved and duplicate category names fail; simultaneous create permits only one name", async (context) => {
     const { storage } = await setup(context);
     await assert.rejects(addCategory(storage, "  "), /Enter/);
     await assert.rejects(addCategory(storage, "Unassigned"), /reserved/);
-    const results = await Promise.allSettled([
-        addCategory(storage, "News"),
-        addCategory(storage, " news "),
-    ]);
-    assert.equal(
-        results.filter((result) => result.status === "fulfilled").length,
-        1,
-    );
+    const results = await Promise.allSettled([addCategory(storage, "News"), addCategory(storage, " news ")]);
+    assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
     const other = await addCategory(storage, "Other");
-    await assert.rejects(
-        renameCategory(storage, other.id, "NEWS"),
-        /already exists/,
-    );
-    await assert.rejects(
-        renameCategory(storage, "missing", "Missing"),
-        /no longer exists/,
-    );
+    await assert.rejects(renameCategory(storage, other.id, "NEWS"), /already exists/);
+    await assert.rejects(renameCategory(storage, "missing", "Missing"), /no longer exists/);
 });
 
 test("category removal and a concurrent assignment cannot leave a dangling reference", async (context) => {

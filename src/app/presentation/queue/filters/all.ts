@@ -8,13 +8,7 @@ export function allFilter(): QueueFilter {
         resolve: ({ feeds }) => ({
             title: "All followed feeds",
             sections: [],
-            scope: fromFeedIds(
-                new Set(
-                    feeds
-                        .filter((feed) => feed.preferences.followed)
-                        .map((feed) => feed.feed.id),
-                ),
-            ),
+            scope: fromFeedIds(new Set(feeds.filter((feed) => feed.preferences.followed).map((feed) => feed.feed.id))),
         }),
     };
 }

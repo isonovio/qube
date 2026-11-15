@@ -106,10 +106,7 @@ test("older metadata for a shared feed cannot overwrite its newer name", async (
     older.feeds[0]!.metadata.name = "Old name";
     await saveItem(createStorage(db), older.item.id, () => older);
     assert.equal(await db.count("items"), 2);
-    assert.deepEqual(
-        (await db.get("feeds", newer.feeds[0]!.id))?.data,
-        newer.feeds[0],
-    );
+    assert.deepEqual((await db.get("feeds", newer.feeds[0]!.id))?.data, newer.feeds[0]);
     assert.equal(await db.count("itemFeeds"), 2);
 });
 
@@ -140,14 +137,8 @@ test("partial preference edits preserve concurrent follow changes and preserve c
         priority: null,
         categoryId: "coding",
     });
-    await assert.rejects(
-        setFeedPreferences(storage, { feedId, priority: 1.5 }),
-        /positive integer/,
-    );
-    await assert.rejects(
-        setFeedPreferences(storage, { feedId, priority: 8 }),
-        /1 to 7/,
-    );
+    await assert.rejects(setFeedPreferences(storage, { feedId, priority: 1.5 }), /positive integer/);
+    await assert.rejects(setFeedPreferences(storage, { feedId, priority: 8 }), /1 to 7/);
 });
 
 test("saved creators are read with their preferences and persist across reopen", async (context) => {

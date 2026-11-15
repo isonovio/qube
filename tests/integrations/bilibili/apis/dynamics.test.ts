@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    normalizeDynamics,
-    fetchDynamics,
-} from "../../../../integrations/bilibili/apis/dynamics.ts";
+import { normalizeDynamics, fetchDynamics } from "../../../../integrations/bilibili/apis/dynamics.ts";
 
 function entry(id: string, bvid: string = "BVexample") {
     return {
@@ -91,22 +88,18 @@ test("errors, malformed upload rows and unusable pagination fail without reporti
 });
 
 test("requests use the aggregate video feed and opaque offset, without requesting any creator", async (context) => {
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string, options: RequestInit) => {
-            const url = new URL(input);
-            assert.equal(url.pathname, "/x/polymer/web-dynamic/v1/feed/all");
-            assert.equal(url.searchParams.get("type"), "video");
-            assert.equal(url.searchParams.get("offset"), "opaque/next");
-            assert.equal(url.searchParams.has("host_mid"), false);
-            assert.equal(options.credentials, "include");
-            return Response.json({
-                code: 0,
-                data: { has_more: false, items: [] },
-            });
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string, options: RequestInit) => {
+        const url = new URL(input);
+        assert.equal(url.pathname, "/x/polymer/web-dynamic/v1/feed/all");
+        assert.equal(url.searchParams.get("type"), "video");
+        assert.equal(url.searchParams.get("offset"), "opaque/next");
+        assert.equal(url.searchParams.has("host_mid"), false);
+        assert.equal(options.credentials, "include");
+        return Response.json({
+            code: 0,
+            data: { has_more: false, items: [] },
+        });
+    });
     assert.deepEqual(await fetchDynamics("opaque/next"), {
         ids: [],
         videos: [],
@@ -126,11 +119,7 @@ test("page age uses the newest post, and unknown timestamps cannot establish cov
             data: { has_more: true, offset: "next", items },
         });
     assert.equal(normalize([old, recent]).latestActivityAt, 200000);
-    assert.equal(
-        normalize([old, { id_str: "3", type: "DYNAMIC_TYPE_WORD" }])
-            .latestActivityAt,
-        null,
-    );
+    assert.equal(normalize([old, { id_str: "3", type: "DYNAMIC_TYPE_WORD" }]).latestActivityAt, null);
     old.modules.module_author.pub_ts = -1;
     assert.equal(normalize([old]).videos[0]?.activityAt, null);
 });
@@ -162,18 +151,7 @@ test("decimal string timestamps from the live API date videos and establish page
         assert.equal(page.videos[0]?.activityAt, 1794697207000);
         assert.equal(page.latestActivityAt, 1794697207000);
     }
-    for (const timestamp of [
-        "",
-        " ",
-        "0",
-        "-1",
-        "1.5",
-        "1e3",
-        "Infinity",
-        "8640000000001",
-        null,
-        true,
-    ]) {
+    for (const timestamp of ["", " ", "0", "-1", "1.5", "1e3", "Infinity", "8640000000001", null, true]) {
         const page = normalize(timestamp);
         assert.equal(page.videos[0]?.activityAt, null);
         assert.equal(page.latestActivityAt, null);

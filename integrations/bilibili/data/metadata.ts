@@ -1,10 +1,7 @@
 import type { ItemRecord } from "../../../src/data/storage/access.ts";
 import { bilibiliRecord } from "./provider.ts";
 
-export function needsMetadata(
-    record: ItemRecord,
-    now: number = Date.now(),
-): boolean {
+export function needsMetadata(record: ItemRecord, now: number = Date.now()): boolean {
     const { item } = bilibiliRecord(record);
     return (
         !item.metadata.thumbnailUrl ||

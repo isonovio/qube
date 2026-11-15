@@ -1,8 +1,4 @@
-import type {
-    Account,
-    AccountMetadata,
-    AccountStatus,
-} from "../../../src/data/models/account.ts";
+import type { Account, AccountMetadata, AccountStatus } from "../../../src/data/models/account.ts";
 import type { HistoryCursor } from "../apis/history.ts";
 
 export interface BilibiliAccount extends Account {

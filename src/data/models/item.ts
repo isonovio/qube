@@ -9,12 +9,7 @@ export interface ItemMetadata {
     publishedAt: number | null;
 }
 
-export const itemStates = [
-    "unwatched",
-    "watched",
-    "watch_later",
-    "ignored",
-] as const;
+export const itemStates = ["unwatched", "watched", "watch_later", "ignored"] as const;
 export type ItemState = (typeof itemStates)[number];
 
 export interface ItemStatus {

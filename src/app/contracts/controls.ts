@@ -32,8 +32,7 @@ export interface ToggleControl {
     checked: boolean;
     change(value: boolean): void;
 }
-export type Control =
-    ActionControl | TextControl | InputControl | ToggleControl;
+export type Control = ActionControl | TextControl | InputControl | ToggleControl;
 export interface ControlGroup {
     id: string;
     title?: string;
@@ -41,13 +40,7 @@ export interface ControlGroup {
     error?: string;
 }
 
-export function action(
-    id: string,
-    label: string,
-    run: ActionControl["run"],
-    available: boolean = true,
-    selected?: boolean,
-): ActionControl {
+export function action(id: string, label: string, run: ActionControl["run"], available: boolean = true, selected?: boolean): ActionControl {
     return {
         kind: "action",
         id,

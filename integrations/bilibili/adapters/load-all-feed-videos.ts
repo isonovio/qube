@@ -1,12 +1,7 @@
 import { loadFeedVideos, type FeedVideosAccess } from "./feed-videos.ts";
 import { createFeedVideoLoader } from "./feed-video-page.ts";
 
-export async function loadAllFeedVideos(
-    access: FeedVideosAccess,
-    feedId: string,
-    onPage: (loaded: number) => Promise<void>,
-    shouldStop: () => boolean,
-): Promise<void> {
+export async function loadAllFeedVideos(access: FeedVideosAccess, feedId: string, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
     const fetchPage = createFeedVideoLoader();
     let latest = true;
     let loaded = 0;

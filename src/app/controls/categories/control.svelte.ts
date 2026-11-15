@@ -1,16 +1,8 @@
 import type { FeedCategory } from "../../../data/models/category";
-import {
-    addCategory,
-    renameCategory,
-    removeCategory,
-} from "../../../data/updates/category";
+import { addCategory, renameCategory, removeCategory } from "../../../data/updates/category";
 import { libraryStorage } from "../../services/storage/library";
 
-export function createCategoryControl(
-    categories: () => FeedCategory[],
-    changed: () => Promise<void>,
-    isBusy: () => boolean,
-) {
+export function createCategoryControl(categories: () => FeedCategory[], changed: () => Promise<void>, isBusy: () => boolean) {
     let newName = $state("");
     let editing = $state<{ id: string; name: string } | null>(null);
     let saving = $state(false);
@@ -31,10 +23,7 @@ export function createCategoryControl(
             }
             await changed();
         } catch (cause) {
-            error =
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not save category.";
+            error = cause instanceof Error ? cause.message : "Could not save category.";
         } finally {
             saving = false;
         }
@@ -43,13 +32,7 @@ export function createCategoryControl(
     async function remove(id: string): Promise<void> {
         if (saving || isBusy()) return;
         const category = categories().find((category) => category.id === id);
-        if (
-            !category ||
-            !window.confirm(
-                `Remove category "${category.name}"? Its feeds will become Unassigned. No feeds or videos will be deleted.`,
-            )
-        )
-            return;
+        if (!category || !window.confirm(`Remove category "${category.name}"? Its feeds will become Unassigned. No feeds or videos will be deleted.`)) return;
         saving = true;
         error = "";
         try {
@@ -57,10 +40,7 @@ export function createCategoryControl(
             if (editing?.id === id) editing = null;
             await changed();
         } catch (cause) {
-            error =
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not remove category.";
+            error = cause instanceof Error ? cause.message : "Could not remove category.";
         } finally {
             saving = false;
         }

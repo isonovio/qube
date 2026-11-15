@@ -10,10 +10,7 @@ import { createStorage } from "../../../../src/data/storage/indexeddb/transactio
 import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
 import { setItemState } from "../../../../src/data/updates/item.ts";
 import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
-import {
-    applyFeedVideos,
-    feedVideosAccess,
-} from "../../../../integrations/bilibili/data/feed-video.ts";
+import { applyFeedVideos, feedVideosAccess } from "../../../../integrations/bilibili/data/feed-video.ts";
 import type { BilibiliUpStatus } from "../../../../integrations/bilibili/models/feed.ts";
 import { snapshot } from "../fixtures.ts";
 
@@ -29,10 +26,7 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
     await saveVideoSnapshot(storage, initial);
     const feed = initial.creators[0]!;
     await setFeedPreferences(storage, { feedId: feed.id, followed: true });
-    const selectedFeed = new Proxy(
-        { ...feed, metadata: new Proxy(feed.metadata, {}) },
-        {},
-    );
+    const selectedFeed = new Proxy({ ...feed, metadata: new Proxy(feed.metadata, {}) }, {});
     assert.throws(() => structuredClone(selectedFeed), {
         name: "DataCloneError",
     });
@@ -65,17 +59,11 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
             },
         });
     });
-    assert.equal(
-        await loadFeedVideos(feedVideosAccess(storage), selectedFeed.id, true),
-        1,
-    );
+    assert.equal(await loadFeedVideos(feedVideosAccess(storage), selectedFeed.id, true), 1);
     const saved = await db.get("items", "bilibili:video:BVnew");
     assert.ok(saved);
     assert.doesNotThrow(() => structuredClone(saved));
-    const status = (await db.get(
-        "feedUserStates",
-        feed.id,
-    )) as BilibiliUpStatus;
+    const status = (await db.get("feedUserStates", feed.id)) as BilibiliUpStatus;
     assert.equal(status.videoCursor?.nextPage, null);
     assert.equal(status.videosRevision, 1);
 });
@@ -111,9 +99,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         total: 31,
         hasMore: true,
     });
-    const saved = await storage.read((access) =>
-        access.loadItemRecord(initial.id),
-    );
+    const saved = await storage.read((access) => access.loadItemRecord(initial.id));
     assert.equal(saved?.status.state, "ignored");
     assert.ok(saved && "partsComplete" in saved.item);
     assert.equal(saved.item.partsComplete, true);
@@ -158,18 +144,10 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         hasMore: false,
     });
     assert.equal(await db.count("items"), 2);
-    assert.equal(
-        ((await db.get("feedUserStates", feedId)) as BilibiliUpStatus)
-            .videoCursor?.nextPage,
-        null,
-    );
+    assert.equal(((await db.get("feedUserStates", feedId)) as BilibiliUpStatus).videoCursor?.nextPage, null);
     assert.equal((await db.get("itemStatuses", fresh.id))?.state, "unwatched");
     await setFeedPreferences(storage, { feedId, priority: 7 });
-    assert.equal(
-        ((await db.get("feedUserStates", feedId)) as BilibiliUpStatus)
-            .videosRevision,
-        2,
-    );
+    assert.equal(((await db.get("feedUserStates", feedId)) as BilibiliUpStatus).videosRevision, 2);
 });
 
 test("load all feeds pages until the end and catch-up retains the older cursor", async (context) => {
@@ -201,13 +179,7 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
             });
         const page = Number(url.searchParams.get("pn"));
         requested.push(page);
-        const ids =
-            page === 1
-                ? Array.from(
-                      { length: 50 },
-                      (_, i) => `BV${refresh ? "new" : "old"}${i}`,
-                  )
-                : ["BVold0"];
+        const ids = page === 1 ? Array.from({ length: 50 }, (_, i) => `BV${refresh ? "new" : "old"}${i}`) : ["BVold0"];
         if (!refresh && page === 2) ids[0] = "BVlast";
         return Response.json({
             code: 0,
@@ -244,10 +216,7 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
         feedVideosAccess(storage),
         feedId,
         async () => {
-            heads.push(
-                ((await db.get("feedUserStates", feedId)) as BilibiliUpStatus)
-                    .videoHeadIds,
-            );
+            heads.push(((await db.get("feedUserStates", feedId)) as BilibiliUpStatus).videoHeadIds);
         },
         () => false,
     );
@@ -276,11 +245,7 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
         () => stopped,
     );
     assert.deepEqual(requested, [1]);
-    assert.equal(
-        ((await db.get("feedUserStates", feedId)) as BilibiliUpStatus)
-            .videoCursor?.nextPage,
-        2,
-    );
+    assert.equal(((await db.get("feedUserStates", feedId)) as BilibiliUpStatus).videoCursor?.nextPage, 2);
 });
 
 test("interrupted automatic feed refresh retries the gap without advancing its head marker", async (context) => {
@@ -341,10 +306,7 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
             },
             () => stopped,
         );
-        const current = (await db.get(
-            "feedUserStates",
-            feedId,
-        )) as BilibiliUpStatus;
+        const current = (await db.get("feedUserStates", feedId)) as BilibiliUpStatus;
         assert.deepEqual(current.videoHeadIds, old.videoHeadIds);
         assert.deepEqual(current.videoCursor, old.videoCursor);
     }
@@ -373,19 +335,10 @@ test("older uploads retain the page size of an existing cursor", async (context)
     const status = (await db.get("feedUserStates", feedId)) as BilibiliUpStatus;
     delete status.videoCursor!.pageSize;
     await db.put("feedUserStates", status);
-    await loadFeedVideos(
-        feedVideosAccess(storage),
-        feedId,
-        false,
-        async (feed, page, pageSize) => {
-            assert.equal(page, 2);
-            assert.equal(pageSize, 30);
-            return { videos: [], page, pageSize, total: 31, hasMore: false };
-        },
-    );
-    assert.equal(
-        ((await db.get("feedUserStates", feedId)) as BilibiliUpStatus)
-            .videoCursor?.nextPage,
-        null,
-    );
+    await loadFeedVideos(feedVideosAccess(storage), feedId, false, async (feed, page, pageSize) => {
+        assert.equal(page, 2);
+        assert.equal(pageSize, 30);
+        return { videos: [], page, pageSize, total: 31, hasMore: false };
+    });
+    assert.equal(((await db.get("feedUserStates", feedId)) as BilibiliUpStatus).videoCursor?.nextPage, null);
 });

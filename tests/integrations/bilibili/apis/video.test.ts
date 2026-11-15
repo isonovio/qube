@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    fetchVideo,
-    normalizeVideo,
-} from "../../../../integrations/bilibili/apis/video.ts";
+import { fetchVideo, normalizeVideo } from "../../../../integrations/bilibili/apis/video.ts";
 
 function fixture() {
     return {
@@ -26,9 +23,7 @@ function fixture() {
 test("metadata uses publication time and preserves separate part identities", () => {
     const result = normalizeVideo(fixture(), "BV1Example");
     assert.equal(result.publishedAt, 1700000000000);
-    assert.deepEqual(result.creators, [
-        { identifier: "123", name: "Owner", thumbnailUrl: null },
-    ]);
+    assert.deepEqual(result.creators, [{ identifier: "123", name: "Owner", thumbnailUrl: null }]);
     assert.deepEqual(result.parts, [
         { identifier: "101", page: 1, title: "First", durationSeconds: 60 },
         { identifier: "202", page: 2, title: "Second", durationSeconds: 120 },
@@ -89,54 +84,29 @@ test("collaborations include owner and staff once per creator", () => {
 });
 
 test("inconsistent metadata cannot masquerade as a complete part list", () => {
-    assert.throws(
-        () => normalizeVideo(fixture(), "BVother"),
-        /different video/,
-    );
+    assert.throws(() => normalizeVideo(fixture(), "BVother"), /different video/);
     const payload = fixture();
     payload.data.videos = 3;
-    assert.throws(
-        () => normalizeVideo(payload, "BV1Example"),
-        /incomplete or inconsistent/,
-    );
+    assert.throws(() => normalizeVideo(payload, "BV1Example"), /incomplete or inconsistent/);
     payload.data.videos = 2;
     payload.data.pages[0]!.cid = 101;
-    assert.throws(
-        () => normalizeVideo(payload, "BV1Example"),
-        /incomplete or inconsistent/,
-    );
+    assert.throws(() => normalizeVideo(payload, "BV1Example"), /incomplete or inconsistent/);
     payload.data.pages = [];
-    assert.throws(
-        () => normalizeVideo(payload, "BV1Example"),
-        /did not return/,
-    );
-    assert.throws(
-        () => normalizeVideo({ code: -404 }, "BV1Example"),
-        /unavailable/,
-    );
-    assert.throws(
-        () => normalizeVideo({ code: -101 }, "BV1Example"),
-        /Sign in/,
-    );
+    assert.throws(() => normalizeVideo(payload, "BV1Example"), /did not return/);
+    assert.throws(() => normalizeVideo({ code: -404 }, "BV1Example"), /unavailable/);
+    assert.throws(() => normalizeVideo({ code: -101 }, "BV1Example"), /Sign in/);
     assert.throws(() => normalizeVideo(null, "BV1Example"), /Unexpected/);
 });
 
 test("video lookup makes one credentialed request and validates the response identity", async (context) => {
-    const request = context.mock.method(
-        globalThis,
-        "fetch",
-        async () => new Response(JSON.stringify(fixture())),
-    );
+    const request = context.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(fixture())));
     await assert.rejects(fetchVideo("../bad"), /Invalid/);
     assert.equal(request.mock.callCount(), 0);
     const result = await fetchVideo("BV1Example");
     assert.equal(result.parts.length, 2);
     const call = request.mock.calls[0];
     assert.ok(call);
-    assert.equal(
-        call.arguments[0],
-        "https://api.bilibili.com/x/web-interface/view?bvid=BV1Example",
-    );
+    assert.equal(call.arguments[0], "https://api.bilibili.com/x/web-interface/view?bvid=BV1Example");
     assert.equal(call.arguments[1]?.credentials, "include");
     assert.equal(request.mock.callCount(), 1);
     await assert.rejects(fetchVideo("BVother"), /different video/);

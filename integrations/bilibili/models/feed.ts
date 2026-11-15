@@ -1,8 +1,4 @@
-import type {
-    Feed,
-    FeedMetadata,
-    FeedUserState,
-} from "../../../src/data/models/feed.ts";
+import type { Feed, FeedMetadata, FeedUserState } from "../../../src/data/models/feed.ts";
 
 export interface BilibiliUp extends Feed {
     type: "bilibili_up";
@@ -10,11 +6,7 @@ export interface BilibiliUp extends Feed {
     mid: string;
 }
 
-export function bilibiliUp(
-    mid: string,
-    name: string,
-    thumbnailUrl: string | null = null,
-): BilibiliUp {
+export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | null = null): BilibiliUp {
     return {
         id: `bilibili:up:${encodeURIComponent(mid)}`,
         type: "bilibili_up",

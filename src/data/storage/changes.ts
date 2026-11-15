@@ -16,10 +16,7 @@ export function emptyChanges(): StorageChanges {
     };
 }
 
-export function observeStorage(
-    storage: Storage,
-    changed: (changes: StorageChanges) => void,
-): Storage {
+export function observeStorage(storage: Storage, changed: (changes: StorageChanges) => void): Storage {
     return {
         read: storage.read.bind(storage),
         async write(operation) {

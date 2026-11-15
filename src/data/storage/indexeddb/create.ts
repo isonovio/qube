@@ -1,9 +1,7 @@
 import { openDB } from "idb";
 import type { LibraryDatabase, LibrarySchema } from "./schema.ts";
 
-export async function openLibrary(
-    name: string = "qube",
-): Promise<LibraryDatabase> {
+export async function openLibrary(name: string = "qube"): Promise<LibraryDatabase> {
     let unsupportedVersion: number | undefined;
     const db = await openDB<LibrarySchema>(name, 6, {
         upgrade(database, oldVersion, _newVersion, transaction) {

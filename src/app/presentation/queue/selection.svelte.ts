@@ -2,18 +2,12 @@ import type { LibraryItem } from "../../../data/models/library.ts";
 import type { ItemState } from "../../../data/models/item.ts";
 import { action, type ControlGroup } from "../../contracts/controls.ts";
 
-export function createSelection(
-    records: () => readonly LibraryItem[],
-    pending: () => readonly string[],
-    update: (ids: string[], state: ItemState) => Promise<void>,
-) {
+export function createSelection(records: () => readonly LibraryItem[], pending: () => readonly string[], update: (ids: string[], state: ItemState) => Promise<void>) {
     let selecting = $state(false);
     let ids = $state<string[]>([]);
     let saving = $state(false);
     let error = $state("");
-    const visible = $derived(
-        new Set(records().map((record) => record.item.id)),
-    );
+    const visible = $derived(new Set(records().map((record) => record.item.id)));
     const selected = $derived(new Set(ids.filter((id) => visible.has(id))));
     function reset(): void {
         selecting = false;
@@ -28,10 +22,7 @@ export function createSelection(
             await update([...selected], state);
             ids = [];
         } catch (cause) {
-            error =
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not update selected videos.";
+            error = cause instanceof Error ? cause.message : "Could not update selected videos.";
         } finally {
             saving = false;
         }
@@ -39,10 +30,7 @@ export function createSelection(
     return {
         reset,
         toggle(id: string): void {
-            if (!saving)
-                ids = selected.has(id)
-                    ? [...selected].filter((value) => value !== id)
-                    : [...selected, id];
+            if (!saving) ids = selected.has(id) ? [...selected].filter((value) => value !== id) : [...selected, id];
         },
         get selecting() {
             return selecting;
@@ -109,14 +97,7 @@ export function createSelection(
                                           label: "Unset Status",
                                       },
                                   ] as const
-                              ).map(({ state, label }) =>
-                                  action(
-                                      state,
-                                      label,
-                                      () => apply(state),
-                                      available,
-                                  ),
-                              ),
+                              ).map(({ state, label }) => action(state, label, () => apply(state), available)),
                           ]
                         : []),
                     ...(saving

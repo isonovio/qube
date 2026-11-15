@@ -7,9 +7,7 @@ export function feedFilter(id: string): QueueFilter {
         id: `feed:${id}`,
         fallback: allFilter,
         resolve({ feeds }) {
-            const feed = feeds.find(
-                (feed) => feed.feed.id === id && feed.preferences.followed,
-            );
+            const feed = feeds.find((feed) => feed.feed.id === id && feed.preferences.followed);
             return feed
                 ? {
                       title: feed.feed.metadata.name,

@@ -1,7 +1,4 @@
-import type {
-    IntegrationDefinition,
-    IntegrationRuntime,
-} from "../../src/app/contracts/integration.ts";
+import type { IntegrationDefinition, IntegrationRuntime } from "../../src/app/contracts/integration.ts";
 import { action, type ControlGroup } from "../../src/app/contracts/controls.ts";
 import type { LibraryFeed } from "../../src/data/models/library.ts";
 import { bilibiliData, bilibiliRecord } from "./data/provider.ts";
@@ -20,9 +17,7 @@ export const bilibiliIntegration: IntegrationDefinition = {
 function createRuntime(): IntegrationRuntime {
     let busy = $state(false);
     let feed = $state.raw<LibraryFeed | null>(null);
-    let feedControl = $state.raw<ReturnType<
-        typeof createFeedVideoControl
-    > | null>(null);
+    let feedControl = $state.raw<ReturnType<typeof createFeedVideoControl> | null>(null);
     let automaticStarted = false;
     let stopTimer: (() => void) | undefined;
     const control = createBilibiliControl(
@@ -49,36 +44,11 @@ function createRuntime(): IntegrationRuntime {
                     title: "Bilibili",
                     error: control.error,
                     controls: [
-                        action(
-                            "refresh",
-                            "Refresh updates",
-                            () => control.load("refresh"),
-                            !busy,
-                        ),
-                        action(
-                            "recent",
-                            "Load history",
-                            () => control.load("recent"),
-                            !busy,
-                        ),
-                        action(
-                            "resume",
-                            "Load older history",
-                            () => control.load("resume"),
-                            !busy,
-                        ),
-                        action(
-                            "all",
-                            "Load all history",
-                            () => control.load("all"),
-                            !busy,
-                        ),
-                        action(
-                            "feeds",
-                            "Load followed feeds",
-                            () => control.load("feeds"),
-                            !busy,
-                        ),
+                        action("refresh", "Refresh updates", () => control.load("refresh"), !busy),
+                        action("recent", "Load history", () => control.load("recent"), !busy),
+                        action("resume", "Load older history", () => control.load("resume"), !busy),
+                        action("all", "Load all history", () => control.load("all"), !busy),
+                        action("feeds", "Load followed feeds", () => control.load("feeds"), !busy),
                     ],
                 },
             ];
@@ -119,31 +89,15 @@ function createRuntime(): IntegrationRuntime {
         feedControls(current) {
             const controller = feedControl;
             if (!controller || current.feed.id !== feed?.feed.id) return [];
-            const cursor = (current.preferences as BilibiliUpStatus)
-                .videoCursor;
+            const cursor = (current.preferences as BilibiliUpStatus).videoCursor;
             return [
                 {
                     id: "feed-loading",
                     error: controller.error,
                     controls: [
-                        action(
-                            "latest",
-                            "Load latest videos",
-                            () => controller.load("latest"),
-                            !busy,
-                        ),
-                        action(
-                            "older",
-                            "Load older videos",
-                            () => controller.load("older"),
-                            !busy && !!cursor?.nextPage,
-                        ),
-                        action(
-                            "all",
-                            "Load all videos",
-                            () => controller.load("all"),
-                            !busy,
-                        ),
+                        action("latest", "Load latest videos", () => controller.load("latest"), !busy),
+                        action("older", "Load older videos", () => controller.load("older"), !busy && !!cursor?.nextPage),
+                        action("all", "Load all videos", () => controller.load("all"), !busy),
                         ...(cursor?.nextPage === null
                             ? [
                                   {
@@ -159,10 +113,7 @@ function createRuntime(): IntegrationRuntime {
         },
         needsMetadata,
         async loadMetadata(storage, record) {
-            await saveVideoSnapshot(
-                storage,
-                await fetchVideoSnapshot(bilibiliRecord(record).item.bvid),
-            );
+            await saveVideoSnapshot(storage, await fetchVideoSnapshot(bilibiliRecord(record).item.bvid));
         },
         start() {
             stopTimer = control.start();

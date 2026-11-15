@@ -3,10 +3,7 @@ import { test } from "node:test";
 import { categoryFilter } from "../../../../../../src/app/presentation/queue/filters/category.ts";
 import { feedFilter } from "../../../../../../src/app/presentation/queue/filters/feed.ts";
 import { queryItems } from "../../../../../../src/data/queries/filters.ts";
-import type {
-    LibraryFeed,
-    LibraryItem,
-} from "../../../../../../src/data/models/library.ts";
+import type { LibraryFeed, LibraryItem } from "../../../../../../src/data/models/library.ts";
 
 function feed(id: string, categoryId: string | null): LibraryFeed {
     return {
@@ -32,13 +29,9 @@ test("category scope and panel members refresh together when assignments change"
         categories: [{ id: "category", name: "Example" }],
     };
     const filter = categoryFilter("category");
-    assert.deepEqual(filter.resolve(library)?.sections, [
-        { kind: "members", feeds: [first] },
-    ]);
+    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first] }]);
     second.preferences.categoryId = "category";
-    assert.deepEqual(filter.resolve(library)?.sections, [
-        { kind: "members", feeds: [first, second] },
-    ]);
+    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first, second] }]);
     library.categories = [];
     assert.equal(filter.resolve(library), null);
     assert.equal(filter.fallback().resolve(library)?.title, "Unassigned");
@@ -48,15 +41,10 @@ test("unfollowing a selected feed invalidates its panel and falls back to all", 
     const selected = feed("a", null);
     const library = { feeds: [selected], categories: [] };
     const filter = feedFilter("a");
-    assert.deepEqual(filter.resolve(library)?.sections, [
-        { kind: "feed", feed: selected },
-    ]);
+    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "feed", feed: selected }]);
     selected.preferences.followed = false;
     assert.equal(filter.resolve(library), null);
-    assert.equal(
-        filter.fallback().resolve(library)?.title,
-        "All followed feeds",
-    );
+    assert.equal(filter.fallback().resolve(library)?.title, "All followed feeds");
 });
 
 test("custom matching behavior works without registering another filter variant", () => {

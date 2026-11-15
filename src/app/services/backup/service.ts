@@ -2,14 +2,8 @@ import { createBackupPlanner } from "./planner.ts";
 import { libraryStorage, subscribeLibraryChanges } from "../storage/library.ts";
 import { captureLibrary } from "../../../data/queries/backup.ts";
 import { backupDay } from "../../../data/backup/format.ts";
-import {
-    directoryFiles,
-    type BackupDirectory,
-} from "../../../data/storage/filesystem/directory.ts";
-import {
-    loadBackupSettings,
-    saveBackupSettings,
-} from "../../../data/storage/backup/settings.ts";
+import { directoryFiles, type BackupDirectory } from "../../../data/storage/filesystem/directory.ts";
+import { loadBackupSettings, saveBackupSettings } from "../../../data/storage/backup/settings.ts";
 import { removeOldBackups, writeBackup } from "./engine.ts";
 
 export type BackupStatus = {
@@ -20,9 +14,7 @@ export type BackupStatus = {
 };
 const lockName = "qube:backup";
 
-export async function selectBackupDirectory(
-    directory: BackupDirectory,
-): Promise<void> {
+export async function selectBackupDirectory(directory: BackupDirectory): Promise<void> {
     await navigator.locks.request(lockName, async () => {
         const previous = await loadBackupSettings();
         if (previous && (await directory.isSameEntry(previous.directory))) {
@@ -41,14 +33,8 @@ export async function selectBackupDirectory(
 export async function clearOldBackups(): Promise<number> {
     return navigator.locks.request(lockName, async () => {
         const settings = await loadBackupSettings();
-        if (!settings?.checkpoint)
-            throw new Error(
-                "Create a successful snapshot before removing old backups.",
-            );
-        return removeOldBackups(
-            await directoryFiles(settings.directory),
-            settings.checkpoint,
-        );
+        if (!settings?.checkpoint) throw new Error("Create a successful snapshot before removing old backups.");
+        return removeOldBackups(await directoryFiles(settings.directory), settings.checkpoint);
     });
 }
 
@@ -91,12 +77,7 @@ export function startBackups(changed: (status: BackupStatus) => void): {
                     return;
                 }
                 const now = Date.now();
-                if (
-                    current === backedUpRevision &&
-                    settings.checkpoint?.snapshotDay === backupDay(now) &&
-                    !status.error
-                )
-                    return;
+                if (current === backedUpRevision && settings.checkpoint?.snapshotDay === backupDay(now) && !status.error) return;
                 publish({ busy: true, error: "" });
                 const files = await directoryFiles(settings.directory);
                 const storage = await libraryStorage();
@@ -132,10 +113,7 @@ export function startBackups(changed: (status: BackupStatus) => void): {
             planner?.stop();
             planner = undefined;
             publish({
-                error:
-                    cause instanceof Error
-                        ? cause.message
-                        : "Backup failed. Changes will be retried.",
+                error: cause instanceof Error ? cause.message : "Backup failed. Changes will be retried.",
             });
         } finally {
             running = false;

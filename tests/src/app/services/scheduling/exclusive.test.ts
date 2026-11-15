@@ -4,11 +4,7 @@ import { runExclusive } from "../../../../../src/app/services/scheduling/exclusi
 
 function locks(available: boolean): Pick<LockManager, "request"> {
     return {
-        request: async (
-            name: string,
-            options: LockOptions,
-            callback: LockGrantedCallback<void>,
-        ) => {
+        request: async (name: string, options: LockOptions, callback: LockGrantedCallback<void>) => {
             assert.equal(name, "qube:bilibili:load");
             assert.equal(options.ifAvailable, true);
             return callback(available ? { name, mode: "exclusive" } : null);
@@ -21,10 +17,7 @@ test("manual lock contention reports busy while periodic contention skips work",
     const work = async () => {
         runs++;
     };
-    await assert.rejects(
-        runExclusive("qube:bilibili:load", work, locks(false)),
-        /another Qube tab/,
-    );
+    await assert.rejects(runExclusive("qube:bilibili:load", work, locks(false)), /another Qube tab/);
     await runExclusive("qube:bilibili:load", work, locks(false), true);
     assert.equal(runs, 0);
     await runExclusive("qube:bilibili:load", work, locks(true));

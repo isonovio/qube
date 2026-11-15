@@ -5,16 +5,11 @@ import { deleteDB } from "idb";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
 import { approveAccount } from "../../../../src/data/updates/account.ts";
-import {
-    applyFollowedFeeds,
-    followingsAccess,
-} from "../../../../integrations/bilibili/data/followings.ts";
+import { applyFollowedFeeds, followingsAccess } from "../../../../integrations/bilibili/data/followings.ts";
 import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 
-async function setup(context: {
-    after: (callback: () => Promise<void>) => void;
-}) {
+async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-followings-${crypto.randomUUID()}`);
     context.after(async () => {
         db.close();
@@ -22,12 +17,7 @@ async function setup(context: {
     });
     await db.put("categories", { id: "coding", name: "Coding" });
     const storage = createStorage(db);
-    for (const accountId of ["1", "2"])
-        await approveAccount(
-            storage,
-            { integration: "bilibili", accountId },
-            accountId,
-        );
+    for (const accountId of ["1", "2"]) await approveAccount(storage, { integration: "bilibili", accountId }, accountId);
     async function save(accountId: string, ids: string[]) {
         const previous = (await followingsAccess(storage).loadAccountStatus({
             id: accountId,
@@ -58,14 +48,8 @@ test("follow memberships combine across accounts and preserve local preferences"
     });
     await save("2", ["10"]);
     await save("1", []);
-    assert.equal(
-        (await db.get("feedUserStates", "bilibili:up:10"))?.followed,
-        true,
-    );
-    assert.equal(
-        (await db.get("feedUserStates", "bilibili:up:20"))?.followed,
-        false,
-    );
+    assert.equal((await db.get("feedUserStates", "bilibili:up:10"))?.followed, true);
+    assert.equal((await db.get("feedUserStates", "bilibili:up:20"))?.followed, false);
     await save("2", []);
     assert.deepEqual(await db.get("feedUserStates", "bilibili:up:10"), {
         feedId: "bilibili:up:10",
@@ -84,25 +68,14 @@ test("stale updates and failures roll back membership, metadata, and account sta
         name: null,
     }))!;
     await save("1", ["10"]);
-    await assert.rejects(
-        applyFollowedFeeds(
-            storage,
-            { ...previous, revision: 1, followedFeedIds: [] },
-            [],
-            1000,
-        ),
-        /changed/,
-    );
+    await assert.rejects(applyFollowedFeeds(storage, { ...previous, revision: 1, followedFeedIds: [] }, [], 1000), /changed/);
     const current = (await followingsAccess(storage).loadAccountStatus({
         id: "1",
         name: null,
     }))!;
     const stores = ["feeds", "feedUserStates", "accountStatuses"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
-    const feeds = [
-        bilibiliUp("20", "New"),
-        { ...bilibiliUp("30", "Invalid"), id: "" },
-    ];
+    const feeds = [bilibiliUp("20", "New"), { ...bilibiliUp("30", "Invalid"), id: "" }];
     await assert.rejects(
         applyFollowedFeeds(
             storage,
@@ -116,8 +89,5 @@ test("stale updates and failures roll back membership, metadata, and account sta
         ),
         /Invalid feed identity/,
     );
-    assert.deepEqual(
-        await Promise.all(stores.map((store) => db.getAll(store))),
-        before,
-    );
+    assert.deepEqual(await Promise.all(stores.map((store) => db.getAll(store))), before);
 });

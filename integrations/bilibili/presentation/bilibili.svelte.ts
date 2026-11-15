@@ -1,11 +1,6 @@
 import { runExclusive } from "../../../src/app/services/scheduling/exclusive.ts";
 import { createJobControl } from "../../../src/app/services/jobs/control.ts";
-import {
-    readRefreshSchedule,
-    finishRefresh,
-    refreshDue,
-    refreshIntervalMs,
-} from "../scheduling";
+import { readRefreshSchedule, finishRefresh, refreshDue, refreshIntervalMs } from "../scheduling";
 import { approveAccount } from "../../../src/data/updates/account";
 import { libraryStorage } from "../../../src/app/services/storage/library";
 import { followingsAccess } from "../data/followings";
@@ -17,11 +12,7 @@ import { loadHistoryControl } from "../controls/history.ts";
 import { UnknownAccountError } from "../adapters/account-history";
 import type { BilibiliSession } from "../apis/account";
 
-export function createBilibiliControl(
-    changed: () => Promise<void>,
-    isBusy: () => boolean,
-    setBusy: (busy: boolean) => void,
-) {
+export function createBilibiliControl(changed: () => Promise<void>, isBusy: () => boolean, setBusy: (busy: boolean) => void) {
     let pending = $state<BilibiliSession | null>(null);
     let error = $state("");
 
@@ -31,13 +22,7 @@ export function createBilibiliControl(
     let automatic = false;
 
     function periodic(): void {
-        if (
-            !isBusy() &&
-            !pending &&
-            !job.disposed() &&
-            refreshDue(readRefreshSchedule(localStorage), Date.now())
-        )
-            void load("refresh", true);
+        if (!isBusy() && !pending && !job.disposed() && refreshDue(readRefreshSchedule(localStorage), Date.now())) void load("refresh", true);
     }
 
     function start(): () => void {
@@ -53,24 +38,14 @@ export function createBilibiliControl(
             await runExclusive(
                 "qube:bilibili:load",
                 async () => {
-                    if (
-                        periodic &&
-                        !refreshDue(
-                            readRefreshSchedule(localStorage),
-                            Date.now(),
-                        )
-                    )
-                        return;
+                    if (periodic && !refreshDue(readRefreshSchedule(localStorage), Date.now())) return;
                     await runLoad(mode);
                 },
                 navigator.locks,
                 periodic,
             );
         } catch (cause) {
-            error =
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not start refresh.";
+            error = cause instanceof Error ? cause.message : "Could not start refresh.";
         } finally {
             setBusy(false);
         }
@@ -79,10 +54,7 @@ export function createBilibiliControl(
     async function runLoad(mode: LoadMode): Promise<void> {
         pending = null;
         pendingMode = mode;
-        job.start(
-            "Loading Bilibili…",
-            mode === "all" || mode === "feeds" || mode === "refresh",
-        );
+        job.start("Loading Bilibili…", mode === "all" || mode === "feeds" || mode === "refresh");
         error = "";
         try {
             const storage = await libraryStorage();
@@ -106,35 +78,18 @@ export function createBilibiliControl(
                     context,
                     automatic,
                 );
-            } else if (mode === "feeds")
-                await loadFollowingsControl(followingsAccess(storage), context);
-            else
-                await loadHistoryControl(historyAccess(storage), mode, context);
+            } else if (mode === "feeds") await loadFollowingsControl(followingsAccess(storage), context);
+            else await loadHistoryControl(historyAccess(storage), mode, context);
         } catch (cause) {
             if (cause instanceof UnknownAccountError) pending = cause.account;
-            else
-                error = [
-                    error,
-                    cause instanceof Error
-                        ? cause.message
-                        : "Could not load updates.",
-                ]
-                    .filter(Boolean)
-                    .join(" ");
+            else error = [error, cause instanceof Error ? cause.message : "Could not load updates."].filter(Boolean).join(" ");
         } finally {
             job.finish();
             if (mode === "refresh") {
                 try {
-                    finishRefresh(
-                        localStorage,
-                        Date.now(),
-                        pending ? "Account confirmation required." : error,
-                        job.stopped(),
-                    );
+                    finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, job.stopped());
                 } catch {
-                    error = [error, "Could not save refresh status."]
-                        .filter(Boolean)
-                        .join(" ");
+                    error = [error, "Could not save refresh status."].filter(Boolean).join(" ");
                 }
             }
         }
@@ -146,17 +101,10 @@ export function createBilibiliControl(
         setBusy(true);
         error = "";
         try {
-            await approveAccount(
-                await libraryStorage(),
-                { integration: "bilibili", accountId: pending.id },
-                pending.name,
-            );
+            await approveAccount(await libraryStorage(), { integration: "bilibili", accountId: pending.id }, pending.name);
             pending = null;
         } catch (cause) {
-            error =
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not save account.";
+            error = cause instanceof Error ? cause.message : "Could not save account.";
             return;
         } finally {
             setBusy(false);

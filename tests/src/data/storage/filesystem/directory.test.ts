@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    directoryFiles,
-    type BackupDirectory,
-} from "../../../../../src/data/storage/filesystem/directory.ts";
+import { directoryFiles, type BackupDirectory } from "../../../../../src/data/storage/filesystem/directory.ts";
 
 test("lost folder permission stops before creating or writing backup files", async () => {
     let accessed = false;
@@ -40,10 +37,7 @@ test("a failed write aborts its stream and does not report success", async () =>
         }),
     } as unknown as BackupDirectory;
     const files = await directoryFiles(directory);
-    await assert.rejects(
-        files.write("backup.json.gz", new Blob(["backup"])),
-        /Disk full/,
-    );
+    await assert.rejects(files.write("backup.json.gz", new Blob(["backup"])), /Disk full/);
     assert.equal(closed, false);
     assert.equal(aborted, true);
 });

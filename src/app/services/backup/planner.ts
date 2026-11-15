@@ -1,8 +1,4 @@
-import type {
-    prepareBackup,
-    BackupRecord,
-    Checkpoint,
-} from "../../../data/backup/format.ts";
+import type { prepareBackup, BackupRecord, Checkpoint } from "../../../data/backup/format.ts";
 
 export type BackupPlan = ReturnType<typeof prepareBackup>;
 export type PlanRequest = {
@@ -38,10 +34,7 @@ export function createBackupPlanner(): {
     };
     return {
         prepare(input) {
-            if (pending)
-                return Promise.reject(
-                    new Error("Backup comparison is already running."),
-                );
+            if (pending) return Promise.reject(new Error("Backup comparison is already running."));
             return new Promise((resolve, reject) => {
                 pending = { resolve, reject };
                 try {

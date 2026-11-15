@@ -1,18 +1,11 @@
 import { untrack } from "svelte";
 import type { createLibraryControl } from "../../controls/library/control.svelte.ts";
-import type {
-    IntegrationDefinition,
-    IntegrationRuntime,
-} from "../../contracts/integration.ts";
+import type { IntegrationDefinition, IntegrationRuntime } from "../../contracts/integration.ts";
 import type { QueueModel, QueueSection } from "../../contracts/queue.ts";
 import type { QueueFilter } from "../../contracts/filters.ts";
 import { action } from "../../contracts/controls.ts";
 import { queryItems } from "../../../data/queries/filters.ts";
-import {
-    countStatuses,
-    priorities,
-    type StatusFilter,
-} from "../../../data/queries/queue.ts";
+import { countStatuses, priorities, type StatusFilter } from "../../../data/queries/queue.ts";
 import { allFilter } from "./filters/all.ts";
 import { feedFilter } from "./filters/feed.ts";
 import { createCategoryModel } from "../categories/model.svelte.ts";
@@ -33,42 +26,18 @@ export function createQueueModel(
     let now = $state(Date.now());
     let timer: ReturnType<typeof setInterval> | undefined;
     const resolved = $derived(selected.resolve(library));
-    const activeFeed = $derived(
-        resolved?.sections.find((section) => section.kind === "feed")?.feed ??
-            null,
-    );
-    const scoped = $derived(
-        resolved ? queryItems(library.items, resolved.scope) : [],
-    );
-    const matches = $derived(
-        search === ""
-            ? scoped
-            : scoped.filter((record) =>
-                  record.item.metadata.title.includes(search),
-              ),
-    );
+    const activeFeed = $derived(resolved?.sections.find((section) => section.kind === "feed")?.feed ?? null);
+    const scoped = $derived(resolved ? queryItems(library.items, resolved.scope) : []);
+    const matches = $derived(search === "" ? scoped : scoped.filter((record) => record.item.metadata.title.includes(search)));
     const counts = $derived(countStatuses(matches));
-    const visible = $derived(
-        status === "all"
-            ? matches
-            : matches.filter((record) => record.status.state === status),
-    );
-    const followed = $derived(
-        new Set(
-            library.feeds
-                .filter((feed) => feed.preferences.followed)
-                .map((feed) => feed.feed.id),
-        ),
-    );
+    const visible = $derived(status === "all" ? matches : matches.filter((record) => record.status.state === status));
+    const followed = $derived(new Set(library.feeds.filter((feed) => feed.preferences.followed).map((feed) => feed.feed.id)));
     const selection = createSelection(
         () => visible,
         () => library.pending,
         library.updateMany,
     );
-    const metadata = createVisibleMetadata(
-        () => library.items,
-        library.ensureMetadata,
-    );
+    const metadata = createVisibleMetadata(() => library.items, library.ensureMetadata);
     const categories = createCategoryModel(
         () => library.categories,
         () => activeFeed?.preferences.categoryId,
@@ -124,18 +93,11 @@ export function createQueueModel(
                               ...action(
                                   String(priority),
                                   String(priority ?? "None"),
-                                  () =>
-                                      library.assignPriority(
-                                          feed.feed.id,
-                                          priority,
-                                      ),
+                                  () => library.assignPriority(feed.feed.id, priority),
                                   !library.savingPriority,
                                   feed.preferences.priority === priority,
                               ),
-                              title:
-                                  priority === null
-                                      ? "Clear priority"
-                                      : `Assign priority ${priority}`,
+                              title: priority === null ? "Clear priority" : `Assign priority ${priority}`,
                           })),
                       ],
                   }
@@ -150,11 +112,7 @@ export function createQueueModel(
                         id: "feed-categories",
                         model: categories,
                     });
-                    for (const integration of integrations)
-                        for (const group of integration.runtime.feedControls(
-                            section.feed,
-                        ))
-                            sections.push({ kind: "controls", group });
+                    for (const integration of integrations) for (const group of integration.runtime.feedControls(section.feed)) sections.push({ kind: "controls", group });
                 } else
                     sections.push({
                         kind: "controls",
@@ -162,11 +120,7 @@ export function createQueueModel(
                             id: "Feeds in this category",
                             title: `Feeds (${section.feeds.length})`,
                             controls: [
-                                ...section.feeds.map(({ feed }) =>
-                                    action(feed.id, feed.metadata.name, () =>
-                                        select(feedFilter(feed.id)),
-                                    ),
-                                ),
+                                ...section.feeds.map(({ feed }) => action(feed.id, feed.metadata.name, () => select(feedFilter(feed.id)))),
                                 ...(!section.feeds.length
                                     ? [
                                           {
@@ -198,9 +152,7 @@ export function createQueueModel(
                         available: true,
                         change: searchFor,
                     },
-                    ...(search
-                        ? [action("clear", "Clear", () => searchFor(""))]
-                        : []),
+                    ...(search ? [action("clear", "Clear", () => searchFor(""))] : []),
                 ],
             };
         },
@@ -208,15 +160,7 @@ export function createQueueModel(
             return {
                 id: "Watch status",
                 controls: [
-                    ...(
-                        [
-                            "all",
-                            "unwatched",
-                            "watch_later",
-                            "watched",
-                            "ignored",
-                        ] as const
-                    ).map((choice) =>
+                    ...(["all", "unwatched", "watch_later", "watched", "ignored"] as const).map((choice) =>
                         action(
                             choice,
                             `${{ all: "All", unwatched: "Unwatched", watch_later: "Watch Later", watched: "Watched", ignored: "Ignored" }[choice]} (${counts[choice]})`,
@@ -265,8 +209,7 @@ export function createQueueModel(
                 followed: (id) => followed.has(id),
                 selectFeed: (id) => select(feedFilter(id)),
                 update: library.update,
-                available: (id) =>
-                    !selection.saving && !library.pending.includes(id),
+                available: (id) => !selection.saving && !library.pending.includes(id),
                 selecting: () => selection.selecting,
                 selected: (id) => selection.selected.has(id),
                 toggle: selection.toggle,

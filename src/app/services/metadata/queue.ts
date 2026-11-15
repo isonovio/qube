@@ -1,13 +1,10 @@
 import type { ItemRecord } from "../../../data/storage/access.ts";
 
-export function createMetadataQueue(
-    load: (record: ItemRecord) => Promise<void>,
-): (record: ItemRecord, retry?: boolean) => Promise<void> {
+export function createMetadataQueue(load: (record: ItemRecord) => Promise<void>): (record: ItemRecord, retry?: boolean) => Promise<void> {
     const requests = new Map<string, Promise<void>>();
     let tail = Promise.resolve();
     return (record, retry = false) => {
-        if (!retry && requests.has(record.item.id))
-            return requests.get(record.item.id)!;
+        if (!retry && requests.has(record.item.id)) return requests.get(record.item.id)!;
         const request = tail
             .then(() => load(record))
             .then(() => {

@@ -1,9 +1,5 @@
 import { bilibiliUp } from "../../../integrations/bilibili/models/feed.ts";
-import {
-    videoId,
-    type BilibiliVideo,
-    type BilibiliVideoStatus,
-} from "../../../integrations/bilibili/models/video.ts";
+import { videoId, type BilibiliVideo, type BilibiliVideoStatus } from "../../../integrations/bilibili/models/video.ts";
 import type { VideoSnapshot } from "../../../integrations/bilibili/models/video-refresh.ts";
 
 export function snapshot(fetchedAt: number = 1000): VideoSnapshot {

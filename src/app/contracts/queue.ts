@@ -3,9 +3,7 @@ import type { ControlGroup } from "./controls.ts";
 import type { CategoryModel } from "./categories.ts";
 import type { ItemCardModel } from "./cards.ts";
 
-export type QueueSection =
-    | { kind: "controls"; group: ControlGroup }
-    | { kind: "categories"; id: string; model: CategoryModel };
+export type QueueSection = { kind: "controls"; group: ControlGroup } | { kind: "categories"; id: string; model: CategoryModel };
 export interface QueueModel {
     title: string;
     url?: string;

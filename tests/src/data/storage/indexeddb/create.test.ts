@@ -8,19 +8,7 @@ test("a fresh version-six database creates current stores and reopens without da
     const name = `qube-create-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
     assert.equal(db.version, 6);
-    assert.deepEqual(
-        [...db.objectStoreNames],
-        [
-            "accountStatuses",
-            "accounts",
-            "categories",
-            "feedUserStates",
-            "feeds",
-            "itemFeeds",
-            "itemStatuses",
-            "items",
-        ],
-    );
+    assert.deepEqual([...db.objectStoreNames], ["accountStatuses", "accounts", "categories", "feedUserStates", "feeds", "itemFeeds", "itemStatuses", "items"]);
     await db.put("items", { id: "item" });
     assert.ok(db.transaction("items").store.indexNames.contains("publishedAt"));
     db.close();
@@ -43,10 +31,7 @@ test("legacy databases are rejected without modifying their version or data", as
         });
         await old.put("legacy", { retained: true }, "record");
         old.close();
-        await assert.rejects(
-            openLibrary(name),
-            new RegExp(`version ${version} requires.*migration-capable`),
-        );
+        await assert.rejects(openLibrary(name), new RegExp(`version ${version} requires.*migration-capable`));
         const unchanged = await openDB(name);
         try {
             assert.equal(unchanged.version, version);

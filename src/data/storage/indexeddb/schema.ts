@@ -23,13 +23,4 @@ export interface LibrarySchema extends DBSchema {
 }
 
 export type LibraryDatabase = IDBPDatabase<LibrarySchema>;
-export const storeNames = [
-    "items",
-    "itemStatuses",
-    "feeds",
-    "feedUserStates",
-    "itemFeeds",
-    "accounts",
-    "accountStatuses",
-    "categories",
-] as const;
+export const storeNames = ["items", "itemStatuses", "feeds", "feedUserStates", "itemFeeds", "accounts", "accountStatuses", "categories"] as const;

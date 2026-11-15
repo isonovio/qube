@@ -13,5 +13,5 @@
     disabled={!entry.action.available}
     onclick={entry.action.run}
 >
-    <span class="min-w-0 break-words">{entry.action.label}</span><span class="shrink-0 tabular-nums">{entry.count}</span>
+    <span class="min-w-0 wrap-break-word">{entry.action.label}</span><span class="shrink-0 tabular-nums">{entry.count}</span>
 </button>

@@ -128,6 +128,7 @@ title, duration, active, firstSeenAt, lastSeenAt, and contentChangedAt. Separate
 holds watched, ignored, and integration-specific progress evidence.
 
 Metadata reconciliation:
+
 - Validate explicit partsComplete/creatorsComplete flags. Partial responses may
   add/update but cannot retire missing parts or remove creators.
 - Same CID retains identity across title/order/duration updates. New CID creates an
@@ -142,6 +143,7 @@ Metadata reconciliation:
   private/unavailable, and empty purportedly complete responses without retiring data.
 
 Status reconciliation:
+
 - Previous ignored is always preserved. Incoming watched/ignored booleans do not
   overwrite local flags; Bilibili promotes watched from validated completion evidence.
 - Merge playback by newest viewedAt; retain cumulative completedAt through partial
@@ -242,7 +244,6 @@ confirms only the basic signed-in request path.
 
 ### Observed in the reference source
 
-
 - The background importer requests `/x/web-interface/history/cursor` with `max`,
   `view_at`, `type=all`, and `ps=30`. It obtains the Bilibili session cookie and uses
   it in requests. Qube must validate its own browser authentication/request mechanism.
@@ -266,7 +267,6 @@ Never use view_at as publishedAt. A single author in history does not establish 
 complete video-subscription mapping. Existing records must survive remote history expiry.
 
 ### Source links
-
 
 - [History importer](https://github.com/mundane799699/bilibili-history-wxt/blob/aaacfea22ab27fc2970061625377cf317b70662b/entrypoints/background.ts#L1125)
 - [History response model](https://github.com/mundane799699/bilibili-history-wxt/blob/aaacfea22ab27fc2970061625377cf317b70662b/utils/types/index.ts#L1)
@@ -300,6 +300,7 @@ response contract must be checked against the user's live examples.
 ### User-provided live example — 2026-11-07
 
 Screenshot of Qube shows BV1CxxX6xEfb with metadata successfully loaded:
+
 - Two reported creator IDs: 3168104 and 34653604.
 - Published display: 11/4/2026, 1:21:26 AM; last viewed: 11/7/2026, 7:02:55 PM.
 - One part, page 1, CID 43314120720, duration 10405 seconds.
@@ -325,6 +326,7 @@ the production build passed. The user subsequently supplied the live multipart e
 ### User-provided multipart example — 2026-11-07
 
 The screenshot shows three parts, with history reporting part 2:
+
 - Part 1: CID 36916560558, duration 4468 seconds.
 - Part 2: CID 36916627360, duration 1295 seconds.
 - Part 3: CID 36916628941, duration 1326 seconds.
@@ -338,7 +340,6 @@ for parts 1 or 3. Completed-part sentinel behavior and replay behavior remain un
 Any storage design must preserve part identity and avoid treating one part's completion
 as whole-video completion.
 
-
 ## History pagination checkpoint (2026-11-12)
 
 The read-only history experiment now accepts server cursors and offers Load older history.
@@ -349,7 +350,6 @@ preserve the current page and cursor for retry. Reload recent history resets tra
 only after a successful request. History remains in memory, with no automatic completion
 or account-bound imports yet. Live completed/replayed evidence and account-change handling
 remain prerequisites for persistent history ingestion.
-
 
 ## Account-aware history preview
 
@@ -372,7 +372,6 @@ https://github.com/Zero-wyc/ZViewerCLI/blob/main/bilibili.go
 Tests cover strict identity normalization, same-ID name changes, mismatched accounts,
 logout during a request, failed verification, cursor retry, and fresh-preview reset.
 Live Brave verification of this account-aware checkpoint remains pending.
-
 
 ## Known accounts
 
@@ -404,7 +403,6 @@ different integrations, reopen persistence, unknown-account refusal, atomic roll
 and switching accounts between confirmation and the fresh request. Live confirmation
 and reload behavior remains to be verified in Brave Beta.
 
-
 ## Manual history persistence (current)
 
 The user confirmed known-account behavior. Each manual history page now saves all
@@ -435,7 +433,6 @@ preservation, separate account checkpoints sharing items, atomic rollback, concu
 checkpoint revisions, end/repeated cursors, failed final account verification, resume,
 and version-2 account retention during the version-3 migration. Live browser persistence
 and resume verification remains pending.
-
 
 ## Account/status and source-update design (current; supersedes history persistence design above)
 
@@ -480,7 +477,6 @@ cumulative unverified reports, removed obsolete storage, and existing indexes. S
 checks cover account isolation, atomic rollback, revision conflicts, resume, repeated and
 stale evidence, and preserving richer metadata. The user verified migration behavior on 2026-11-13.
 
-
 ## Migration cleanup and creator preferences (2026-11-13; current)
 
 The user verified the account/status migration and explicitly requested removal of legacy
@@ -504,7 +500,6 @@ check pass. Tests cover fresh/reopened version-4 databases, unchanged rejected v
 1–3, partial preference edits with concurrent follow changes, normalization, clearing
 priority, and persisted creator preferences after reopening. Browser review of the new
 creator editor remains pending.
-
 
 ## Permanent library UI (2026-11-13; current)
 
@@ -545,7 +540,6 @@ Next: validate followed feeds for an approved account, then creator upload pagin
 independent of history. Confirm pagination completeness and session/signing behavior
 in Brave before persisting follow removals or claiming complete upload coverage.
 
-
 ## Automatic details and UI refinements (2026-11-13; current)
 
 Bilibili Infinite History's current history importer maps cover from item.cover or
@@ -570,7 +564,6 @@ needed). Validation: 72 tests, type checking, and production build pass. Tests i
 queue serialization/deduplication/retry, fixed date format, history covers, and preserving
 richer metadata when filling covers. Browser visual verification remains pending.
 
-
 ## Full-history loading and status counts (2026-11-13)
 
 Load all history starts at recent history and walks older pages sequentially with a
@@ -589,7 +582,6 @@ Validation: 76 tests, type checking, build, and whitespace check pass. Added cov
 for full-history pagination, stop/resume position, failures after committed pages,
 and status counts scoped to the selected feed. Browser review remains pending.
 
-
 ## Thumbnail playback progress (2026-11-13)
 
 Cards now show an 8px playback line at the bottom of the thumbnail and a bottom-right
@@ -607,7 +599,6 @@ assigned to a metadata part by its reported page number.
 Validation: 82 tests, type checking, production build, and whitespace check pass. Tests
 cover multipart totals, reported completion, stale/mismatched evidence, retired parts,
 unknown metadata, and duration formatting. Visual review remains pending.
-
 
 ## Followed-feed loading (2026-11-13; current)
 
@@ -643,7 +634,6 @@ tests cover normalization, request parameters, pagination completeness, account 
 unknown accounts, repeated/truncated/changing lists, cancellation, verified empty lists,
 combined memberships, retained preferences, stale revisions, and transactional rollback.
 Next live check: Load followed feeds in Brave. Creator-upload fetching remains next.
-
 
 ## Feed-first library filtering (current)
 
@@ -699,7 +689,6 @@ Regression coverage exercises the request-to-save path with a proxy selection an
 checks video persistence and cursor advancement. All 95 tests, type checking,
 production build, and whitespace checks pass. Live retry remains pending.
 
-
 ## Load all videos and opening-time catch-up (2026-11-13)
 
 Each selected feed now has Load all videos, processing from page one through the upload
@@ -740,7 +729,6 @@ cursors, bootstrapping, and retained older cursors. Live Brave verification is p
 Validation: all 102 tests pass; Svelte/TypeScript checking reports zero errors/warnings,
 production build and whitespace checks pass. No commit made.
 
-
 ## Opening refresh includes followed feeds (2026-11-13)
 
 Opening the dashboard and Refresh updates now run history catch-up, a complete followed
@@ -750,7 +738,6 @@ account still follows them. Approval, account checks, progress, Stop, and atomic
 replacement reuse the existing follow loader. Failed follow refresh keeps saved membership
 and displays the error; video refresh can still use the saved feeds. An account already
 awaiting approval is not asked for personal follow data before confirmation.
-
 
 ## Exclusive item states and Watch Later (2026-11-13; current)
 
@@ -779,7 +766,6 @@ Watch Later reconciliation, persistent migration, and rollback of a malformed mi
 Live visual and migration verification remains pending in Brave Beta.
 Validation: 106 tests pass, Svelte/TypeScript checking has zero errors/warnings,
 production build and whitespace checks pass. No commit made.
-
 
 ## Aggregate dynamics and unlabeled queue (2026-11-13; current)
 
@@ -825,7 +811,6 @@ account's visible activity stream, not a full archive of every followed creator.
 Live authenticated dynamics and panel-selection behavior await Brave verification.
 Validation: 112 tests pass, type checking reports zero errors/warnings, production build
 and whitespace checks pass. No commit made.
-
 
 ## Sidebar counts and unassigned priority (2026-11-13)
 
@@ -902,7 +887,6 @@ item or write error rolls back the batch. The UI refreshes from storage afterwar
 clears successful selections. Item controls and further bulk updates wait for the current
 write; selected IDs are captured before asynchronous work. Failed updates expose errors
 and retain the current selection for retry.
-
 
 The dashboard uses the viewport height with a fixed header above a bounded two-column
 area. Sidebar and main queue each scroll independently; overscroll stays within the
@@ -1031,7 +1015,6 @@ This is a user-requested exception to the earlier color-free styling preference.
 - Consider 50-row creator pages, archive-only history after cursor compatibility checks, and coalescing genuinely adjacent identity checks. Preserve identity checks surrounding personalized requests; never optimize them away by caching the logged-in identity indefinitely.
 - Keep aggregate dynamics for global discovery, creator uploads only for the selected feed, and lazy/deduplicated full details. These choices are appropriate. Request timeout and atomic checkpoint commits are useful existing safeguards. Stop currently waits for an in-flight request; propagate cancellation into fetch as a later improvement.
 
-
 ## Timestamp coverage, API efficiency, and operation UI (2026-11-14)
 
 - Dynamics now uses account-status dynamicsStartAt/dynamicsEndAt for completed coverage. Fetch from the saved end to the run's start time; when coverage starts less than seven days ago, extend it backwards to at least seven days. Initial loads cover seven days. Feed-specific historical browsing remains on creator pages; this does not delete previously saved older videos.
@@ -1044,14 +1027,12 @@ This is a user-requested exception to the earlier color-free styling preference.
 - Per user correction: Library, Backup, and Bilibili operations are vertically stacked, non-collapsible rows below Qube. Active jobs appear beneath all operation rows, one job per row, including background sync, selected-feed loading, metadata, library reads, and backups. Long-load Stop controls live on their job rows; finished jobs disappear and errors remain actionable.
 - Validation: 149 tests passed, Svelte check clean, production build passed. Isolated in-app browser fixture verified New includes unfinished/unopened feeds and excludes completed feeds, sidebar disclosure toggles, vertical operation rows without collapse controls, and active-job appearance/cleanup using a delayed signed-out test response. Real-library behavior after extension reload remains in TODO. No real library records were changed by preview tests.
 
-
 ## Unified section styling
 
 - Section.svelte supplies the common horizontal, wrapping row for operation groups and title rows. section-stack composes these rows vertically. Applied to header operations, page titles, priority controls, search/status rows, category/feed controls, multiselect, and active jobs.
 - main.css owns shared typography, spacing, input styling, dotted gray clickable underlines, and selected-button weight. Native button/input/link semantics remain intact; no wrapper is required for each control. Removed repeated selected-state utility strings and the smaller backup/job typography.
 - User model: sections stack vertically, with horizontally aligned children (title, clickable, text, input). Titles differ by weight; peer text/controls share font size and line height. Operation sections remain non-collapsible; sidebar disclosures are retained.
 - Validation: Svelte check and production build passed. Browser preview confirmed Backup title, plain text, and button all compute to 16px/24px, with dotted decoration on the clickable; screenshot reviewed. Behavior-only tests were not added for this presentation refactor.
-
 
 ## Stable header job column
 

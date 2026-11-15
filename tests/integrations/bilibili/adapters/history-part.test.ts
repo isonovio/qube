@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    normalizeHistory,
-    type HistoryRecord,
-} from "../../../../integrations/bilibili/apis/history.ts";
+import { normalizeHistory, type HistoryRecord } from "../../../../integrations/bilibili/apis/history.ts";
 import { compareHistoryPart } from "../../../../integrations/bilibili/adapters/history-part.ts";
 import type { VideoMetadata } from "../../../../integrations/bilibili/apis/video.ts";
 
@@ -19,11 +16,7 @@ const metadata: VideoMetadata = {
     ],
 };
 
-function history(
-    progress: unknown,
-    duration: unknown,
-    cid: unknown = 202,
-): HistoryRecord {
+function history(progress: unknown, duration: unknown, cid: unknown = 202): HistoryRecord {
     const page = normalizeHistory({
         code: 0,
         data: {
@@ -72,47 +65,18 @@ test("CID is authoritative and conflicts never fall back to a matching part numb
     const record = history(30, 120);
     assert.equal(compareHistoryPart(record, metadata).status, "matched");
     assert.equal(compareHistoryPart(record, metadata).part?.identifier, "202");
-    assert.equal(
-        compareHistoryPart({ ...record, contentId: "999" }, metadata).status,
-        "missing",
-    );
-    assert.equal(
-        compareHistoryPart({ ...record, contentId: "101" }, metadata).status,
-        "conflict",
-    );
-    assert.equal(
-        compareHistoryPart({ ...record, identifier: "BVother" }, metadata)
-            .status,
-        "conflict",
-    );
-    assert.equal(
-        compareHistoryPart({ ...record, contentId: null }, metadata).status,
-        "number-only",
-    );
-    assert.equal(
-        compareHistoryPart({ ...record, contentId: null, part: null }, metadata)
-            .status,
-        "missing",
-    );
-    assert.equal(
-        compareHistoryPart({ ...record, part: null }, metadata).status,
-        "matched",
-    );
+    assert.equal(compareHistoryPart({ ...record, contentId: "999" }, metadata).status, "missing");
+    assert.equal(compareHistoryPart({ ...record, contentId: "101" }, metadata).status, "conflict");
+    assert.equal(compareHistoryPart({ ...record, identifier: "BVother" }, metadata).status, "conflict");
+    assert.equal(compareHistoryPart({ ...record, contentId: null }, metadata).status, "number-only");
+    assert.equal(compareHistoryPart({ ...record, contentId: null, part: null }, metadata).status, "missing");
+    assert.equal(compareHistoryPart({ ...record, part: null }, metadata).status, "matched");
 });
 
 test("duration comparison distinguishes a matched part from a video-wide history duration", () => {
-    assert.equal(
-        compareHistoryPart(history(30, 120), metadata).durationMatches,
-        true,
-    );
-    assert.equal(
-        compareHistoryPart(history(30, 180), metadata).durationMatches,
-        false,
-    );
-    assert.equal(
-        compareHistoryPart(history(30, undefined), metadata).durationMatches,
-        null,
-    );
+    assert.equal(compareHistoryPart(history(30, 120), metadata).durationMatches, true);
+    assert.equal(compareHistoryPart(history(30, 180), metadata).durationMatches, false);
+    assert.equal(compareHistoryPart(history(30, undefined), metadata).durationMatches, null);
     assert.equal(
         compareHistoryPart(history(30, 120), {
             ...metadata,

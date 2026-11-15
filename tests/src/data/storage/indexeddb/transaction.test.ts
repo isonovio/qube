@@ -13,9 +13,7 @@ test("a failed composition rolls back replaced relationships and newly written r
         await deleteDB(name);
     });
     const storage = createStorage(db);
-    await storage.write((access) =>
-        access.replaceItemFeeds("item", ["original"]),
-    );
+    await storage.write((access) => access.replaceItemFeeds("item", ["original"]));
     await assert.rejects(
         storage.write(async (access) => {
             await access.replaceItemFeeds("item", ["replacement"]);
@@ -27,11 +25,6 @@ test("a failed composition rolls back replaced relationships and newly written r
         }),
         /Composition failed/,
     );
-    assert.deepEqual(await db.getAll("itemFeeds"), [
-        { itemId: "item", feedId: "original" },
-    ]);
-    assert.deepEqual(
-        await storage.read((access) => access.loadItemRecords()),
-        [],
-    );
+    assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: "item", feedId: "original" }]);
+    assert.deepEqual(await storage.read((access) => access.loadItemRecords()), []);
 });

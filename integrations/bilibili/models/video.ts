@@ -1,9 +1,4 @@
-import type {
-    Item,
-    ItemFeed,
-    ItemMetadata,
-    ItemStatus,
-} from "../../../src/data/models/item.ts";
+import type { Item, ItemFeed, ItemMetadata, ItemStatus } from "../../../src/data/models/item.ts";
 import type { BilibiliUp } from "./feed.ts";
 
 export type PartMetadata = {

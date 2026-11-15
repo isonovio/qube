@@ -5,10 +5,7 @@ export function createFeedControls() {
     let savingPriority = $state(false);
     let savingCategory = $state(false);
     let error = $state("");
-    async function assignPriority(
-        feedId: string,
-        priority: number | null,
-    ): Promise<void> {
+    async function assignPriority(feedId: string, priority: number | null): Promise<void> {
         if (savingPriority) return;
         savingPriority = true;
         error = "";
@@ -18,19 +15,13 @@ export function createFeedControls() {
                 priority,
             });
         } catch (cause) {
-            error =
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not update priority.";
+            error = cause instanceof Error ? cause.message : "Could not update priority.";
         } finally {
             savingPriority = false;
         }
     }
 
-    async function assignCategory(
-        feedId: string,
-        categoryId: string | null,
-    ): Promise<void> {
+    async function assignCategory(feedId: string, categoryId: string | null): Promise<void> {
         if (savingCategory) return;
         savingCategory = true;
         error = "";
@@ -40,10 +31,7 @@ export function createFeedControls() {
                 categoryId,
             });
         } catch (cause) {
-            error =
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not assign category.";
+            error = cause instanceof Error ? cause.message : "Could not assign category.";
         } finally {
             savingCategory = false;
         }

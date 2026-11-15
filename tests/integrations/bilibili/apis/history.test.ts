@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-    fetchHistoryPage,
-    normalizeHistory,
-    normalizeProgress,
-} from "../../../../integrations/bilibili/apis/history.ts";
+import { fetchHistoryPage, normalizeHistory, normalizeProgress } from "../../../../integrations/bilibili/apis/history.ts";
 
 test("progress requires valid evidence and never rounds partial viewing to completion", () => {
     assert.equal(normalizeProgress(-1, undefined), 1);
@@ -78,33 +74,20 @@ test("empty history is distinct from authentication and malformed-response error
     assert.equal(normalizeHistory({ code: 0, data: { list: [] } }).received, 0);
     assert.throws(() => normalizeHistory({ code: -101 }), /Sign in/);
     assert.throws(() => normalizeHistory({ code: -412 }), /-412/);
-    assert.throws(
-        () => normalizeHistory({ code: 0, data: {} }),
-        /invalid history list/,
-    );
+    assert.throws(() => normalizeHistory({ code: 0, data: {} }), /invalid history list/);
     assert.throws(() => normalizeHistory(null), /Unexpected/);
 });
 
 test("fetch makes one credentialed request and reports transport failures", async (context) => {
-    const request = context.mock.method(
-        globalThis,
-        "fetch",
-        async () =>
-            new Response(JSON.stringify({ code: 0, data: { list: [] } })),
-    );
+    const request = context.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({ code: 0, data: { list: [] } })));
     await fetchHistoryPage();
     assert.equal(request.mock.callCount(), 1);
     const call = request.mock.calls[0];
     assert.ok(call);
     const [url, options] = call.arguments;
-    assert.equal(
-        String(url),
-        "https://api.bilibili.com/x/web-interface/history/cursor?max=0&view_at=0&type=all&ps=30",
-    );
+    assert.equal(String(url), "https://api.bilibili.com/x/web-interface/history/cursor?max=0&view_at=0&type=all&ps=30");
     assert.equal(options?.credentials, "include");
-    request.mock.mockImplementation(
-        async () => new Response("", { status: 403 }),
-    );
+    request.mock.mockImplementation(async () => new Response("", { status: 403 }));
     await assert.rejects(fetchHistoryPage(), /HTTP 403/);
     request.mock.mockImplementation(async () => new Response("<html>"));
     await assert.rejects(fetchHistoryPage(), /unreadable/);
@@ -128,17 +111,8 @@ test("pagination keeps a cursor even when every row is unsupported", () => {
         business: "live",
     });
     assert.equal(page.records.length, 0);
-    for (const cursor of [
-        undefined,
-        {},
-        { max: -1 },
-        { max: 1, view_at: 1.5, business: "archive" },
-    ]) {
-        assert.equal(
-            normalizeHistory({ code: 0, data: { list: [null], cursor } })
-                .nextCursor,
-            null,
-        );
+    for (const cursor of [undefined, {}, { max: -1 }, { max: 1, view_at: 1.5, business: "archive" }]) {
+        assert.equal(normalizeHistory({ code: 0, data: { list: [null], cursor } }).nextCursor, null);
     }
     assert.equal(
         normalizeHistory({
@@ -153,12 +127,7 @@ test("pagination keeps a cursor even when every row is unsupported", () => {
 });
 
 test("next-page requests forward the server cursor with its business type", async (context) => {
-    const mock = context.mock.method(
-        globalThis,
-        "fetch",
-        async () =>
-            new Response(JSON.stringify({ code: 0, data: { list: [] } })),
-    );
+    const mock = context.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({ code: 0, data: { list: [] } })));
     await fetchHistoryPage({ max: 123, viewAt: 1700000000, business: "live" });
     const url = new URL(String(mock.mock.calls[0]!.arguments[0]));
     assert.equal(url.searchParams.get("max"), "123");
@@ -183,11 +152,7 @@ test("history retains covers without inventing publication dates", () => {
     });
     assert.deepEqual(
         result.records.map((record) => record.thumbnailUrl),
-        [
-            "https://i0.hdslb.com/cover.jpg",
-            "https://i0.hdslb.com/fallback.jpg",
-            null,
-        ],
+        ["https://i0.hdslb.com/cover.jpg", "https://i0.hdslb.com/fallback.jpg", null],
     );
     assert.ok(result.records.every((record) => record.publishedAt === null));
 });

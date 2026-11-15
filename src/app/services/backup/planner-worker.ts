@@ -8,10 +8,7 @@ self.onmessage = (event: MessageEvent<PlanRequest>) => {
         response = { plan: prepareBackup(records, previous, chainId, now) };
     } catch (cause) {
         response = {
-            error:
-                cause instanceof Error
-                    ? cause.message
-                    : "Could not compare backup records.",
+            error: cause instanceof Error ? cause.message : "Could not compare backup records.",
         };
     }
     self.postMessage(response);

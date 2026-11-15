@@ -39,23 +39,12 @@ const page = {
 test("load all follows cursors through unsupported pages and stops at empty history", async (context) => {
     const state = access();
     const cursors: string[] = [];
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) => {
-            const url = new URL(String(input));
-            if (url.pathname.endsWith("/nav"))
-                return new Response(JSON.stringify(nav));
-            cursors.push(url.searchParams.get("max")!);
-            return new Response(
-                JSON.stringify(
-                    cursors.length === 1
-                        ? page
-                        : { code: 0, data: { list: [] } },
-                ),
-            );
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith("/nav")) return new Response(JSON.stringify(nav));
+        cursors.push(url.searchParams.get("max")!);
+        return new Response(JSON.stringify(cursors.length === 1 ? page : { code: 0, data: { list: [] } }));
+    });
     const progress: number[] = [];
     await loadAllHistory(
         state.store,
@@ -73,15 +62,11 @@ test("stopping after a saved page leaves its cursor available for resume", async
     const state = access();
     let stopped = false;
     let requests = 0;
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) => {
-            const isHistory = String(input).includes("history/cursor");
-            if (isHistory) requests++;
-            return new Response(JSON.stringify(isHistory ? page : nav));
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        const isHistory = String(input).includes("history/cursor");
+        if (isHistory) requests++;
+        return new Response(JSON.stringify(isHistory ? page : nav));
+    });
     await loadAllHistory(
         state.store,
         async () => {
@@ -96,18 +81,11 @@ test("stopping after a saved page leaves its cursor available for resume", async
 test("a later-page failure preserves the committed cursor and stops loading", async (context) => {
     const state = access();
     let requests = 0;
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) => {
-            if (!String(input).includes("history/cursor"))
-                return new Response(JSON.stringify(nav));
-            requests++;
-            return new Response(
-                JSON.stringify(requests === 1 ? page : { code: -412 }),
-            );
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        if (!String(input).includes("history/cursor")) return new Response(JSON.stringify(nav));
+        requests++;
+        return new Response(JSON.stringify(requests === 1 ? page : { code: -412 }));
+    });
     await assert.rejects(
         loadAllHistory(
             state.store,
@@ -155,21 +133,12 @@ test("catch-up crosses its saved time including ties while retaining older-histo
         [],
     );
     const cursors: string[] = [];
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) => {
-            const url = new URL(String(input));
-            if (url.pathname.endsWith("/nav")) return Response.json(nav);
-            cursors.push(url.searchParams.get("max")!);
-            return Response.json(
-                historyPage(
-                    [200, 100, 90][cursors.length - 1]!,
-                    cursors.length,
-                ),
-            );
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith("/nav")) return Response.json(nav);
+        cursors.push(url.searchParams.get("max")!);
+        return Response.json(historyPage([200, 100, 90][cursors.length - 1]!, cursors.length));
+    });
     const markers: (number | undefined)[] = [];
     await refreshHistory(
         state.store,
@@ -187,21 +156,14 @@ test("catch-up crosses its saved time including ties while retaining older-histo
 
 test("stopped catch-up keeps its old boundary so retry starts at the newest page", async (context) => {
     const state = access();
-    await state.store.applyUpdates(
-        { ...state.current(), historyLatestViewedAt: 100000, historyPages: 1 },
-        [],
-    );
+    await state.store.applyUpdates({ ...state.current(), historyLatestViewedAt: 100000, historyPages: 1 }, []);
     const cursors: string[] = [];
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) => {
-            const url = new URL(String(input));
-            if (url.pathname.endsWith("/nav")) return Response.json(nav);
-            cursors.push(url.searchParams.get("max")!);
-            return Response.json(historyPage(200, 1));
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        const url = new URL(String(input));
+        if (url.pathname.endsWith("/nav")) return Response.json(nav);
+        cursors.push(url.searchParams.get("max")!);
+        return Response.json(historyPage(200, 1));
+    });
     let stopped = false;
     await refreshHistory(
         state.store,
@@ -225,15 +187,11 @@ test("stopped catch-up keeps its old boundary so retry starts at the newest page
 test("first automatic history load establishes recent and older cursors with one page", async (context) => {
     const state = access();
     let requests = 0;
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) => {
-            if (String(input).includes("/nav")) return Response.json(nav);
-            requests++;
-            return Response.json(historyPage(200, 1));
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        if (String(input).includes("/nav")) return Response.json(nav);
+        requests++;
+        return Response.json(historyPage(200, 1));
+    });
     await refreshHistory(
         state.store,
         async () => {},
@@ -246,14 +204,10 @@ test("first automatic history load establishes recent and older cursors with one
 });
 
 test("automatic history never fetches history for an unknown account", async (context) => {
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) => {
-            assert.ok(String(input).includes("/nav"));
-            return Response.json(nav);
-        },
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        assert.ok(String(input).includes("/nav"));
+        return Response.json(nav);
+    });
     await assert.rejects(
         refreshHistory(
             {
@@ -273,19 +227,9 @@ test("automatic history never fetches history for an unknown account", async (co
 
 test("failed catch-up retains its boundary and rejects a repeated source cursor", async (context) => {
     const state = access();
-    await state.store.applyUpdates(
-        { ...state.current(), historyLatestViewedAt: 100000, historyPages: 2 },
-        [],
-    );
+    await state.store.applyUpdates({ ...state.current(), historyLatestViewedAt: 100000, historyPages: 2 }, []);
     let savedPages = 0;
-    context.mock.method(
-        globalThis,
-        "fetch",
-        async (input: string | URL | Request) =>
-            Response.json(
-                String(input).includes("/nav") ? nav : historyPage(200, 1),
-            ),
-    );
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => Response.json(String(input).includes("/nav") ? nav : historyPage(200, 1)));
     await assert.rejects(
         refreshHistory(
             state.store,

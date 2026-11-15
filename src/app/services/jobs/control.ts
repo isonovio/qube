@@ -1,9 +1,6 @@
 import { setJob } from "./state.svelte.ts";
 
-export function createJobControl(
-    id: string,
-    label: (message: string) => string = (message) => message,
-) {
+export function createJobControl(id: string, label: (message: string) => string = (message) => message) {
     let message = "";
     let running = false;
     let stoppable = false;

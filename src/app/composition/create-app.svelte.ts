@@ -15,17 +15,11 @@ export function createApp(): DashboardModel {
         definition,
         runtime: definition.create(),
     }));
-    const registry = createDataRegistry(
-        integrationDefinitions.map((definition) => definition.data),
-    );
+    const registry = createDataRegistry(integrationDefinitions.map((definition) => definition.data));
     const library = createLibraryControl(registry, integrations);
     const backup = createBackupControl();
     const queue = createQueueModel(library, integrations);
-    const sidebar = createSidebarModel(
-        library,
-        () => queue.selected,
-        queue.select,
-    );
+    const sidebar = createSidebarModel(library, () => queue.selected, queue.select);
     let stopNotifications: (() => void) | undefined;
     return {
         get header() {

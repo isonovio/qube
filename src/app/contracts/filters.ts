@@ -7,9 +7,7 @@ export interface FilterLibrary {
     feeds: readonly LibraryFeed[];
     categories: readonly FeedCategory[];
 }
-export type ScopeSection =
-    | { kind: "feed"; feed: LibraryFeed }
-    | { kind: "members"; feeds: LibraryFeed[] };
+export type ScopeSection = { kind: "feed"; feed: LibraryFeed } | { kind: "members"; feeds: LibraryFeed[] };
 export interface ResolvedFilter {
     scope: ItemFilter;
     title: string;

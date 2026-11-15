@@ -30,9 +30,7 @@ export async function loadBackupSettings(): Promise<BackupSettings | null> {
     }
 }
 
-export async function saveBackupSettings(
-    settings: BackupSettings,
-): Promise<void> {
+export async function saveBackupSettings(settings: BackupSettings): Promise<void> {
     const db = await database();
     try {
         await db.put("settings", settings, "active");

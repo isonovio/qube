@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import {
-    refreshDynamics,
-    type DynamicsAccess,
-} from "../../../../integrations/bilibili/adapters/dynamics.ts";
+import { refreshDynamics, type DynamicsAccess } from "../../../../integrations/bilibili/adapters/dynamics.ts";
 import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
 
 const now = 1800000000000;
@@ -76,11 +73,7 @@ function responses(context: TestContext, pages: unknown[]) {
 
 test("initial dynamics covers seven days and commits timestamps only at completion", async (context) => {
     const state = access();
-    const offsets = responses(context, [
-        page(1, 0),
-        page(2, 3 * day),
-        page(3, 8 * day),
-    ]);
+    const offsets = responses(context, [page(1, 0), page(2, 3 * day), page(3, 8 * day)]);
     const ends: (number | undefined)[] = [];
     await refreshDynamics(
         state.store,
@@ -153,10 +146,7 @@ test("interrupted scans resume their saved offset without claiming unfinished co
 
 test("work limit retains a resumable checkpoint and feed exhaustion establishes coverage", async (context) => {
     const state = access();
-    const offsets = responses(context, [
-        page(1, day),
-        { code: 0, data: { items: [], has_more: false } },
-    ]);
+    const offsets = responses(context, [page(1, day), { code: 0, data: { items: [], has_more: false } }]);
     await assert.rejects(
         refreshDynamics(
             state.store,
@@ -216,9 +206,7 @@ test("unknown or changed accounts cannot save dynamics", async (context) => {
     let navs = 0;
     context.mock.method(globalThis, "fetch", async (input: string) => {
         if (!input.includes("/nav")) return Response.json(page(1, 8 * day));
-        return Response.json(
-            ++navs === 3 ? { code: 0, data: { isLogin: true, mid: 2 } } : nav,
-        );
+        return Response.json(++navs === 3 ? { code: 0, data: { isLogin: true, mid: 2 } } : nav);
     });
     const state = access();
     await assert.rejects(
