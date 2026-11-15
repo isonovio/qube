@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { BilibiliUpStatus } from "../../integrations/bilibili/models/feed";
+    import FilterButton from "./FilterButton.svelte";
     import CollapsibleSection from "./CollapsibleSection.svelte";
     import CategoryButtons from "./CategoryButtons.svelte";
     import type { FeedCategory } from "../models/category";
@@ -23,13 +24,13 @@
         Show all filters
     </label>
     {#if showAll || counts.all > 0}
-    <button class="flex items-center justify-between gap-2 text-left " aria-pressed={selected.type === "all"} onclick={() => select({ type: "all" })}><span>ALL</span><span class="shrink-0 tabular-nums" aria-label={`${counts.all} unwatched videos`}>{counts.all}</span></button>
+    <FilterButton label="ALL" count={counts.all} selected={selected.type === "all"} select={() => select({ type: "all" })} />
     {/if}
     {#if visiblePriorities.length}
     <CollapsibleSection title="Priority">
         <div class="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
             {#each visiblePriorities as priority}
-                <button class="flex items-center justify-between gap-2 " aria-label={`${priority === null ? "Unassigned" : `Priority ${priority}`}, ${counts.priorities.get(priority) ?? 0} unwatched videos`} aria-pressed={selected.type === "priority" && selected.priority === priority} onclick={() => select({ type: "priority", priority })}><span>{priority ?? "None"}</span><span class="shrink-0 tabular-nums">{counts.priorities.get(priority) ?? 0}</span></button>
+                <FilterButton label={String(priority ?? "None")} accessibleLabel={priority === null ? "Unassigned" : `Priority ${priority}`} count={counts.priorities.get(priority) ?? 0} selected={selected.type === "priority" && selected.priority === priority} select={() => select({ type: "priority", priority })} />
             {/each}
         </div>
     </CollapsibleSection>
@@ -42,16 +43,14 @@
         <CollapsibleSection title={group.priority === null ? "Unassigned" : `Priority ${group.priority}`}>
             <div class="flex flex-col gap-1">
                 {#each group.feeds as { feed } (feed.id)}
-                    <button class="flex items-center justify-between gap-2 text-left break-words " aria-pressed={selected.type === "feed" && selected.feedId === feed.id} onclick={() => select({ type: "feed", feedId: feed.id })}><span class="min-w-0">{feed.metadata.name}</span><span class="shrink-0 tabular-nums" aria-label={`${counts.feeds.get(feed.id) ?? 0} unwatched videos`}>{counts.feeds.get(feed.id) ?? 0}</span></button>
+                    <FilterButton label={feed.metadata.name} count={counts.feeds.get(feed.id) ?? 0} selected={selected.type === "feed" && selected.feedId === feed.id} select={() => select({ type: "feed", feedId: feed.id })} />
                 {/each}
             </div>
         </CollapsibleSection>
     {/each}
     <CollapsibleSection title="New">
         {#each newFeeds as { feed } (feed.id)}
-            <button class="flex items-center justify-between gap-2 text-left " aria-pressed={selected.type === "feed" && selected.feedId === feed.id} onclick={() => select({ type: "feed", feedId: feed.id })}>
-                <span>{feed.metadata.name}</span><span class="tabular-nums">{counts.feeds.get(feed.id) ?? 0}</span>
-            </button>
+            <FilterButton label={feed.metadata.name} count={counts.feeds.get(feed.id) ?? 0} selected={selected.type === "feed" && selected.feedId === feed.id} select={() => select({ type: "feed", feedId: feed.id })} />
         {/each}
         {#if !newFeeds.length}<p class="text-sm">No unfinished feeds match the sidebar filters.</p>{/if}
     </CollapsibleSection>

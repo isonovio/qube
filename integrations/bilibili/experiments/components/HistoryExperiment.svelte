@@ -2,12 +2,12 @@
     import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
     import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
-    import { type HistoryPage } from "../../api/history";
-    import { UnknownAccountError } from "../../api/account-history";
-    import type { BilibiliSession } from "../../api/account";
+    import { type HistoryPage } from "../../apis/history";
+    import { UnknownAccountError } from "../../adapters/account-history";
+    import type { BilibiliSession } from "../../apis/account";
     import HistoryRecordCard from "./HistoryRecordCard.svelte";
 
-    import type { HistoryLoadRequest, HistoryLoadResult } from "../../history-source";
+    import type { HistoryLoadRequest, HistoryLoadResult } from "../../adapters/history";
 
     import type { BilibiliAccountStatus } from "../../models/account";
 

@@ -1,5 +1,5 @@
 import type { Account, AccountMetadata, AccountStatus } from "../../../src/models/account.ts";
-import type { HistoryCursor } from "../api/history.ts";
+import type { HistoryCursor } from "../apis/history.ts";
 
 export interface BilibiliAccount extends Account {
     integration: "bilibili";

@@ -4,7 +4,7 @@ import { saveFeedMetadata } from "./feed-operations.ts";
 import { reconcileStatus } from "../../integrations/bilibili/models/video-status.ts";
 import type { BilibiliAccountStatus } from "../../integrations/bilibili/models/account.ts";
 import type { BilibiliVideo, BilibiliVideoStatus } from "../../integrations/bilibili/models/video.ts";
-import type { VideoUpdate, HistoryAccess } from "../../integrations/bilibili/history-source.ts";
+import type { VideoUpdate, HistoryAccess } from "../../integrations/bilibili/adapters/history.ts";
 
 export async function applyVideoUpdates(storage: Storage, status: BilibiliAccountStatus, updates: VideoUpdate[]): Promise<void> {
     await writeAccountUpdates(storage, status, async (access) => {

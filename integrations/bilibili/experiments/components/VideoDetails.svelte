@@ -2,11 +2,11 @@
     import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
     import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
-    import { fetchVideo, type VideoMetadata } from "../../api/video";
-    import type { HistoryRecord } from "../../api/history";
+    import { fetchVideo, type VideoMetadata } from "../../apis/video";
+    import type { HistoryRecord } from "../../apis/history";
     import HistoryPartComparison from "./HistoryPartComparison.svelte";
 
-    import { videoSnapshot } from "../../api/video-snapshot";
+    import { videoSnapshot } from "../../adapters/video-snapshot";
 
     interface Props {
         record: HistoryRecord;

@@ -1,3 +1,4 @@
+- [ ] Verify the layered refactor in Brave Beta after reloading: refresh/history/feed loading, account confirmation, Stop, periodic refresh, and backup folder actions.
 - [ ] Verify seven-day dynamics coverage/resume, API refresh changes, New sidebar, and unified sections and stable right-aligned header jobs in Brave Beta after reloading.
 - [ ] Add manual export and restore UI for Qube snapshots and incremental backup chains.
 

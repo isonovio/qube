@@ -1,5 +1,21 @@
 # Qube — AI context
 
+## Current architecture (2026-11-14 refactor)
+
+This map supersedes older paths and architecture descriptions in the historical notes below.
+
+- `integrations/bilibili/apis/`: endpoint calls, response types, and runtime validation. APIs return validated transport data; they do not construct Qube feeds/videos or import app/storage/UI code. `response.ts` shares object parsing. Keep endpoint-specific validation and URL policies intact.
+- `integrations/bilibili/adapters/`: response-to-domain conversion and multi-request workflows. History, followed feeds, dynamics, and creator uploads use access contracts; adapters have no knowledge of IndexedDB or app composition. Separate load-all and refresh modules own those pagination policies. Conversion modules own full/partial inventory flags, collaboration merging, publication/activity distinction, and request timestamps.
+- `integrations/bilibili/controls/`: history, followings, feed-video and combined-refresh actions compose adapters with a common progress/change/stop context. Combined refresh runs history → follows → dynamics; ordinary failures report and continue, unknown accounts stop for confirmation. Automatic following freshness remains one hour; refresh cadence remains five minutes.
+- `src/controls/`: application entry points and reactive controllers for library, Bilibili, selected-feed loading, category editing, backups, and opening the dashboard. Buttons and lifecycle/timer hooks call these controls. Shared `exclusive.ts` owns nonblocking cross-tab locking; `job.ts` owns job progress/stop/disposal. `.svelte.ts` controllers expose reactive getters, keeping markup and local selection/search state in components.
+- `src/app/`: concrete integration composition, storage operations/access implementations, queue queries, metadata scheduling, and backup service composition. `feed-video-operations.ts` now only owns transactional persistence and its adapter access implementation; it no longer makes network requests.
+- `src/storage/`: backend-independent accesses plus separate IndexedDB schema/create/transaction/access modules. Existing atomic reconciliation and cursor commits are retained.
+- Production UI components invoke controls rather than storage or API calls directly. `FilterButton.svelte` shares sidebar label/count/selection/accessibility markup; `Section.svelte` and common styles continue to own operation-row presentation. Removed the unused DashboardLayout/DashboardHeader/VideoQueue/EmptyQueue scaffold. Integration experiments intentionally remain direct diagnostic callers.
+- Tests mirror `apis` and `adapters`; application storage composition tests cover adapter calls through real test IndexedDB. Added control regressions for unknown-account blocking, failure continuation, cancellation between refresh stages, and manual versus automatic lock contention. Adapter tests cover collaborator deduplication and partial creator-upload metadata.
+- No database schema/version changes, migration, endpoint changes, or new package dependencies. No real extension records were modified during verification.
+
+Validation: 156 tests pass; Svelte check reports zero errors/warnings; production build passes. Isolated localhost preview verified category creation/duplicate rejection, feed category/priority edits, single-item and bulk status updates, reload persistence, counts, search, selected-feed job cleanup and request failure display. Preview contains synthetic videos without thumbnail assets. Live authenticated refresh and backup folder permissions were not re-tested; verify those after reloading Brave Beta.
+
 ## Working agreement
 
 Read TODO.md first and follow relevant specifications in ~/Files/workspace/specs.

@@ -4,7 +4,7 @@ import { saveFeedMetadata } from "./feed-operations.ts";
 import { loadBilibiliAccountStatus } from "./source-operations.ts";
 import type { BilibiliAccountStatus } from "../../integrations/bilibili/models/account.ts";
 import type { BilibiliUp } from "../../integrations/bilibili/models/feed.ts";
-import type { FollowingsAccess } from "../../integrations/bilibili/followings-source.ts";
+import type { FollowingsAccess } from "../../integrations/bilibili/adapters/followings.ts";
 
 export async function applyFollowedFeeds(storage: Storage, status: BilibiliAccountStatus, feeds: BilibiliUp[], fetchedAt: number): Promise<void> {
     await writeAccountUpdates(storage, status, async (access) => {

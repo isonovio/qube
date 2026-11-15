@@ -6,8 +6,8 @@ import { openLibrary } from "../../../src/storage/indexeddb/create.ts";
 import { createStorage } from "../../../src/storage/indexeddb/transaction.ts";
 import { approveAccount } from "../../../src/app/account-operations.ts";
 import { applyVideoUpdates, historyAccess } from "../../../src/app/source-operations.ts";
-import { loadHistory, nextAccountStatus } from "../../../integrations/bilibili/history-source.ts";
-import { historyItem, historyStatus } from "../../../integrations/bilibili/api/history-update.ts";
+import { loadHistory, nextAccountStatus } from "../../../integrations/bilibili/adapters/history.ts";
+import { historyItem, historyStatus } from "../../../integrations/bilibili/adapters/history-update.ts";
 import type { Storage } from "../../../src/storage/access.ts";
 import type { BilibiliAccountStatus } from "../../../integrations/bilibili/models/account.ts";
 
@@ -20,7 +20,7 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     return next;
 }
 import { loadSavedItems, setItemState, saveVideoSnapshot } from "../../../src/app/item-operations.ts";
-import type { HistoryPage } from "../../../integrations/bilibili/api/history.ts";
+import type { HistoryPage } from "../../../integrations/bilibili/apis/history.ts";
 import { snapshot } from "../../integrations/bilibili/fixtures.ts";
 
 function page(): HistoryPage {

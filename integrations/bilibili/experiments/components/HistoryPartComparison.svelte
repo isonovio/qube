@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { HistoryRecord } from "../../api/history";
-    import type { VideoMetadata } from "../../api/video";
-    import { compareHistoryPart } from "../../api/history-part";
+    import type { HistoryRecord } from "../../apis/history";
+    import type { VideoMetadata } from "../../apis/video";
+    import { compareHistoryPart } from "../../adapters/history-part";
 
     interface Props {
         record: HistoryRecord;

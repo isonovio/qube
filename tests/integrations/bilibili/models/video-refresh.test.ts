@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
 import { videoId, videoFeeds } from "../../../../integrations/bilibili/models/video.ts";
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
-import { normalizeVideo } from "../../../../integrations/bilibili/api/video.ts";
-import { videoSnapshot } from "../../../../integrations/bilibili/api/video-snapshot.ts";
+import { normalizeVideo } from "../../../../integrations/bilibili/apis/video.ts";
+import { videoSnapshot } from "../../../../integrations/bilibili/adapters/video-snapshot.ts";
 import { createFeedUserState } from "../../../../src/models/feed.ts";
 import { snapshot } from "../fixtures.ts";
 

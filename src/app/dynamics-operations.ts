@@ -1,7 +1,7 @@
 import type { Storage } from "../storage/access.ts";
 import type { BilibiliAccountStatus } from "../../integrations/bilibili/models/account.ts";
 import type { VideoSnapshot } from "../../integrations/bilibili/models/video-refresh.ts";
-import type { DynamicsAccess } from "../../integrations/bilibili/dynamics-source.ts";
+import type { DynamicsAccess } from "../../integrations/bilibili/adapters/dynamics.ts";
 import { writeAccountUpdates } from "./account-operations.ts";
 import { loadBilibiliAccountStatus } from "./source-operations.ts";
 import { reconcileVideoSnapshot, saveItemWithAccess } from "./item-operations.ts";
