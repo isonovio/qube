@@ -8,7 +8,7 @@ export interface ItemCardModel {
     thumbnailUrl: string | null;
     date: string;
     tint: "none" | "recent" | "today" | "week";
-    tone: "normal" | "watched" | "later";
+    tone: "normal" | "watched" | "later" | "ignored";
     feeds: readonly { id: string; name: string; select?: () => void }[];
     actions: readonly ActionControl[];
     playback: { text: string; segments: PlaybackSegment[] } | null;

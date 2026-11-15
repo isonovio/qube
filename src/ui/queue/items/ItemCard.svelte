@@ -9,8 +9,8 @@
     let { model }: Props = $props();
     let card: HTMLElement;
     let failedImage = $state<string | null>(null);
-    const borders = { normal: "border-gray-300", watched: "border-blue-600", later: "border-green-600" };
-    const progressColors = { normal: "bg-black/80", watched: "bg-blue-600", later: "bg-green-600" };
+    const borders = { normal: "border-black", watched: "border-blue-600", later: "border-green-600", ignored: "border-gray-500" };
+    const progressColors = { normal: "bg-black", watched: "bg-blue-600", later: "bg-green-600", ignored: "bg-gray-500" };
     const tints = { none: "", recent: "bg-red-100", today: "bg-orange-100", week: "bg-yellow-100" };
     onMount(() => {
         const observer = new IntersectionObserver((entries) => model.visible(entries.some((entry) => entry.isIntersecting)), { rootMargin: "200px" });

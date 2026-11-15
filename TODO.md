@@ -1,3 +1,4 @@
+- [ ] Verify thumbnail status colors: watched blue, watch later green, unset black, ignored gray; selected status buttons have matching backgrounds and white icons, including on hover.
 - [ ] Verify sidebar section filter counts and their updates when toggling Show all filters.
 - [ ] Verify the queue header and Show all filters remain visible while their panels scroll.
 - [ ] Verify the data/app/UI refactor in Brave Beta after reloading: feed/category panels, status changes, refresh/history/feed loading, account confirmation, Stop, periodic refresh, and backup folder actions.

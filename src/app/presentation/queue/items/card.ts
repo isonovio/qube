@@ -30,7 +30,7 @@ export function itemCard(record: LibraryItem, context: CardContext): ItemCardMod
             const age = summary.sortTime === null ? null : context.now() - summary.sortTime;
             return age === null || age < 0 ? "none" : age < 6 * 3600000 ? "recent" : age < 24 * 3600000 ? "today" : age < 7 * 24 * 3600000 ? "week" : "none";
         },
-        tone: status.state === "watched" ? "watched" : status.state === "watch_later" ? "later" : "normal",
+        tone: status.state === "watched" ? "watched" : status.state === "watch_later" ? "later" : status.state === "ignored" ? "ignored" : "normal",
         get feeds() {
             return summary.feeds.map((feed) => ({
                 ...feed,

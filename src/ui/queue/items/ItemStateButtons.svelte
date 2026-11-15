@@ -4,12 +4,14 @@
         actions: readonly ActionControl[];
     }
     let { actions }: Props = $props();
+    const selectedColors = { check: "var(--color-blue-600)", clock: "var(--color-green-600)", ignore: "var(--color-gray-500)" };
 </script>
 
 <div class="absolute top-2 left-2 flex gap-1">
     {#each actions as action (action.id)}
         <button
-            class="bg-white/70 text-black aria-pressed:bg-white/95 aria-pressed:ring-2 aria-pressed:ring-inset"
+            class={action.selected ? "text-white" : "bg-white/70 text-black"}
+            style:background-color={action.selected ? selectedColors[action.icon ?? "ignore"] : undefined}
             aria-label={action.label}
             title={action.title}
             aria-pressed={action.selected}
