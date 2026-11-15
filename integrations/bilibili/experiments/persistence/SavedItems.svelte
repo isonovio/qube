@@ -1,11 +1,13 @@
 <script lang="ts">
     import ItemView from "../ItemView.svelte";
     import { loadSavedItems, type AppItemRecord } from "../../data/item";
-import { setItemState } from "../../../../src/data/updates/item.ts";
+    import { setItemState } from "../../../../src/data/updates/item.ts";
     import { libraryStorage } from "../../../../src/app/services/storage/library";
     import type { ItemState } from "../../../../src/data/models/item";
 
-    interface Props { revision: number }
+    interface Props {
+        revision: number;
+    }
     let { revision }: Props = $props();
     let items = $state<AppItemRecord[]>([]);
     let error = $state("");
@@ -49,8 +51,13 @@ import { setItemState } from "../../../../src/data/updates/item.ts";
 
 <section class="mt-10 border-t border-line pt-8" aria-labelledby="saved-title">
     <h2 id="saved-title" class="text-xl font-semibold">Saved items experiment</h2>
-    <p class="mt-3 text-sm text-muted">Video details and local flags stay in this browser profile after you close or reload the dashboard. Playback progress stays with each video; automatic completion is not enabled yet.</p>
-    <button class="mt-4 rounded-lg border border-line px-3 py-2 text-sm hover:text-accent disabled:opacity-60" onclick={refresh} disabled={loading || saving}>Refresh saved items</button>
+    <p class="mt-3 text-sm text-muted">
+        Video details and local flags stay in this browser profile after you close or reload the dashboard. Playback progress stays with each video; automatic completion is not
+        enabled yet.
+    </p>
+    <button class="mt-4 rounded-lg border border-line px-3 py-2 text-sm hover:text-accent disabled:opacity-60" onclick={refresh} disabled={loading || saving}
+        >Refresh saved items</button
+    >
     <p class="mt-3 text-sm text-muted" role="status">{loading ? "Reading saved items…" : `${items.length} saved item(s).`}</p>
     {#if error}<p class="mt-3 text-sm text-red-800" role="alert">{error}</p>{/if}
     <ul class="mt-4 grid gap-4">

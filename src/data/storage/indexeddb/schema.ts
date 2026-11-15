@@ -9,12 +9,27 @@ export interface LibrarySchema extends DBSchema {
     accounts: { key: [string, string]; value: AccountRecord["account"] };
     accountStatuses: { key: [string, string]; value: AccountRecord["status"] };
     items: { key: string; value: Item; indexes: { publishedAt: number } };
-    feeds: { key: string; value: { id: string; data: Feed; fetchedAt: number } };
-    itemFeeds: { key: [string, string]; value: ItemFeed; indexes: { itemId: string; feedId: string } };
+    feeds: {
+        key: string;
+        value: { id: string; data: Feed; fetchedAt: number };
+    };
+    itemFeeds: {
+        key: [string, string];
+        value: ItemFeed;
+        indexes: { itemId: string; feedId: string };
+    };
     itemStatuses: { key: string; value: ItemStatus };
     feedUserStates: { key: string; value: FeedUserState };
 }
 
 export type LibraryDatabase = IDBPDatabase<LibrarySchema>;
-export const storeNames = ["items", "itemStatuses", "feeds", "feedUserStates", "itemFeeds", "accounts", "accountStatuses", "categories"] as const;
-
+export const storeNames = [
+    "items",
+    "itemStatuses",
+    "feeds",
+    "feedUserStates",
+    "itemFeeds",
+    "accounts",
+    "accountStatuses",
+    "categories",
+] as const;

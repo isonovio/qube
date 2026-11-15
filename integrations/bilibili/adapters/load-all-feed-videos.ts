@@ -19,4 +19,3 @@ export async function loadAllFeedVideos(
         await new Promise((resolve) => setTimeout(resolve, 500));
     }
 }
-

@@ -16,5 +16,10 @@ export interface FeedUserState {
 }
 
 export function createFeedUserState(feed: Feed): FeedUserState {
-    return { feedId: feed.id, followed: false, priority: null, categoryId: null };
+    return {
+        feedId: feed.id,
+        followed: false,
+        priority: null,
+        categoryId: null,
+    };
 }

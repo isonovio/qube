@@ -1,13 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { videoProgress, formatDuration } from "../../../../integrations/bilibili/models/video-progress.ts";
+import {
+    videoProgress,
+    formatDuration,
+} from "../../../../integrations/bilibili/models/video-progress.ts";
 import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
 import { snapshot, status } from "../fixtures.ts";
 
 function setup() {
     const item = reconcileMetadata(null, snapshot());
     const state = status(item);
-    state.parts["101"] = { latestPlayback: { viewedAt: 2000, positionSeconds: 30, durationSeconds: 60, completionReported: false }, completedAt: null };
+    state.parts["101"] = {
+        latestPlayback: {
+            viewedAt: 2000,
+            positionSeconds: 30,
+            durationSeconds: 60,
+            completionReported: false,
+        },
+        completedAt: null,
+    };
     return { item, state };
 }
 
@@ -16,7 +27,10 @@ test("multipart progress sums recorded positions and keeps individual fractions"
     const progress = videoProgress(item, state);
     assert.equal(progress.watched, 30);
     assert.equal(progress.total, 180);
-    assert.deepEqual(progress.segments.map((part) => part.fraction), [0.5, 0]);
+    assert.deepEqual(
+        progress.segments.map((part) => part.fraction),
+        [0.5, 0],
+    );
     state.state = "watched";
     assert.deepEqual(videoProgress(item, state), progress);
 });
@@ -52,7 +66,10 @@ test("retired parts are excluded and active parts follow metadata order", () => 
     const progress = videoProgress(item, state);
     assert.equal(progress.total, 120);
     assert.equal(progress.watched, 0);
-    assert.deepEqual(progress.segments.map((segment) => segment.id), ["202"]);
+    assert.deepEqual(
+        progress.segments.map((segment) => segment.id),
+        ["202"],
+    );
 });
 
 test("missing metadata uses known part evidence without claiming a complete inventory", () => {
@@ -65,7 +82,12 @@ test("missing metadata uses known part evidence without claiming a complete inve
     assert.equal(progress.watched, 30);
     state.parts = {};
     assert.equal(videoProgress(item, state).total, null);
-    state.unattributedPlayback = { viewedAt: 2000, positionSeconds: 15, durationSeconds: null, completionReported: false };
+    state.unattributedPlayback = {
+        viewedAt: 2000,
+        positionSeconds: 15,
+        durationSeconds: null,
+        completionReported: false,
+    };
     assert.equal(videoProgress(item, state).watched, 15);
     assert.equal(videoProgress(item, state).total, null);
 });

@@ -1,7 +1,9 @@
 import { openDB } from "idb";
 import type { LibraryDatabase, LibrarySchema } from "./schema.ts";
 
-export async function openLibrary(name: string = "qube"): Promise<LibraryDatabase> {
+export async function openLibrary(
+    name: string = "qube",
+): Promise<LibraryDatabase> {
     let unsupportedVersion: number | undefined;
     const db = await openDB<LibrarySchema>(name, 6, {
         upgrade(database, oldVersion, _newVersion, transaction) {
@@ -12,20 +14,30 @@ export async function openLibrary(name: string = "qube"): Promise<LibraryDatabas
                 return;
             }
             database.createObjectStore("categories", { keyPath: "id" });
-            const items = database.createObjectStore("items", { keyPath: "id" });
+            const items = database.createObjectStore("items", {
+                keyPath: "id",
+            });
             items.createIndex("publishedAt", "metadata.publishedAt");
             database.createObjectStore("feeds", { keyPath: "id" });
-            const links = database.createObjectStore("itemFeeds", { keyPath: ["itemId", "feedId"] });
+            const links = database.createObjectStore("itemFeeds", {
+                keyPath: ["itemId", "feedId"],
+            });
             links.createIndex("itemId", "itemId");
             links.createIndex("feedId", "feedId");
             database.createObjectStore("itemStatuses", { keyPath: "itemId" });
             database.createObjectStore("feedUserStates", { keyPath: "feedId" });
-            database.createObjectStore("accounts", { keyPath: ["integration", "accountId"] });
-            database.createObjectStore("accountStatuses", { keyPath: ["integration", "accountId"] });
+            database.createObjectStore("accounts", {
+                keyPath: ["integration", "accountId"],
+            });
+            database.createObjectStore("accountStatuses", {
+                keyPath: ["integration", "accountId"],
+            });
         },
     }).catch((error: unknown) => {
         if (unsupportedVersion !== undefined) {
-            throw new Error(`Database version ${unsupportedVersion} requires the previous migration-capable build. This build supports version 6. Your saved data has not been changed.`);
+            throw new Error(
+                `Database version ${unsupportedVersion} requires the previous migration-capable build. This build supports version 6. Your saved data has not been changed.`,
+            );
         }
         throw error;
     });

@@ -23,7 +23,11 @@
         </div>
         <div>
             <dt class="text-muted">Creators reported by Bilibili</dt>
-            <dd><ul>{#each item.creators as creator (creator.id)}<li>{@render renderFeed(creator)}</li>{/each}</ul></dd>
+            <dd>
+                <ul>
+                    {#each item.creators as creator (creator.id)}<li>{@render renderFeed(creator)}</li>{/each}
+                </ul>
+            </dd>
         </div>
     </dl>
     {#if Object.values(status.parts).some((progress) => progress.latestPlayback) || status.unattributedPlayback}
@@ -32,10 +36,18 @@
             <ul class="mt-2 grid gap-1">
                 {#each Object.entries(status.parts) as [cid, progress]}
                     {#if progress.latestPlayback}
-                        <li>CID {cid} · {progress.latestPlayback.positionSeconds ?? "unknown"}s / {progress.latestPlayback.durationSeconds ?? "unknown"}s · {new Date(progress.latestPlayback.viewedAt).toLocaleString()}{progress.reportedCompletedAt != null ? " · Completion reported (unverified)" : ""}</li>
+                        <li>
+                            CID {cid} · {progress.latestPlayback.positionSeconds ?? "unknown"}s / {progress.latestPlayback.durationSeconds ?? "unknown"}s · {new Date(
+                                progress.latestPlayback.viewedAt,
+                            ).toLocaleString()}{progress.reportedCompletedAt != null ? " · Completion reported (unverified)" : ""}
+                        </li>
                     {/if}
                 {/each}
-                {#if status.unattributedPlayback}<li>Part unknown · {status.unattributedPlayback.positionSeconds ?? "unknown"}s / {status.unattributedPlayback.durationSeconds ?? "unknown"}s · {new Date(status.unattributedPlayback.viewedAt).toLocaleString()}</li>{/if}
+                {#if status.unattributedPlayback}<li>
+                        Part unknown · {status.unattributedPlayback.positionSeconds ?? "unknown"}s / {status.unattributedPlayback.durationSeconds ?? "unknown"}s · {new Date(
+                            status.unattributedPlayback.viewedAt,
+                        ).toLocaleString()}
+                    </li>{/if}
             </ul>
         </details>
     {/if}
@@ -43,7 +55,7 @@
         <summary class="cursor-pointer font-semibold">{parts.length} video part(s)</summary>
         <ul class="mt-2 grid gap-2">
             {#each parts as part (part.identifier)}
-                <li class="break-words">
+                <li class="warp-break-word">
                     <a class="hover:text-accent hover:underline" href={`${item.metadata.url}?p=${part.position}`} target="_blank" rel="noreferrer">{part.position}. {part.title}</a>
                     <span class="text-muted"> · CID {part.identifier} · {part.durationSeconds === null ? "Unknown duration" : `${part.durationSeconds}s`}</span>
                 </li>

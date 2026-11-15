@@ -2,9 +2,22 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { normalizeFeedVideos } from "../../../../integrations/bilibili/apis/feed-videos.ts";
 function payload() {
-    return { code: 0, data: { page: { pn: 1, ps: 30, count: 1 }, list: {
-        vlist: [{ bvid: "BVexample", title: "Video", pic: "//i.example/test.jpg", created: 100 }],
-    } } };
+    return {
+        code: 0,
+        data: {
+            page: { pn: 1, ps: 30, count: 1 },
+            list: {
+                vlist: [
+                    {
+                        bvid: "BVexample",
+                        title: "Video",
+                        pic: "//i.example/test.jpg",
+                        created: 100,
+                    },
+                ],
+            },
+        },
+    };
 }
 
 test("upload rows validate publication time and thumbnail", () => {

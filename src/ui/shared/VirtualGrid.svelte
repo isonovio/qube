@@ -40,15 +40,28 @@
 
     $effect(() => {
         const count = Math.ceil(records.length / columns);
-        const rowKeys = Array.from({ length: count }, (_, index) => records.slice(index * columns, (index + 1) * columns).map(key).join(","));
-        const estimate = ((width - (columns - 1) * 16) / columns) * 9 / 16 + 160;
-        const options = { count, scrollMargin: offset, getScrollElement: () => scrollElement,
-            estimateSize: () => estimate, getItemKey: (index: number) => rowKeys[index]!, gap: 16, overscan: 3 };
-        if (mounted) untrack(() => {
-            virtualizer.setOptions({ ...virtualizer.options, ...options });
-            virtualizer._willUpdate();
-            sync();
-        });
+        const rowKeys = Array.from({ length: count }, (_, index) =>
+            records
+                .slice(index * columns, (index + 1) * columns)
+                .map(key)
+                .join(","),
+        );
+        const estimate = (((width - (columns - 1) * 16) / columns) * 9) / 16 + 160;
+        const options = {
+            count,
+            scrollMargin: offset,
+            getScrollElement: () => scrollElement,
+            estimateSize: () => estimate,
+            getItemKey: (index: number) => rowKeys[index]!,
+            gap: 16,
+            overscan: 3,
+        };
+        if (mounted)
+            untrack(() => {
+                virtualizer.setOptions({ ...virtualizer.options, ...options });
+                virtualizer._willUpdate();
+                sync();
+            });
     });
 
     $effect(() => {
@@ -78,15 +91,23 @@
         }
         layout();
         mounted = true;
-        return () => { observer.disconnect(); cancelAnimationFrame(frame); cleanup(); };
+        return () => {
+            observer.disconnect();
+            cancelAnimationFrame(frame);
+            cleanup();
+        };
     });
 </script>
 
 <div bind:this={container} class="relative w-full" style:height={height + "px"}>
     {#each rows as row (row.key)}
-        <div data-index={row.index} use:measure={row.index} class="absolute left-0 top-0 grid w-full items-start gap-4"
+        <div
+            data-index={row.index}
+            use:measure={row.index}
+            class="absolute left-0 top-0 grid w-full items-start gap-4"
             style:grid-template-columns={"repeat(" + columns + ", minmax(0, 1fr))"}
-            style:transform={"translateY(" + (row.start - offset) + "px)"}>
+            style:transform={"translateY(" + (row.start - offset) + "px)"}
+        >
             {#each records.slice(row.index * columns, (row.index + 1) * columns) as record (key(record))}
                 {@render children(record)}
             {/each}

@@ -2,7 +2,10 @@
     import type { QueueModel } from "../../../app/contracts/queue";
     import VirtualGrid from "../../shared/VirtualGrid.svelte";
     import ItemCard from "./ItemCard.svelte";
-    interface Props { model: QueueModel; scrollElement: HTMLElement | null }
+    interface Props {
+        model: QueueModel;
+        scrollElement: HTMLElement | null;
+    }
     let { model, scrollElement }: Props = $props();
 </script>
 

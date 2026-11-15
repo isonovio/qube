@@ -4,7 +4,10 @@ import { test } from "node:test";
 import { createMetadataQueue } from "../../../../../src/app/services/metadata/queue.ts";
 import type { AppItemRecord } from "../../../../../integrations/bilibili/data/item.ts";
 import { reconcileMetadata } from "../../../../../integrations/bilibili/models/video-refresh.ts";
-import { snapshot, status } from "../../../../integrations/bilibili/fixtures.ts";
+import {
+    snapshot,
+    status,
+} from "../../../../integrations/bilibili/fixtures.ts";
 
 function record(id: string): AppItemRecord {
     const item = reconcileMetadata(null, snapshot());
@@ -15,7 +18,9 @@ function record(id: string): AppItemRecord {
 test("automatic metadata requests are serialized and deduplicated", async () => {
     const calls: string[] = [];
     let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+        release = resolve;
+    });
     const load = createMetadataQueue(async ({ item }) => {
         calls.push(item.id);
         if (item.id === "first") await gate;
@@ -38,7 +43,8 @@ test("failed metadata requests do not loop or block other videos and can be retr
     const calls: string[] = [];
     const load = createMetadataQueue(async ({ item }) => {
         calls.push(item.id);
-        if (item.id === "first" && failures++ === 0) throw new Error("Network failure");
+        if (item.id === "first" && failures++ === 0)
+            throw new Error("Network failure");
     });
     await assert.rejects(load(record("first")), /Network failure/);
     await assert.rejects(load(record("first")), /Network failure/);
@@ -46,7 +52,6 @@ test("failed metadata requests do not loop or block other videos and can be retr
     await load(record("first"), true);
     assert.deepEqual(calls, ["first", "second", "first"]);
 });
-
 
 test("full details expire independently of partial metadata fetches", () => {
     const saved = record("test");

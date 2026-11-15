@@ -23,7 +23,9 @@
             saved = true;
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not save preferences.";
-        } finally { saving = false; }
+        } finally {
+            saving = false;
+        }
     }
 </script>
 
@@ -31,10 +33,10 @@
     <a href={record.feed.metadata.url}>{record.feed.metadata.name}</a>
     <p class="mt-2 text-sm text-muted">{record.preferences.followed ? "Followed" : "Not followed"}</p>
     <div class="mt-3 grid gap-3 sm:grid-cols-2">
-        <label class="grid gap-1 text-sm">Priority (blank means unassigned)
-            <input class="rounded-lg border border-line px-3 py-2" type="number" min="1" step="1" bind:value={priority} disabled={saving} oninput={() => saved = false} />
+        <label class="grid gap-1 text-sm"
+            >Priority (blank means unassigned)
+            <input class="rounded-lg border border-line px-3 py-2" type="number" min="1" step="1" bind:value={priority} disabled={saving} oninput={() => (saved = false)} />
         </label>
-
     </div>
     <button class="mt-3 rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-60" disabled={saving}>{saving ? "Saving…" : "Save preferences"}</button>
     {#if saved}<p class="mt-2 text-sm text-muted" role="status">Preferences saved.</p>{/if}

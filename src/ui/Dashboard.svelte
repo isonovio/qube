@@ -3,7 +3,9 @@
     import Header from "./header/Header.svelte";
     import Sidebar from "./sidebar/Sidebar.svelte";
     import Queue from "./queue/Queue.svelte";
-    interface Props { model: DashboardModel }
+    interface Props {
+        model: DashboardModel;
+    }
     let { model }: Props = $props();
 </script>
 

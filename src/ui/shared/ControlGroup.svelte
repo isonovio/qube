@@ -2,7 +2,9 @@
     import type { ControlGroup } from "../../app/contracts/controls";
     import Section from "./Section.svelte";
     import Control from "./Control.svelte";
-    interface Props { group: ControlGroup }
+    interface Props {
+        group: ControlGroup;
+    }
     let { group }: Props = $props();
 </script>
 

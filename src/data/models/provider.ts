@@ -15,16 +15,28 @@ export interface DataRegistry {
     projectFeed(record: FeedRecord, status: FeedUserState): LibraryFeed;
 }
 
-export function createDataRegistry(providers: readonly DataProvider[]): DataRegistry {
+export function createDataRegistry(
+    providers: readonly DataProvider[],
+): DataRegistry {
     return {
         projectItem(record) {
-            const provider = providers.find((provider) => provider.acceptsItem(record));
-            if (!provider) throw new Error("Unsupported saved item. Its data has not been changed.");
+            const provider = providers.find((provider) =>
+                provider.acceptsItem(record),
+            );
+            if (!provider)
+                throw new Error(
+                    "Unsupported saved item. Its data has not been changed.",
+                );
             return provider.projectItem(record);
         },
         projectFeed(record, status) {
-            const provider = providers.find((provider) => provider.acceptsFeed(record));
-            if (!provider) throw new Error("Unsupported saved feed. Its data has not been changed.");
+            const provider = providers.find((provider) =>
+                provider.acceptsFeed(record),
+            );
+            if (!provider)
+                throw new Error(
+                    "Unsupported saved feed. Its data has not been changed.",
+                );
             return provider.projectFeed(record, status);
         },
     };

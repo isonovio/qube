@@ -11,20 +11,48 @@ import { action } from "../contracts/controls.ts";
 import type { DashboardModel } from "../contracts/dashboard.ts";
 
 export function createApp(): DashboardModel {
-    const integrations = integrationDefinitions.map((definition) => ({ definition, runtime: definition.create() }));
-    const registry = createDataRegistry(integrationDefinitions.map((definition) => definition.data));
+    const integrations = integrationDefinitions.map((definition) => ({
+        definition,
+        runtime: definition.create(),
+    }));
+    const registry = createDataRegistry(
+        integrationDefinitions.map((definition) => definition.data),
+    );
     const library = createLibraryControl(registry, integrations);
     const backup = createBackupControl();
     const queue = createQueueModel(library, integrations);
-    const sidebar = createSidebarModel(library, () => queue.selected, queue.select);
+    const sidebar = createSidebarModel(
+        library,
+        () => queue.selected,
+        queue.select,
+    );
     let stopNotifications: (() => void) | undefined;
     return {
-        get header() { return [
-            { id: "library", title: "Library", controls: [action("refresh", "Refresh", async () => { await library.refresh().catch(() => {}); }, !library.loading)] },
-            backupGroup(backup), ...integrations.flatMap(({ runtime }) => runtime.controls()),
-        ]; },
-        get jobs() { return Object.entries(jobs).map(([id, job]) => ({ id, ...job })); },
-        sidebar, queue: queue.model,
+        get header() {
+            return [
+                {
+                    id: "library",
+                    title: "Library",
+                    controls: [
+                        action(
+                            "refresh",
+                            "Refresh",
+                            async () => {
+                                await library.refresh().catch(() => {});
+                            },
+                            !library.loading,
+                        ),
+                    ],
+                },
+                backupGroup(backup),
+                ...integrations.flatMap(({ runtime }) => runtime.controls()),
+            ];
+        },
+        get jobs() {
+            return Object.entries(jobs).map(([id, job]) => ({ id, ...job }));
+        },
+        sidebar,
+        queue: queue.model,
         start() {
             stopNotifications = startStorageNotifications();
             void library.refresh().catch(() => {});
@@ -34,7 +62,10 @@ export function createApp(): DashboardModel {
         },
         dispose() {
             for (const { runtime } of integrations) runtime.dispose();
-            queue.dispose(); backup.dispose(); library.dispose(); stopNotifications?.();
+            queue.dispose();
+            backup.dispose();
+            library.dispose();
+            stopNotifications?.();
         },
     };
 }

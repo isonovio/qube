@@ -13,6 +13,10 @@ export interface CategoryModel {
     unassigned: CategoryEntry | null;
     create: InputControl;
     save: ActionControl;
-    editing: { input: InputControl; save: ActionControl; cancel: ActionControl } | null;
+    editing: {
+        input: InputControl;
+        save: ActionControl;
+        cancel: ActionControl;
+    } | null;
     error: string;
 }

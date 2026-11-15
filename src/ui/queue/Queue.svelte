@@ -3,7 +3,9 @@
     import Header from "./header/Header.svelte";
     import Items from "./items/Items.svelte";
     import ControlGroup from "../shared/ControlGroup.svelte";
-    interface Props { model: QueueModel }
+    interface Props {
+        model: QueueModel;
+    }
     let { model }: Props = $props();
     let scrollElement = $state<HTMLElement | null>(null);
 </script>

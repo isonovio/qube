@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readRefreshSchedule, finishRefresh, refreshDue } from "../../../integrations/bilibili/scheduling.ts";
+import {
+    readRefreshSchedule,
+    finishRefresh,
+    refreshDue,
+} from "../../../integrations/bilibili/scheduling.ts";
 
 function memory(initial: string | null = null) {
     let value = initial;
-    return { getItem: (_key: string) => value, setItem: (_key: string, next: string) => { value = next; } };
+    return {
+        getItem: (_key: string) => value,
+        setItem: (_key: string, next: string) => {
+            value = next;
+        },
+    };
 }
 
 test("refresh is due five minutes after the last completed run", () => {
@@ -32,7 +41,12 @@ test("success, failure and cancellation retain their previous outcomes", () => {
 });
 
 test("invalid saved settings recover to valid defaults", () => {
-    for (const value of ["{", "null", "[]", '{"minutes":-1,"lastFinishedAt":"bad","lastSuccessAt":-1,"lastError":false}']) {
+    for (const value of [
+        "{",
+        "null",
+        "[]",
+        '{"minutes":-1,"lastFinishedAt":"bad","lastSuccessAt":-1,"lastError":false}',
+    ]) {
         const schedule = readRefreshSchedule(memory(value));
         assert.equal(schedule.lastFinishedAt, null);
         assert.equal(schedule.lastSuccessAt, null);
@@ -41,7 +55,9 @@ test("invalid saved settings recover to valid defaults", () => {
 });
 
 test("old interval preferences do not disable the fixed five-minute schedule", () => {
-    const schedule = readRefreshSchedule(memory('{"minutes":0,"lastFinishedAt":1000}'));
+    const schedule = readRefreshSchedule(
+        memory('{"minutes":0,"lastFinishedAt":1000}'),
+    );
     assert.equal(refreshDue(schedule, 300999), false);
     assert.equal(refreshDue(schedule, 301000), true);
 });

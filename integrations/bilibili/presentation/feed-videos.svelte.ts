@@ -1,13 +1,23 @@
 import { runExclusive } from "../../../src/app/services/scheduling/exclusive.ts";
 import { createJobControl } from "../../../src/app/services/jobs/control.ts";
 import type { BilibiliUp } from "../models/feed";
-import { loadFeedVideosControl, type FeedVideoMode } from "../controls/feed-videos.ts";
+import {
+    loadFeedVideosControl,
+    type FeedVideoMode,
+} from "../controls/feed-videos.ts";
 import { libraryStorage } from "../../../src/app/services/storage/library";
 import { feedVideosAccess } from "../data/feed-video.ts";
 
-export function createFeedVideoControl(feed: BilibiliUp, changed: () => Promise<void>, isBusy: () => boolean, setBusy: (busy: boolean) => void) {
-
-    const job = createJobControl(`feed:${feed.id}`, (message) => `${feed.metadata.name}: ${message}`);
+export function createFeedVideoControl(
+    feed: BilibiliUp,
+    changed: () => Promise<void>,
+    isBusy: () => boolean,
+    setBusy: (busy: boolean) => void,
+) {
+    const job = createJobControl(
+        `feed:${feed.id}`,
+        (message) => `${feed.metadata.name}: ${message}`,
+    );
     let error = $state("");
 
     async function load(mode: FeedVideoMode): Promise<void> {
@@ -17,8 +27,14 @@ export function createFeedVideoControl(feed: BilibiliUp, changed: () => Promise<
             await runExclusive("qube:bilibili:load", async () => {
                 await runLoad(mode);
             });
-        } catch (cause) { error = cause instanceof Error ? cause.message : "Could not start loading videos."; }
-        finally { setBusy(false); }
+        } catch (cause) {
+            error =
+                cause instanceof Error
+                    ? cause.message
+                    : "Could not start loading videos.";
+        } finally {
+            setBusy(false);
+        }
     }
 
     async function runLoad(mode: FeedVideoMode): Promise<void> {
@@ -32,8 +48,19 @@ export function createFeedVideoControl(feed: BilibiliUp, changed: () => Promise<
                 changed,
             });
         } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not load feed videos.";
-        } finally { job.finish(); }
+            error =
+                cause instanceof Error
+                    ? cause.message
+                    : "Could not load feed videos.";
+        } finally {
+            job.finish();
+        }
     }
-    return { load, dispose: job.dispose, get error() { return error; } };
+    return {
+        load,
+        dispose: job.dispose,
+        get error() {
+            return error;
+        },
+    };
 }

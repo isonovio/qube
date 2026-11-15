@@ -1,6 +1,9 @@
 import { setJob } from "./state.svelte.ts";
 
-export function createJobControl(id: string, label: (message: string) => string = (message) => message) {
+export function createJobControl(
+    id: string,
+    label: (message: string) => string = (message) => message,
+) {
     let message = "";
     let running = false;
     let stoppable = false;
@@ -8,10 +11,15 @@ export function createJobControl(id: string, label: (message: string) => string 
     let disposed = false;
 
     function publish(): void {
-        setJob(id, running && !disposed ? {
-            label: label(message),
-            ...(stoppable && !stopped ? { stop } : {}),
-        } : null);
+        setJob(
+            id,
+            running && !disposed
+                ? {
+                      label: label(message),
+                      ...(stoppable && !stopped ? { stop } : {}),
+                  }
+                : null,
+        );
     }
 
     function stop(): void {
@@ -27,9 +35,18 @@ export function createJobControl(id: string, label: (message: string) => string 
             message = value;
             publish();
         },
-        progress(value: string): void { message = value; publish(); },
-        finish(): void { running = false; publish(); },
-        dispose(): void { disposed = true; publish(); },
+        progress(value: string): void {
+            message = value;
+            publish();
+        },
+        finish(): void {
+            running = false;
+            publish();
+        },
+        dispose(): void {
+            disposed = true;
+            publish();
+        },
         stopped: () => stopped || disposed,
         disposed: () => disposed,
     };

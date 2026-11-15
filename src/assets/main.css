@@ -11,7 +11,9 @@
     }
 }
 
-button:not(:disabled) { cursor: pointer; }
+button:not(:disabled) {
+    cursor: pointer;
+}
 button:not(:disabled):hover {
     @apply bg-gray-100;
     outline: 1px dotted var(--color-gray-500);
@@ -21,7 +23,9 @@ button:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 1px;
 }
-button:disabled { opacity: 0.5; }
+button:disabled {
+    opacity: 0.5;
+}
 
 @layer components {
     .dashboard-header {
@@ -38,7 +42,9 @@ button:disabled { opacity: 0.5; }
         text-align: right;
         overflow-wrap: anywhere;
     }
-    .active-jobs .ui-section { justify-content: flex-end; }
+    .active-jobs .ui-section {
+        justify-content: flex-end;
+    }
 
     .section-stack {
         display: flex;
@@ -47,7 +53,8 @@ button:disabled { opacity: 0.5; }
         min-width: 0;
         width: 100%;
     }
-    .ui-section, .control-row {
+    .ui-section,
+    .control-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -60,9 +67,17 @@ button:disabled { opacity: 0.5; }
         font-size: 0.875rem;
         line-height: 1.5;
     }
-    .ui-section :is(h1, h2, h3) { font-size: 1rem; font-weight: 600; }
-    .ui-section-title :is(h1, h2, h3) { font-size: 1.125rem; }
-    .ui-section :is(button, input, select, label) { font-size: inherit; line-height: inherit; }
+    .ui-section :is(h1, h2, h3) {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    .ui-section-title :is(h1, h2, h3) {
+        font-size: 1.125rem;
+    }
+    .ui-section :is(button, input, select, label) {
+        font-size: inherit;
+        line-height: inherit;
+    }
     .control-input {
         min-width: 0;
         padding: 0;
@@ -74,11 +89,15 @@ button:disabled { opacity: 0.5; }
     }
 }
 
-button, .ui-section a, summary {
+button,
+.ui-section a,
+summary {
     text-decoration-line: underline;
     text-decoration-style: dotted;
     text-decoration-color: var(--color-gray-400);
     text-underline-offset: 0.25em;
     text-decoration-thickness: 1px;
 }
-button[aria-pressed="true"] { font-weight: 600; }
+button[aria-pressed="true"] {
+    font-weight: 600;
+}

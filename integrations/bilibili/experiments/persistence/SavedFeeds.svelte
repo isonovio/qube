@@ -1,10 +1,12 @@
 <script lang="ts">
     import { loadSavedFeeds, type AppFeedRecord } from "../../../../src/data/queries/feeds.ts";
-import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
+    import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
     import { libraryStorage } from "../../../../src/app/services/storage/library";
     import FeedPreferences from "./FeedPreferences.svelte";
 
-    interface Props { revision: number }
+    interface Props {
+        revision: number;
+    }
     let { revision }: Props = $props();
     let records = $state<AppFeedRecord[]>([]);
     let loading = $state(true);
@@ -18,22 +20,32 @@ import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
         error = "";
         try {
             const saved = await loadSavedFeeds(await libraryStorage());
-            if (current === request) { records = saved; if (resetDrafts) generation++; }
+            if (current === request) {
+                records = saved;
+                if (resetDrafts) generation++;
+            }
         } catch (cause) {
             if (current === request) error = cause instanceof Error ? cause.message : "Could not load creators.";
-        } finally { if (current === request) loading = false; }
+        } finally {
+            if (current === request) loading = false;
+        }
     }
 
     async function save(feedId: string, priority: number | null): Promise<void> {
         await setFeedPreferences(await libraryStorage(), { feedId, priority });
     }
 
-    $effect(() => { revision; void refresh(); });
+    $effect(() => {
+        revision;
+        void refresh();
+    });
 </script>
 
 <section class="mt-10 border-t border-line pt-8" aria-labelledby="feeds-title">
     <h2 id="feeds-title" class="text-xl font-semibold">Saved creators experiment</h2>
-    <p class="mt-3 text-sm text-muted">Set local priorities for creators found in saved videos. This does not follow or unfollow anyone on Bilibili. Refresh discards unsaved edits.</p>
+    <p class="mt-3 text-sm text-muted">
+        Set local priorities for creators found in saved videos. This does not follow or unfollow anyone on Bilibili. Refresh discards unsaved edits.
+    </p>
     <button class="mt-4 rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-60" onclick={() => refresh(true)} disabled={loading}>Refresh saved creators</button>
     {#if loading}<p class="mt-3 text-sm text-muted" role="status">Loading creators…</p>{/if}
     {#if error}<p class="mt-3 text-sm text-red-800" role="alert">{error}</p>{/if}

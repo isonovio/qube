@@ -1,19 +1,45 @@
 import { setJob } from "../../services/jobs/state.svelte.ts";
-import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus } from "../../services/backup/service";
-import { chooseDirectory, folderPickerAvailable } from "../../../data/storage/filesystem/directory";
+import {
+    startBackups,
+    selectBackupDirectory,
+    clearOldBackups,
+    type BackupStatus,
+} from "../../services/backup/service";
+import {
+    chooseDirectory,
+    folderPickerAvailable,
+} from "../../../data/storage/filesystem/directory";
 
 export function createBackupControl() {
-    let status = $state.raw<BackupStatus>({ directory: null, lastSavedAt: null, busy: false, error: "" });
+    let status = $state.raw<BackupStatus>({
+        directory: null,
+        lastSavedAt: null,
+        busy: false,
+        error: "",
+    });
     let working = $state(false);
     let error = $state("");
     let message = $state("");
     let service: ReturnType<typeof startBackups> | undefined;
-    const cleanup = $effect.root(() => { $effect(() => { setJob("backup", working || status.busy ? { label: "Back up library" } : null); }); });
-    function dispose(): void { cleanup(); service?.stop(); setJob("backup", null); }
+    const cleanup = $effect.root(() => {
+        $effect(() => {
+            setJob(
+                "backup",
+                working || status.busy ? { label: "Back up library" } : null,
+            );
+        });
+    });
+    function dispose(): void {
+        cleanup();
+        service?.stop();
+        setJob("backup", null);
+    }
     const supported = folderPickerAvailable();
 
     function start(): void {
-        service = startBackups((next) => { status = next; });
+        service = startBackups((next) => {
+            status = next;
+        });
     }
 
     async function select(): Promise<void> {
@@ -25,8 +51,14 @@ export function createBackupControl() {
             await selectBackupDirectory(directory);
             service?.request();
         } catch (cause) {
-            if (!(cause instanceof DOMException && cause.name === "AbortError")) error = cause instanceof Error ? cause.message : "Could not select backup folder.";
-        } finally { working = false; }
+            if (!(cause instanceof DOMException && cause.name === "AbortError"))
+                error =
+                    cause instanceof Error
+                        ? cause.message
+                        : "Could not select backup folder.";
+        } finally {
+            working = false;
+        }
     }
 
     async function reconnect(): Promise<void> {
@@ -34,24 +66,61 @@ export function createBackupControl() {
         working = true;
         error = "";
         try {
-            if (await status.directory.requestPermission({ mode: "readwrite" }) !== "granted") throw new Error("Write permission was not granted.");
+            if (
+                (await status.directory.requestPermission({
+                    mode: "readwrite",
+                })) !== "granted"
+            )
+                throw new Error("Write permission was not granted.");
             service?.request();
-        } catch (cause) { error = cause instanceof Error ? cause.message : "Could not reconnect."; }
-        finally { working = false; }
+        } catch (cause) {
+            error =
+                cause instanceof Error ? cause.message : "Could not reconnect.";
+        } finally {
+            working = false;
+        }
     }
 
     async function clear(): Promise<void> {
-        if (!window.confirm("Delete backups older than the latest snapshot in this Qube backup set? The latest snapshot and all later increments will be kept.")) return;
+        if (
+            !window.confirm(
+                "Delete backups older than the latest snapshot in this Qube backup set? The latest snapshot and all later increments will be kept.",
+            )
+        )
+            return;
         working = true;
         error = "";
         message = "";
-        try { message = `Removed ${await clearOldBackups()} older backup files.`; }
-        catch (cause) { error = cause instanceof Error ? cause.message : "Could not remove older backups."; }
-        finally { working = false; }
+        try {
+            message = `Removed ${await clearOldBackups()} older backup files.`;
+        } catch (cause) {
+            error =
+                cause instanceof Error
+                    ? cause.message
+                    : "Could not remove older backups.";
+        } finally {
+            working = false;
+        }
     }
 
-    return { start, dispose, select, reconnect, clear, supported,
-        get status() { return status; }, get working() { return working; },
-        get error() { return error; }, get message() { return message; },
+    return {
+        start,
+        dispose,
+        select,
+        reconnect,
+        clear,
+        supported,
+        get status() {
+            return status;
+        },
+        get working() {
+            return working;
+        },
+        get error() {
+            return error;
+        },
+        get message() {
+            return message;
+        },
     };
 }

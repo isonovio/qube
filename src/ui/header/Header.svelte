@@ -3,7 +3,9 @@
     import Section from "../shared/Section.svelte";
     import ControlGroup from "../shared/ControlGroup.svelte";
     import ActiveJobs from "./ActiveJobs.svelte";
-    interface Props { model: DashboardModel }
+    interface Props {
+        model: DashboardModel;
+    }
     let { model }: Props = $props();
 </script>
 

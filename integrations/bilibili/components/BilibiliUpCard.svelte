@@ -1,7 +1,9 @@
 <script lang="ts">
     import type { BilibiliUp } from "../models/feed";
 
-    interface Props { feed: BilibiliUp }
+    interface Props {
+        feed: BilibiliUp;
+    }
     let { feed }: Props = $props();
 </script>
 

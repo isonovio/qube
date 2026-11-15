@@ -1,4 +1,9 @@
-import type { Item, ItemFeed, ItemMetadata, ItemStatus } from "../../../src/data/models/item.ts";
+import type {
+    Item,
+    ItemFeed,
+    ItemMetadata,
+    ItemStatus,
+} from "../../../src/data/models/item.ts";
 import type { BilibiliUp } from "./feed.ts";
 
 export type PartMetadata = {
@@ -55,5 +60,8 @@ export function videoId(bvid: string): string {
 }
 
 export function videoFeeds(item: BilibiliVideo): ItemFeed[] {
-    return item.creators.map((creator) => ({ itemId: item.id, feedId: creator.id }));
+    return item.creators.map((creator) => ({
+        itemId: item.id,
+        feedId: creator.id,
+    }));
 }

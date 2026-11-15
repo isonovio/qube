@@ -3,7 +3,10 @@ import { videoId } from "../models/video.ts";
 import { bilibiliUp } from "../models/feed.ts";
 import type { VideoMetadata } from "../apis/video.ts";
 
-export function videoSnapshot(metadata: VideoMetadata, fetchedAt: number): VideoSnapshot {
+export function videoSnapshot(
+    metadata: VideoMetadata,
+    fetchedAt: number,
+): VideoSnapshot {
     return {
         id: videoId(metadata.identifier),
         type: "bilibili_video",
@@ -15,7 +18,9 @@ export function videoSnapshot(metadata: VideoMetadata, fetchedAt: number): Video
             publishedAt: metadata.publishedAt,
         },
         fetchedAt,
-        creators: metadata.creators.map((creator) => bilibiliUp(creator.identifier, creator.name, creator.thumbnailUrl)),
+        creators: metadata.creators.map((creator) =>
+            bilibiliUp(creator.identifier, creator.name, creator.thumbnailUrl),
+        ),
         creatorsComplete: true,
         parts: metadata.parts.map((part) => ({
             identifier: part.identifier,

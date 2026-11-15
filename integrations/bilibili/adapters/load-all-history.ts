@@ -1,4 +1,8 @@
-import { loadHistory, type HistoryAccess, type HistoryLoadResult } from "./history.ts";
+import {
+    loadHistory,
+    type HistoryAccess,
+    type HistoryLoadResult,
+} from "./history.ts";
 
 export async function loadAllHistory(
     access: HistoryAccess,
@@ -7,13 +11,15 @@ export async function loadAllHistory(
 ): Promise<HistoryLoadResult | null> {
     let result: HistoryLoadResult | null = null;
     while (!shouldStop()) {
-        result = await loadHistory(access, result
-            ? { mode: "older", accountStatus: result.accountStatus }
-            : { mode: "recent" });
+        result = await loadHistory(
+            access,
+            result
+                ? { mode: "older", accountStatus: result.accountStatus }
+                : { mode: "recent" },
+        );
         await onPage(result);
         if (!result.accountStatus.historyCursor || shouldStop()) break;
         await new Promise((resolve) => setTimeout(resolve, 500));
     }
     return result;
 }
-

@@ -16,5 +16,7 @@ export const itemViews = {
 export const feedViews = {
     bilibili_up: BilibiliUpCard,
 } satisfies {
-    [Type in AppFeed["type"]]: Component<{ feed: Extract<AppFeed, { type: Type }> }>;
+    [Type in AppFeed["type"]]: Component<{
+        feed: Extract<AppFeed, { type: Type }>;
+    }>;
 };

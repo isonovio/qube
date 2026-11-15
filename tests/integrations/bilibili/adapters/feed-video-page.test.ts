@@ -5,8 +5,24 @@ import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 
 test("upload adapter supplies feed identity and partial inventory while preserving pagination", () => {
     const feed = bilibiliUp("10", "Creator");
-    const page = feedVideoPage({ videos: [{ bvid: "BVexample", title: "Video", thumbnailUrl: null, publishedAt: 100 }],
-        page: 2, pageSize: 50, total: 51, hasMore: false }, feed, 200);
+    const page = feedVideoPage(
+        {
+            videos: [
+                {
+                    bvid: "BVexample",
+                    title: "Video",
+                    thumbnailUrl: null,
+                    publishedAt: 100,
+                },
+            ],
+            page: 2,
+            pageSize: 50,
+            total: 51,
+            hasMore: false,
+        },
+        feed,
+        200,
+    );
     assert.equal(page.page, 2);
     assert.equal(page.pageSize, 50);
     assert.equal(page.total, 51);
