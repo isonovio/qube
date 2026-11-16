@@ -20,7 +20,7 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
         await deleteDB(name);
     });
     const storage = createStorage(db);
-    await approveAccount(storage, { integration: "bilibili", accountId: "1" }, "One");
+    await approveAccount(storage, { integration: "bilibili", id: "1" }, "One");
     const original = snapshot();
     await saveVideoSnapshot(storage, original);
     await setItemState(storage, original.id, "watch_later");
@@ -41,17 +41,17 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
             publishedAt: null,
         },
     };
-    await applyDynamics(storage, next, [partial]);
+    await applyDynamics(storage, { integration: "bilibili", id: "1" }, next, [partial]);
     const [saved] = await loadSavedItems(storage);
     assert.equal(saved?.status.state, "watch_later");
     assert.equal(saved?.metadata.title, "New title");
     assert.equal(saved?.metadata.publishedAt, original.metadata.publishedAt);
     assert.equal(saved?.metadata.partsComplete, true);
     assert.deepEqual((await loadBilibiliAccountStatus(storage, "1"))?.dynamicsEndAt, 100);
-    await assert.rejects(applyDynamics(storage, next, []), /changed/);
-    await assert.rejects(applyDynamics(storage, { ...next, accountId: "unknown" }, []), /Confirm/);
+    await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "1" }, next, []), /changed/);
+    await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "unknown" }, next, []), /Confirm/);
     const fresh = { ...partial, id: videoId("BVnew"), bvid: "BVnew" };
-    await assert.rejects(applyDynamics(storage, { ...next, revision: 2, dynamicsEndAt: 200 }, [fresh, { ...fresh, id: "bad" }]), /identity/);
+    await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "1" }, { ...next, revision: 2, dynamicsEndAt: 200 }, [fresh, { ...fresh, id: "bad" }]), /identity/);
     assert.equal(await db.count("itemRecords"), 1);
     assert.deepEqual((await loadBilibiliAccountStatus(storage, "1"))?.dynamicsEndAt, 100);
     assert.equal((await db.get("feedRecords", original.creators[0]!.id))?.status?.followed, false);

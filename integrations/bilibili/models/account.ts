@@ -1,13 +1,12 @@
-import type { Account, AccountMetadata, AccountStatus } from "../../../src/data/models/account.ts";
+import type { AccountIdentity, AccountStatus } from "../../../src/data/models/account.ts";
 import type { HistoryCursor } from "../apis/history.ts";
 
-export interface BilibiliAccount extends Account {
-    integration: "bilibili";
-    metadata: AccountMetadata;
+export function accountIdentity(id: string): AccountIdentity {
+    return { integration: "bilibili", id };
 }
 
 export interface BilibiliAccountStatus extends AccountStatus {
-    integration: "bilibili";
+    revision: number;
     followedFeedIds?: string[];
     followingsFetchedAt?: number;
     historyLatestViewedAt?: number;
@@ -26,4 +25,15 @@ export interface BilibiliAccountStatus extends AccountStatus {
     historySeenCursors: string[];
     historyStopReason: string;
     historyPages: number;
+}
+
+export function accountStatus(status: AccountStatus): BilibiliAccountStatus {
+    return {
+        revision: 0,
+        historyCursor: null,
+        historySeenCursors: [],
+        historyStopReason: "",
+        historyPages: 0,
+        ...status,
+    };
 }

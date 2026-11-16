@@ -101,7 +101,7 @@ export function createBilibiliControl(changed: () => Promise<void>, isBusy: () =
         setBusy(true);
         error = "";
         try {
-            await approveAccount(await libraryStorage(), { integration: "bilibili", accountId: pending.id }, pending.name);
+            await approveAccount(await libraryStorage(), { integration: "bilibili", id: pending.id }, pending.name);
             pending = null;
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not save account.";

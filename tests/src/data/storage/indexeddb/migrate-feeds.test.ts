@@ -56,21 +56,18 @@ test("version seven preserves feed status, avatars, item creators and multi-acco
     const { item, ...expected } = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 8);
+        assert.equal(db.version, 9);
         assert.deepEqual(await db.getAll("feedRecords"), [expected]);
         assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(item.identity), feedId: feedKey(expected.identity) }]);
         assert.deepEqual(await db.get("itemRecords", itemKey(item.identity)), {
             ...item,
             metadata: { ...item.metadata, creators: [{ ...item.metadata.creators[0], id: feedKey(expected.identity) }] },
         });
-        for (const status of await db.getAll("accountStatuses")) {
-            assert.deepEqual(status, {
-                integration: "bilibili",
-                accountId: status.accountId,
-                approvedAt: 1,
-                revision: 3,
-                followedFeedIds: [feedKey(expected.identity)],
-                historyCursor: { max: 100 },
+        for (const account of await db.getAll("accountRecords")) {
+            assert.deepEqual(account, {
+                identity: { integration: "bilibili", id: account.identity.id },
+                metadata: { name: account.identity.id },
+                status: { revision: 3, followedFeedIds: [feedKey(expected.identity)], historyCursor: { max: 100 } },
             });
         }
         assert.deepEqual(await db.getAll("categories"), [{ id: "coding", name: "Coding" }]);

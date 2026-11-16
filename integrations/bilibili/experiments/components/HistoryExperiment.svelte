@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { accountIdentity } from "../../models/account";
     import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
     import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../../models/video";
@@ -36,7 +37,10 @@
         pendingAccount = null;
 
         try {
-            const fetched = await loadHistorySource({ mode: resume ? "resume" : append ? "older" : "recent", accountStatus: accountStatus ?? undefined });
+            const fetched = await loadHistorySource({
+                mode: resume ? "resume" : append ? "older" : "recent",
+                previous: account && accountStatus ? { identity: accountIdentity(account.id), status: accountStatus } : undefined,
+            });
             const page = fetched.page;
             accountStatus = fetched.accountStatus;
             stopped = accountStatus.historyStopReason;

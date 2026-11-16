@@ -1,3 +1,4 @@
+import { accountKey } from "../../models/account.ts";
 import { feedKey } from "../../models/feed.ts";
 import { itemKey } from "../../models/item.ts";
 import type { IDBPTransaction } from "idb";
@@ -13,21 +14,10 @@ export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof store
             return (await tx.objectStore("categories").get(id)) ?? null;
         },
         async loadAccountRecords() {
-            const accounts = await tx.objectStore("accounts").getAll();
-            return Promise.all(
-                accounts.map(async (account) => {
-                    const status = await tx.objectStore("accountStatuses").get([account.integration, account.accountId]);
-                    if (!status) throw new Error("A saved account is missing its status.");
-                    return { account, status };
-                }),
-            );
+            return tx.objectStore("accountRecords").getAll();
         },
         async loadAccountRecord(identity) {
-            const key: [string, string] = [identity.integration, identity.accountId];
-            const [account, status] = await Promise.all([tx.objectStore("accounts").get(key), tx.objectStore("accountStatuses").get(key)]);
-            if (!account && !status) return null;
-            if (!account || !status) throw new Error("Saved account and status are inconsistent.");
-            return { account, status };
+            return (await tx.objectStore("accountRecords").get(accountKey(identity))) ?? null;
         },
         async loadItemRecord(itemId) {
             return (await tx.objectStore("itemRecords").get(itemId)) ?? null;
@@ -53,10 +43,9 @@ export function createWriteAccess(tx: IDBPTransaction<LibrarySchema, typeof stor
         async removeCategory(id) {
             await tx.objectStore("categories").delete(id);
         },
-        async saveAccountRecord({ account, status }) {
-            if (account.integration !== status.integration || account.accountId !== status.accountId) throw new Error("Account and status identities must match.");
-            await tx.objectStore("accounts").put(account);
-            await tx.objectStore("accountStatuses").put(status);
+        async saveAccountRecord(record) {
+            if (!record.identity.integration.trim() || !record.identity.id.trim()) throw new Error("Invalid account identity.");
+            await tx.objectStore("accountRecords").put(record, accountKey(record.identity));
         },
         async saveItemRecord(record) {
             if (!record.identity.integration || !record.identity.id) throw new Error("Invalid item identity.");

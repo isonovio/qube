@@ -19,9 +19,6 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
         name: null,
     });
     const initial: BilibiliAccountStatus = {
-        integration: "bilibili",
-        accountId,
-        approvedAt: stored?.approvedAt ?? 0,
         revision: 0,
         historyCursor: null,
         historySeenCursors: [],
@@ -31,6 +28,7 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     const next = nextAccountStatus(previous ?? initial, page, restart);
     await applyVideoUpdates(
         storage,
+        { integration: "bilibili", id: accountId },
         next,
         page.records.map((row) => ({
             identity: { integration: "bilibili", id: row.identifier },
@@ -77,7 +75,7 @@ async function setup(context: { after: (fn: () => Promise<void>) => void }) {
         await deleteDB(db.name);
     });
     const storage = createStorage(db);
-    await approveAccount(storage, { integration: "bilibili", accountId: "1" }, "One");
+    await approveAccount(storage, { integration: "bilibili", id: "1" }, "One");
     return { db, storage };
 }
 
@@ -98,7 +96,7 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
     [record] = await loadSavedItems(createStorage(reopened));
     assert.equal(record!.status.state, "ignored");
     assert.equal(Object.keys(record!.status.parts).length, 1);
-    assert.deepEqual(await reopened.get("accountStatuses", ["bilibili", "1"]), next);
+    assert.deepEqual((await reopened.get("accountRecords", '["bilibili","1"]'))?.status, next);
 });
 
 test("history preserves richer metadata and watch later; accounts share items but not cursors", async (context) => {
@@ -106,7 +104,7 @@ test("history preserves richer metadata and watch later; accounts share items bu
     const saved = await saveVideoSnapshot(storage, snapshot());
     await setItemState(storage, itemKey(saved.identity), "watch_later");
     const first = await applyPage(storage, "1", page(), null, true, 2000);
-    await approveAccount(storage, { integration: "bilibili", accountId: "2" }, "Two");
+    await approveAccount(storage, { integration: "bilibili", id: "2" }, "Two");
     const otherPage = page();
     otherPage.nextCursor!.max = 8;
     await applyPage(storage, "2", otherPage, null, true, 3000);
@@ -116,14 +114,14 @@ test("history preserves richer metadata and watch later; accounts share items bu
     assert.equal(record!.status.parts["101"]!.reportedCompletedAt, 1000);
     assert.equal("history" in record!.status, false);
     assert.equal(await db.count("itemRecords"), 1);
-    assert.deepEqual(await db.get("accountStatuses", ["bilibili", "1"]), first);
+    assert.deepEqual((await db.get("accountRecords", '["bilibili","1"]'))?.status, first);
 });
 
 test("unknown accounts and stale checkpoints cannot write; failed pages roll back items and checkpoint", async (context) => {
     const { db, storage } = await setup(context);
     await assert.rejects(applyPage(storage, "unknown", page(), null, true, 2000), /Confirm/);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
-    const stores = ["itemRecords", "feedRecords", "itemFeeds", "accountStatuses"] as const;
+    const stores = ["itemRecords", "feedRecords", "itemFeeds", "accountRecords"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(applyPage(storage, "1", page(), null, true, 2000), /another tab/);
     const broken = page();
@@ -184,7 +182,7 @@ test("resume sends the saved account cursor and commits only after final account
         return new Response(JSON.stringify(responses.shift()));
     });
     await assert.rejects(loadHistory(historyAccess(storage), { mode: "resume" }), /Sign in/);
-    assert.deepEqual(await db.get("accountStatuses", ["bilibili", "1"]), first);
+    assert.deepEqual((await db.get("accountRecords", '["bilibili","1"]'))?.status, first);
     responses = [nav, nav, { code: 0, data: { list: [] } }, nav];
     const resumed = await loadHistory(historyAccess(storage), {
         mode: "resume",

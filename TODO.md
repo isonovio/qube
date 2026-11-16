@@ -1,4 +1,4 @@
-- [ ] Verify the item/feed-record migrations in Brave after reloading: retained counts, item statuses, feed priorities/categories/follows/loading cursors, circular feed-header thumbnails, shared-card playback, and continued backups; remove version-6/7 migrations only after confirmation.
+- [ ] Verify the item/feed/account-record migrations in Brave after reloading: retained counts, item statuses, feed priorities/categories/follows/loading cursors, known accounts and their history/dynamics cursors, circular feed-header thumbnails, shared-card playback, and continued backups; remove version-6/7/8 migrations only after confirmation.
 - [ ] Verify thumbnail status colors: watched blue, watch later green, unset black, ignored gray; selected status buttons have matching backgrounds and white icons, including on hover.
 - [ ] Verify sidebar section filter counts and their updates when toggling Show all filters.
 - [ ] Verify the queue header and Show all filters remain visible while their panels scroll.

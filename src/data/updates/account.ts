@@ -1,21 +1,14 @@
-import type { AccountIdentity, AccountRecord } from "../models/account.ts";
+import type { AccountIdentity, AppAccountRecord } from "../models/account.ts";
 import type { Storage, WriteAccess } from "../storage/access.ts";
 
-export async function approveAccount(storage: Storage, identity: AccountIdentity, name: string | null): Promise<AccountRecord> {
-    if (!identity.integration.trim() || !identity.accountId.trim()) throw new Error("Invalid account identity.");
+export async function approveAccount(storage: Storage, identity: AccountIdentity, name: string | null): Promise<AppAccountRecord> {
+    if (!identity.integration.trim() || !identity.id.trim()) throw new Error("Invalid account identity.");
     return storage.write(async (access) => {
         const previous = await access.loadAccountRecord(identity);
-        const record: AccountRecord = {
-            account: {
-                ...previous?.account,
-                ...identity,
-                metadata: { ...previous?.account.metadata, name },
-            },
-            status: previous?.status ?? {
-                ...identity,
-                approvedAt: Date.now(),
-                revision: 0,
-            },
+        const record: AppAccountRecord = {
+            identity,
+            metadata: { ...previous?.metadata, name },
+            status: previous?.status ?? {},
         };
         await access.saveAccountRecord(record);
         return record;

@@ -1,3 +1,5 @@
+import type { AccountIdentity } from "../../../src/data/models/account.ts";
+import { accountIdentity, accountStatus } from "../models/account.ts";
 import { upFeed } from "../models/feed.ts";
 import { bilibiliRecord } from "./provider.ts";
 import { itemKey } from "../../../src/data/models/item.ts";
@@ -9,10 +11,11 @@ import type { BilibiliAccountStatus } from "../models/account.ts";
 import type { BilibiliVideoStatus } from "../models/video.ts";
 import type { VideoUpdate, HistoryAccess } from "../adapters/history.ts";
 
-export async function applyVideoUpdates(storage: Storage, status: BilibiliAccountStatus, updates: VideoUpdate[]): Promise<void> {
-    await writeAccountUpdates(storage, status, async (access) => {
-        const account = await access.loadAccountRecord(status);
-        if (!account || account.status.revision + 1 !== status.revision) {
+export async function applyVideoUpdates(storage: Storage, identity: AccountIdentity, status: BilibiliAccountStatus, updates: VideoUpdate[]): Promise<void> {
+    if (identity.integration !== "bilibili") throw new Error("Unsupported account integration.");
+    await writeAccountUpdates(storage, identity, async (access) => {
+        const account = await access.loadAccountRecord(identity);
+        if (!account || accountStatus(account.status).revision + 1 !== status.revision) {
             throw new Error("Account status was updated in another tab. Resume or load recent history again.");
         }
         for (const update of updates) {
@@ -42,32 +45,24 @@ export async function applyVideoUpdates(storage: Storage, status: BilibiliAccoun
             }
         }
         await access.saveAccountRecord({
-            account: account.account,
+            ...account,
             status: {
                 ...account.status,
                 ...status,
-                approvedAt: account.status.approvedAt,
             },
         });
     });
 }
 
 export async function loadBilibiliAccountStatus(storage: Storage, accountId: string): Promise<BilibiliAccountStatus | null> {
-    const record = await storage.read((access) => access.loadAccountRecord({ integration: "bilibili", accountId }));
+    const record = await storage.read((access) => access.loadAccountRecord(accountIdentity(accountId)));
     if (!record) return null;
-    return {
-        historyCursor: null,
-        historySeenCursors: [],
-        historyStopReason: "",
-        historyPages: 0,
-        ...record.status,
-        integration: "bilibili",
-    } as BilibiliAccountStatus;
+    return accountStatus(record.status);
 }
 
 export function historyAccess(storage: Storage): HistoryAccess {
     return {
         loadAccountStatus: (session) => loadBilibiliAccountStatus(storage, session.id),
-        applyUpdates: (status, updates) => applyVideoUpdates(storage, status, updates),
+        applyUpdates: (identity, status, updates) => applyVideoUpdates(storage, identity, status, updates),
     };
 }

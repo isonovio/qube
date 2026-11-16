@@ -13,9 +13,6 @@ function page(ids: number[], total: number) {
 function access(known: boolean = true) {
     let writes = 0;
     const status: BilibiliAccountStatus = {
-        integration: "bilibili",
-        accountId: "1",
-        approvedAt: 1,
         revision: 0,
         historyCursor: null,
         historySeenCursors: [],
@@ -26,7 +23,8 @@ function access(known: boolean = true) {
         async loadAccountStatus() {
             return known ? status : null;
         },
-        async applyUpdates(next, feeds) {
+        async applyUpdates(identity, next, feeds) {
+            assert.deepEqual(identity, { integration: "bilibili", id: "1" });
             writes++;
             assert.deepEqual(
                 next.followedFeedIds,

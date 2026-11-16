@@ -1,3 +1,5 @@
+import type { AccountIdentity } from "../../../src/data/models/account.ts";
+import { accountStatus } from "../models/account.ts";
 import { upFeed } from "../models/feed.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
 import { writeAccountUpdates } from "../../../src/data/updates/account.ts";
@@ -7,10 +9,11 @@ import type { BilibiliAccountStatus } from "../models/account.ts";
 import type { BilibiliUp } from "../models/feed.ts";
 import type { FollowingsAccess } from "../adapters/followings.ts";
 
-export async function applyFollowedFeeds(storage: Storage, status: BilibiliAccountStatus, feeds: BilibiliUp[], fetchedAt: number): Promise<void> {
-    await writeAccountUpdates(storage, status, async (access) => {
-        const record = await access.loadAccountRecord(status);
-        if (!record || record.status.revision + 1 !== status.revision) throw new Error("Account data changed while loading. Please load followed feeds again.");
+export async function applyFollowedFeeds(storage: Storage, identity: AccountIdentity, status: BilibiliAccountStatus, feeds: BilibiliUp[], fetchedAt: number): Promise<void> {
+    if (identity.integration !== "bilibili") throw new Error("Unsupported account integration.");
+    await writeAccountUpdates(storage, identity, async (access) => {
+        const record = await access.loadAccountRecord(identity);
+        if (!record || accountStatus(record.status).revision + 1 !== status.revision) throw new Error("Account data changed while loading. Please load followed feeds again.");
         const ids = new Set(feeds.map((feed) => feed.id));
         if (ids.size !== feeds.length || status.followedFeedIds?.length !== ids.size || status.followedFeedIds.some((id) => !ids.has(id))) {
             throw new Error("Followed feed identities do not match account status.");
@@ -20,7 +23,7 @@ export async function applyFollowedFeeds(storage: Storage, status: BilibiliAccou
         const affected = new Set([...(previous.followedFeedIds ?? []), ...ids]);
         const followedElsewhere = new Set<string>();
         for (const other of await access.loadAccountRecords()) {
-            if (other.account.integration !== "bilibili" || other.account.accountId === status.accountId) continue;
+            if (other.identity.integration !== "bilibili" || other.identity.id === identity.id) continue;
             for (const id of (other.status as BilibiliAccountStatus).followedFeedIds ?? []) followedElsewhere.add(id);
         }
         for (const id of affected) {
@@ -29,11 +32,10 @@ export async function applyFollowedFeeds(storage: Storage, status: BilibiliAccou
             await access.saveFeed({ ...feed, status: { ...feed.status, followed: ids.has(id) || followedElsewhere.has(id) } });
         }
         await access.saveAccountRecord({
-            account: record.account,
+            ...record,
             status: {
                 ...record.status,
                 ...status,
-                approvedAt: record.status.approvedAt,
             },
         });
     });
@@ -42,6 +44,6 @@ export async function applyFollowedFeeds(storage: Storage, status: BilibiliAccou
 export function followingsAccess(storage: Storage): FollowingsAccess {
     return {
         loadAccountStatus: (session) => loadBilibiliAccountStatus(storage, session.id),
-        applyUpdates: (status, feeds, fetchedAt) => applyFollowedFeeds(storage, status, feeds, fetchedAt),
+        applyUpdates: (identity, status, feeds, fetchedAt) => applyFollowedFeeds(storage, identity, status, feeds, fetchedAt),
     };
 }

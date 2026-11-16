@@ -1,7 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 
-export const collections = ["feedRecords", "itemRecords", "items", "itemStatuses", "feeds", "feedStatuses", "categories", "accounts", "accountStatuses"] as const;
+export const collections = ["accountRecords", "feedRecords", "itemRecords", "items", "itemStatuses", "feeds", "feedStatuses", "categories", "accounts", "accountStatuses"] as const;
 export type Collection = (typeof collections)[number];
 export type BackupRecord = {
     collection: Collection;
@@ -10,7 +10,7 @@ export type BackupRecord = {
 };
 export type BackupPayload = {
     format: "qube-backup";
-    version: 1 | 2 | 3;
+    version: 1 | 2 | 3 | 4;
     chainId: string;
     sequence: number;
     createdAt: number;
@@ -76,7 +76,7 @@ export function prepareBackup(records: BackupRecord[], previous: Checkpoint | nu
     if (!snapshot && !changed.length && !deleted.length) return null;
     const payload: BackupPayload = {
         format: "qube-backup",
-        version: 3,
+        version: 4,
         chainId,
         sequence: (previous?.sequence ?? 0) + 1,
         createdAt: now,
@@ -111,7 +111,7 @@ export async function decodeBackup(blob: Blob): Promise<BackupFile> {
     if (
         !payload ||
         payload.format !== "qube-backup" ||
-        (payload.version !== 1 && payload.version !== 2 && payload.version !== 3) ||
+        (payload.version !== 1 && payload.version !== 2 && payload.version !== 3 && payload.version !== 4) ||
         !/^[a-f0-9-]{36}$/.test(payload.chainId) ||
         !Number.isSafeInteger(payload.sequence) ||
         payload.sequence < 1 ||

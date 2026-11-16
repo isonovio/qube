@@ -8,9 +8,6 @@ const day = 86400000;
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
 function access(fields: Partial<BilibiliAccountStatus> = {}) {
     let status: BilibiliAccountStatus = {
-        integration: "bilibili",
-        accountId: "1",
-        approvedAt: 1,
         revision: 0,
         historyCursor: null,
         historySeenCursors: [],
@@ -22,7 +19,8 @@ function access(fields: Partial<BilibiliAccountStatus> = {}) {
         async loadAccountStatus() {
             return status;
         },
-        async applyUpdates(next) {
+        async applyUpdates(identity, next) {
+            assert.deepEqual(identity, { integration: "bilibili", id: "1" });
             status = next;
         },
     };

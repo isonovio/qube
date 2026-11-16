@@ -7,9 +7,6 @@ import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/mo
 
 function access() {
     let status: BilibiliAccountStatus = {
-        integration: "bilibili",
-        accountId: "1",
-        approvedAt: 1,
         revision: 0,
         historyCursor: null,
         historySeenCursors: [],
@@ -20,7 +17,8 @@ function access() {
         async loadAccountStatus() {
             return status;
         },
-        async applyUpdates(next) {
+        async applyUpdates(identity, next) {
+            assert.deepEqual(identity, { integration: "bilibili", id: "1" });
             status = next;
         },
     };
@@ -123,6 +121,7 @@ function historyPage(viewedAt: number, max: number) {
 test("catch-up crosses its saved time including ties while retaining older-history progress", async (context) => {
     const state = access();
     await state.store.applyUpdates(
+        { integration: "bilibili", id: "1" },
         {
             ...state.current(),
             historyLatestViewedAt: 100000,
@@ -156,7 +155,7 @@ test("catch-up crosses its saved time including ties while retaining older-histo
 
 test("stopped catch-up keeps its old boundary so retry starts at the newest page", async (context) => {
     const state = access();
-    await state.store.applyUpdates({ ...state.current(), historyLatestViewedAt: 100000, historyPages: 1 }, []);
+    await state.store.applyUpdates({ integration: "bilibili", id: "1" }, { ...state.current(), historyLatestViewedAt: 100000, historyPages: 1 }, []);
     const cursors: string[] = [];
     context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
         const url = new URL(String(input));
@@ -227,7 +226,7 @@ test("automatic history never fetches history for an unknown account", async (co
 
 test("failed catch-up retains its boundary and rejects a repeated source cursor", async (context) => {
     const state = access();
-    await state.store.applyUpdates({ ...state.current(), historyLatestViewedAt: 100000, historyPages: 2 }, []);
+    await state.store.applyUpdates({ integration: "bilibili", id: "1" }, { ...state.current(), historyLatestViewedAt: 100000, historyPages: 2 }, []);
     let savedPages = 0;
     context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => Response.json(String(input).includes("/nav") ? nav : historyPage(200, 1)));
     await assert.rejects(
@@ -242,4 +241,17 @@ test("failed catch-up retains its boundary and rejects a repeated source cursor"
     );
     assert.equal(savedPages, 1);
     assert.equal(state.current().historyLatestViewedAt, 100000);
+});
+
+test("older-history requests reject another account's cursor before fetching history", async (context) => {
+    const { loadHistory } = await import("../../../../integrations/bilibili/adapters/history.ts");
+    const state = access();
+    const requested: string[] = [];
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        requested.push(String(input));
+        return Response.json(nav);
+    });
+    await assert.rejects(loadHistory(state.store, { mode: "older", previous: { identity: { integration: "bilibili", id: "2" }, status: state.current() } }), /account changed/);
+    assert.equal(requested.length, 1);
+    assert.ok(requested[0]!.endsWith("/nav"));
 });

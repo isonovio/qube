@@ -1,3 +1,5 @@
+import type { AccountIdentity } from "../../../src/data/models/account.ts";
+import { accountIdentity } from "../models/account.ts";
 import { fetchAccount, type BilibiliSession } from "../apis/account.ts";
 import { UnknownAccountError } from "./account-history.ts";
 import { fetchDynamicsPage } from "./dynamics-page.ts";
@@ -6,7 +8,7 @@ import type { VideoSnapshot } from "../models/video-refresh.ts";
 
 export interface DynamicsAccess {
     loadAccountStatus(account: BilibiliSession): Promise<BilibiliAccountStatus | null>;
-    applyUpdates(status: BilibiliAccountStatus, videos: VideoSnapshot[]): Promise<void>;
+    applyUpdates(identity: AccountIdentity, status: BilibiliAccountStatus, videos: VideoSnapshot[]): Promise<void>;
 }
 
 export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean, maxPages: number = 50): Promise<void> {
@@ -80,7 +82,7 @@ export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: n
                   }
                 : {}),
         };
-        await access.applyUpdates(next, page.videos);
+        await access.applyUpdates(accountIdentity(account.id), next, page.videos);
         status = next;
         pages++;
         loaded += page.videos.length;

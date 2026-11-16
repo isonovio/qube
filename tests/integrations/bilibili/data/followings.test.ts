@@ -17,7 +17,7 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
     });
     await db.put("categories", { id: "coding", name: "Coding" });
     const storage = createStorage(db);
-    for (const accountId of ["1", "2"]) await approveAccount(storage, { integration: "bilibili", accountId }, accountId);
+    for (const accountId of ["1", "2"]) await approveAccount(storage, { integration: "bilibili", id: accountId }, accountId);
     async function save(accountId: string, ids: string[]) {
         const previous = (await followingsAccess(storage).loadAccountStatus({
             id: accountId,
@@ -26,6 +26,7 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
         const feeds = ids.map((id) => bilibiliUp(id, `Creator ${id}`));
         await applyFollowedFeeds(
             storage,
+            { integration: "bilibili", id: accountId },
             {
                 ...previous,
                 revision: previous.revision + 1,
@@ -67,17 +68,18 @@ test("stale updates and failures roll back membership, metadata, and account sta
         name: null,
     }))!;
     await save("1", ["10"]);
-    await assert.rejects(applyFollowedFeeds(storage, { ...previous, revision: 1, followedFeedIds: [] }, [], 1000), /changed/);
+    await assert.rejects(applyFollowedFeeds(storage, { integration: "bilibili", id: "1" }, { ...previous, revision: 1, followedFeedIds: [] }, [], 1000), /changed/);
     const current = (await followingsAccess(storage).loadAccountStatus({
         id: "1",
         name: null,
     }))!;
-    const stores = ["feedRecords", "accountStatuses"] as const;
+    const stores = ["feedRecords", "accountRecords"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     const feeds = [bilibiliUp("20", "New"), { ...bilibiliUp("30", "Invalid"), id: "" }];
     await assert.rejects(
         applyFollowedFeeds(
             storage,
+            { integration: "bilibili", id: "1" },
             {
                 ...current,
                 revision: current.revision + 1,

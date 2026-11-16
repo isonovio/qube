@@ -1,3 +1,4 @@
+import { accountKey } from "../../../../src/data/models/account.ts";
 import { itemKey } from "../../../../src/data/models/item.ts";
 import { itemRecord } from "../fixtures.ts";
 import "fake-indexeddb/auto";
@@ -17,9 +18,9 @@ test("known accounts persist independently across accounts and integrations", as
         await deleteDB(name);
     });
     const storage = createStorage(db);
-    const first = { integration: "bilibili", accountId: "1" };
-    const second = { integration: "bilibili", accountId: "2" };
-    const other = { integration: "other", accountId: "1" };
+    const first = { integration: "bilibili", id: "1" };
+    const second = { integration: "bilibili", id: "2" };
+    const other = { integration: "other", id: "1" };
     assert.equal(await isKnownAccount(storage, first), false);
     const approved = await approveAccount(storage, first, "First");
     assert.equal(await isKnownAccount(storage, second), false);
@@ -27,13 +28,13 @@ test("known accounts persist independently across accounts and integrations", as
     await approveAccount(storage, second, "Second");
     await approveAccount(storage, other, null);
     const renamed = await approveAccount(storage, first, "Renamed");
-    assert.equal(renamed.status.approvedAt, approved.status.approvedAt);
+    assert.deepEqual(renamed.status, approved.status);
     db.close();
     const reopened = await openLibrary(name);
     context.after(() => reopened.close());
-    assert.equal(await reopened.count("accounts"), 3);
+    assert.equal(await reopened.count("accountRecords"), 3);
     for (const identity of [first, second, other]) assert.equal(await isKnownAccount(createStorage(reopened), identity), true);
-    assert.equal((await reopened.get("accounts", [first.integration, first.accountId]))?.metadata.name, "Renamed");
+    assert.equal((await reopened.get("accountRecords", accountKey(first)))?.metadata.name, "Renamed");
 });
 
 test("account-derived writes require known identity and roll back as one transaction", async (context) => {
@@ -44,7 +45,7 @@ test("account-derived writes require known identity and roll back as one transac
         await deleteDB(name);
     });
     const storage = createStorage(db);
-    const identity = { integration: "bilibili", accountId: "1" };
+    const identity = { integration: "bilibili", id: "1" };
     let called = false;
     await assert.rejects(
         writeAccountUpdates(storage, identity, async () => {
@@ -64,8 +65,8 @@ test("account-derived writes require known identity and roll back as one transac
     );
     assert.equal(await db.count("itemRecords"), 0);
     await writeAccountUpdates(storage, identity, (access) => access.saveItemRecord(record));
-    await approveAccount(storage, { ...identity, accountId: "2" }, "Second");
-    await writeAccountUpdates(storage, { ...identity, accountId: "2" }, async (access) => {
+    await approveAccount(storage, { ...identity, id: "2" }, "Second");
+    await writeAccountUpdates(storage, { ...identity, id: "2" }, async (access) => {
         const existing = await access.loadItemRecord(itemKey(record.identity));
         assert.deepEqual(existing, record);
         await access.saveItemRecord({
@@ -78,4 +79,19 @@ test("account-derived writes require known identity and roll back as one transac
         ...record.status,
         state: "ignored",
     });
+});
+
+test("reapproving an account preserves integration status and metadata extensions", async (context) => {
+    const db = await openLibrary(`account-extensions-${crypto.randomUUID()}`);
+    context.after(async () => {
+        db.close();
+        await deleteDB(db.name);
+    });
+    const storage = createStorage(db);
+    const identity = { integration: "bilibili", id: "1" };
+    const status = { revision: 9, historyCursor: { max: 12 }, followedFeedIds: ["creator"] };
+    await storage.write((access) => access.saveAccountRecord({ identity, metadata: { name: "Old", ...{ custom: "retained" } }, status }));
+    const updated = await approveAccount(storage, identity, "New");
+    assert.deepEqual(updated, { identity, metadata: { name: "New", custom: "retained" }, status });
+    assert.deepEqual(await db.get("accountRecords", accountKey(identity)), updated);
 });

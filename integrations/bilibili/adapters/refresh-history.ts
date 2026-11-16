@@ -1,3 +1,4 @@
+import { accountIdentity } from "../models/account.ts";
 import { videoIdentity } from "../models/video.ts";
 import { fetchAccount } from "../apis/account.ts";
 import { fetchAccountHistoryPage, UnknownAccountError } from "./account-history.ts";
@@ -33,6 +34,7 @@ export async function refreshHistory(access: HistoryAccess, onPage: (loaded: num
             historyLatestViewedAt: done ? newest : current.historyLatestViewedAt,
         };
         await access.applyUpdates(
+            accountIdentity(account.id),
             next,
             page.records.map((record) => ({
                 identity: videoIdentity(record.identifier),

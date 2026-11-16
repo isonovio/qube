@@ -32,12 +32,11 @@ test("consistent capture retains all domain collections and integration fields t
                 categoryId: "category",
             },
         });
-        const identity = { integration: "bilibili", accountId: "42" };
+        const identity = { integration: "bilibili", id: "42" };
         await access.saveAccountRecord({
-            account: { ...identity, metadata: { name: "Account" } },
+            identity,
+            metadata: { name: "Account" },
             status: {
-                ...identity,
-                approvedAt: 1,
                 revision: 9,
                 ...{ historyCursor: { max: 123 }, custom: ["retained"] },
             },
@@ -46,7 +45,17 @@ test("consistent capture retains all domain collections and integration fields t
     const captured = await captureLibrary(storage);
     assert.deepEqual(
         new Set(captured.map((record) => record.collection)),
-        new Set(collections.filter((collection) => collection !== "items" && collection !== "itemStatuses" && collection !== "feeds" && collection !== "feedStatuses")),
+        new Set(
+            collections.filter(
+                (collection) =>
+                    collection !== "items" &&
+                    collection !== "itemStatuses" &&
+                    collection !== "feeds" &&
+                    collection !== "feedStatuses" &&
+                    collection !== "accounts" &&
+                    collection !== "accountStatuses",
+            ),
+        ),
     );
     const prepared = prepareBackup(captured, null, crypto.randomUUID(), Date.now())!;
     const recovered = replayBackups([await decodeBackup(await encodeBackup(prepared.file))]);
@@ -76,7 +85,7 @@ test("a version-one backup chain can continue with aggregate item records and re
     old.checkpoint.checksum = old.file.checksum;
     const records = [{ collection: "itemRecords" as const, id: "new-key", value: { identity: { integration: "example", id: "one" }, metadata: {}, status: { state: "watched" } } }];
     const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
-    assert.equal(next.file.payload.version, 3);
+    assert.equal(next.file.payload.version, 4);
     assert.equal(next.file.payload.kind, "increment");
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });
@@ -104,7 +113,31 @@ test("version-two feed backups continue with aggregate feed records and no legac
         },
     ];
     const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
-    assert.equal(next.file.payload.version, 3);
+    assert.equal(next.file.payload.version, 4);
+    assert.equal(next.file.payload.deleted.length, 2);
+    assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
+});
+
+test("version-three backup chains continue with aggregate accounts without legacy duplicates", async () => {
+    const { checksum } = await import("../../../../src/data/backup/format.ts");
+    const chain = crypto.randomUUID();
+    const id = '["bilibili","1"]';
+    const status = { revision: 4, historyCursor: { max: 10 } };
+    const old = prepareBackup(
+        [
+            { collection: "accounts", id, value: { integration: "bilibili", accountId: "1", metadata: { name: "One" } } },
+            { collection: "accountStatuses", id, value: { integration: "bilibili", accountId: "1", approvedAt: 1, ...status } },
+        ],
+        null,
+        chain,
+        1000,
+    )!;
+    old.file.payload.version = 3;
+    old.file.checksum = checksum(old.file.payload);
+    old.checkpoint.checksum = old.file.checksum;
+    const records = [{ collection: "accountRecords" as const, id, value: { identity: { integration: "bilibili", id: "1" }, metadata: { name: "One" }, status } }];
+    const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
+    assert.equal(next.file.payload.version, 4);
     assert.equal(next.file.payload.deleted.length, 2);
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });

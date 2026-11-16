@@ -1,3 +1,4 @@
+import { accountKey } from "../models/account.ts";
 import { feedKey } from "../models/feed.ts";
 import { itemKey } from "../models/item.ts";
 import type { Storage } from "../storage/access.ts";
@@ -17,10 +18,7 @@ export function captureLibrary(storage: Storage): Promise<BackupRecord[]> {
                 id: category.id,
                 value: category,
             });
-        for (const { account, status } of accounts) {
-            const id = JSON.stringify([account.integration, account.accountId]);
-            records.push({ collection: "accounts", id, value: account }, { collection: "accountStatuses", id, value: status });
-        }
+        for (const account of accounts) records.push({ collection: "accountRecords", id: accountKey(account.identity), value: account });
         return records;
     });
 }

@@ -1,13 +1,12 @@
 import type { ItemRecord, FeedRecord } from "../access.ts";
 import type { DBSchema, IDBPDatabase } from "idb";
 import type { ItemFeed } from "../../models/item.ts";
-import type { AccountRecord } from "../../models/account.ts";
+import type { AppAccountRecord } from "../../models/account.ts";
 import type { FeedCategory } from "../../models/category.ts";
 
 export interface LibrarySchema extends DBSchema {
     categories: { key: string; value: FeedCategory };
-    accounts: { key: [string, string]; value: AccountRecord["account"] };
-    accountStatuses: { key: [string, string]; value: AccountRecord["status"] };
+    accountRecords: { key: string; value: AppAccountRecord };
     itemRecords: { key: string; value: ItemRecord; indexes: { publishedAt: number } };
     feedRecords: { key: string; value: FeedRecord };
     itemFeeds: {
@@ -18,4 +17,4 @@ export interface LibrarySchema extends DBSchema {
 }
 
 export type LibraryDatabase = IDBPDatabase<LibrarySchema>;
-export const storeNames = ["itemRecords", "feedRecords", "itemFeeds", "accounts", "accountStatuses", "categories"] as const;
+export const storeNames = ["itemRecords", "feedRecords", "itemFeeds", "accountRecords", "categories"] as const;

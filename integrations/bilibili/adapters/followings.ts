@@ -1,3 +1,5 @@
+import type { AccountIdentity } from "../../../src/data/models/account.ts";
+import { accountIdentity } from "../models/account.ts";
 import { fetchAccount, type BilibiliSession } from "../apis/account.ts";
 import { UnknownAccountError } from "./account-history.ts";
 import { fetchFollowings } from "../apis/followings.ts";
@@ -6,7 +8,7 @@ import { bilibiliUp, type BilibiliUp } from "../models/feed.ts";
 
 export interface FollowingsAccess {
     loadAccountStatus(account: BilibiliSession): Promise<BilibiliAccountStatus | null>;
-    applyUpdates(status: BilibiliAccountStatus, feeds: BilibiliUp[], fetchedAt: number): Promise<void>;
+    applyUpdates(identity: AccountIdentity, status: BilibiliAccountStatus, feeds: BilibiliUp[], fetchedAt: number): Promise<void>;
 }
 
 export async function loadFollowings(
@@ -45,6 +47,7 @@ export async function loadFollowings(
         await new Promise((resolve) => setTimeout(resolve, 500));
     }
     await access.applyUpdates(
+        accountIdentity(account.id),
         {
             ...previous,
             revision: previous.revision + 1,

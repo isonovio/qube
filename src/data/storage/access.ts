@@ -1,6 +1,6 @@
 import type { AppItemRecord, ItemStatus } from "../models/item.ts";
 import type { AppFeedRecord, FeedMetadata } from "../models/feed.ts";
-import type { AccountIdentity, AccountRecord } from "../models/account.ts";
+import type { AccountIdentity, AppAccountRecord } from "../models/account.ts";
 import type { FeedCategory } from "../models/category.ts";
 
 export type ItemRecord = AppItemRecord<unknown, Pick<ItemStatus, "state">>;
@@ -9,8 +9,8 @@ export type FeedRecord = AppFeedRecord<FeedMetadata & { fetchedAt: number }>;
 export interface ReadAccess {
     loadCategories(): Promise<FeedCategory[]>;
     loadCategory(id: string): Promise<FeedCategory | null>;
-    loadAccountRecords(): Promise<AccountRecord[]>;
-    loadAccountRecord(identity: AccountIdentity): Promise<AccountRecord | null>;
+    loadAccountRecords(): Promise<AppAccountRecord[]>;
+    loadAccountRecord(identity: AccountIdentity): Promise<AppAccountRecord | null>;
     loadItemRecord(itemId: string): Promise<ItemRecord | null>;
     loadItemRecords(): Promise<ItemRecord[]>;
     loadFeeds(): Promise<FeedRecord[]>;
@@ -20,7 +20,7 @@ export interface ReadAccess {
 export interface WriteAccess extends ReadAccess {
     saveCategory(category: FeedCategory): Promise<void>;
     removeCategory(id: string): Promise<void>;
-    saveAccountRecord(record: AccountRecord): Promise<void>;
+    saveAccountRecord(record: AppAccountRecord): Promise<void>;
     saveItemRecord(record: ItemRecord): Promise<void>;
     saveFeed(record: FeedRecord): Promise<void>;
     replaceItemFeeds(itemId: string, feedIds: string[]): Promise<void>;

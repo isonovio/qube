@@ -1,3 +1,5 @@
+import type { AccountIdentity } from "../../../src/data/models/account.ts";
+import { accountIdentity } from "../models/account.ts";
 import type { AppItemRecord } from "../../../src/data/models/item.ts";
 import { videoIdentity } from "../models/video.ts";
 import { fetchAccount, type BilibiliSession } from "../apis/account.ts";
@@ -14,14 +16,14 @@ export type HistoryLoadResult = {
 };
 export type HistoryLoadRequest = {
     mode: "recent" | "older" | "resume";
-    accountStatus?: BilibiliAccountStatus;
+    previous?: { identity: AccountIdentity; status: BilibiliAccountStatus };
 };
 
 export type VideoUpdate = AppItemRecord<BilibiliVideoMetadata, BilibiliVideoStatus>;
 
 export interface HistoryAccess {
     loadAccountStatus(account: BilibiliSession): Promise<BilibiliAccountStatus | null>;
-    applyUpdates(status: BilibiliAccountStatus, updates: VideoUpdate[]): Promise<void>;
+    applyUpdates(identity: AccountIdentity, status: BilibiliAccountStatus, updates: VideoUpdate[]): Promise<void>;
 }
 
 export function nextAccountStatus(previous: BilibiliAccountStatus, page: HistoryPage, restart: boolean): BilibiliAccountStatus {
@@ -50,10 +52,10 @@ export async function loadHistory(access: HistoryAccess, input: HistoryLoadReque
     const account = await fetchAccount();
     const current = await access.loadAccountStatus(account);
     if (!current) throw new UnknownAccountError(account);
-    if (input.mode === "older" && input.accountStatus?.accountId !== account.id) {
+    if (input.mode === "older" && (input.previous?.identity.integration !== "bilibili" || input.previous.identity.id !== account.id)) {
         throw new Error("The Bilibili account changed. Load recent history or resume this account's history.");
     }
-    const previous = input.mode === "older" ? input.accountStatus! : current;
+    const previous = input.mode === "older" ? input.previous!.status : current;
     if (input.mode === "resume" && previous.historyPages > 0 && !previous.historyCursor) {
         return { account, page: null, accountStatus: previous };
     }
@@ -66,7 +68,7 @@ export async function loadHistory(access: HistoryAccess, input: HistoryLoadReque
         metadata: historyItem(record, fetchedAt),
         status: historyStatus(record),
     }));
-    await access.applyUpdates(status, updates);
+    await access.applyUpdates(accountIdentity(account.id), status, updates);
     return {
         account: fetched.account,
         page: fetched.page,
