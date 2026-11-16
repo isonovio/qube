@@ -2,8 +2,9 @@ import { feedKey } from "../../src/data/models/feed.ts";
 import { bilibiliUp } from "./models/feed.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../src/app/contracts/integration.ts";
 import { action, type ControlGroup } from "../../src/app/contracts/controls.ts";
-import type { LibraryFeed } from "../../src/data/models/library.ts";
-import { bilibiliData, bilibiliRecord } from "./data/provider.ts";
+import type { FeedView } from "../../src/app/contracts/library.ts";
+import { bilibiliRecord } from "./data/record.ts";
+import { bilibiliLibrary } from "./presentation/provider.ts";
 import { needsMetadata } from "./data/metadata.ts";
 import { fetchVideoSnapshot } from "./adapters/video-details.ts";
 import { saveVideoSnapshot } from "./data/item.ts";
@@ -12,13 +13,13 @@ import { createFeedVideoControl } from "./presentation/feed-videos.svelte.ts";
 import type { BilibiliUpStatus } from "./models/feed.ts";
 
 export const bilibiliIntegration: IntegrationDefinition = {
-    data: bilibiliData,
+    library: bilibiliLibrary,
     create: createRuntime,
 };
 
 function createRuntime(): IntegrationRuntime {
     let busy = $state(false);
-    let feed = $state.raw<LibraryFeed | null>(null);
+    let feed = $state.raw<FeedView | null>(null);
     let feedControl = $state.raw<ReturnType<typeof createFeedVideoControl> | null>(null);
     let automaticStarted = false;
     let stopTimer: (() => void) | undefined;

@@ -1,12 +1,12 @@
 import { itemKey } from "../../../data/models/item.ts";
-import type { LibraryItem } from "../../../data/models/library.ts";
+import type { ItemView } from "../../contracts/library.ts";
 
-export function createVisibleMetadata(items: () => readonly LibraryItem[], load: (record: LibraryItem, retry?: boolean) => Promise<void>) {
+export function createVisibleMetadata(items: () => readonly ItemView[], load: (record: ItemView, retry?: boolean) => Promise<void>) {
     const visible = new Set<string>();
     const states = $state<Record<string, { loading: boolean; error: string }>>({});
     let stopped = false;
     let timer: ReturnType<typeof setInterval> | undefined;
-    async function refresh(record: LibraryItem, retry: boolean = false): Promise<void> {
+    async function refresh(record: ItemView, retry: boolean = false): Promise<void> {
         const id = itemKey(record.identity);
         if (stopped || states[id]?.loading || (!retry && states[id]?.error)) return;
         states[id] = { loading: true, error: "" };
@@ -25,7 +25,7 @@ export function createVisibleMetadata(items: () => readonly LibraryItem[], load:
     return {
         states,
         refresh,
-        visible(record: LibraryItem, value: boolean): void {
+        visible(record: ItemView, value: boolean): void {
             if (value) {
                 visible.add(itemKey(record.identity));
                 void refresh(record);

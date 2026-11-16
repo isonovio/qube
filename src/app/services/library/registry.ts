@@ -1,18 +1,6 @@
-import type { ItemRecord, FeedRecord } from "../storage/access.ts";
-import type { ItemView, LibraryFeed } from "./library.ts";
+import type { LibraryProvider, LibraryRegistry } from "../../contracts/library-provider.ts";
 
-export interface DataProvider {
-    id: string;
-    item(record: ItemRecord): ItemView;
-    projectFeed(record: FeedRecord): LibraryFeed;
-}
-
-export interface DataRegistry {
-    item(record: ItemRecord): ItemView;
-    projectFeed(record: FeedRecord): LibraryFeed;
-}
-
-export function createDataRegistry(providers: readonly DataProvider[]): DataRegistry {
+export function createLibraryRegistry(providers: readonly LibraryProvider[]): LibraryRegistry {
     return {
         item(record) {
             const provider = providers.find((provider) => provider.id === record.identity.integration);

@@ -1,7 +1,7 @@
 import type { AccountIdentity } from "../../../src/data/models/account.ts";
 import { accountIdentity, accountStatus } from "../models/account.ts";
 import { upFeed } from "../models/feed.ts";
-import { bilibiliRecord } from "./provider.ts";
+import { bilibiliRecord } from "./record.ts";
 import { itemKey } from "../../../src/data/models/item.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
 import { writeAccountUpdates } from "../../../src/data/updates/account.ts";

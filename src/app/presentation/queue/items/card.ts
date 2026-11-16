@@ -1,5 +1,6 @@
+import { playbackModel } from "./playback-model.ts";
 import { itemKey } from "../../../../data/models/item.ts";
-import type { LibraryItem } from "../../../../data/models/library.ts";
+import type { ItemView } from "../../../contracts/library.ts";
 import type { ItemState } from "../../../../data/models/item.ts";
 import type { ItemCardModel } from "../../../contracts/cards.ts";
 import { action } from "../../../contracts/controls.ts";
@@ -15,25 +16,25 @@ export interface CardContext {
     selected(id: string): boolean;
     toggle(id: string): void;
     details(id: string): { loading: boolean; error: string } | undefined;
-    retry(record: LibraryItem): Promise<void>;
-    visible(record: LibraryItem, value: boolean): void;
+    retry(record: ItemView): Promise<void>;
+    visible(record: ItemView, value: boolean): void;
 }
 
-export function itemCard(record: LibraryItem, context: CardContext): ItemCardModel {
-    const { metadata: item, identity, status, summary } = record;
+export function itemCard(record: ItemView, context: CardContext): ItemCardModel {
+    const { metadata: item, identity, status, sortTime, feeds } = record;
     return {
         id: itemKey(identity),
         title: item.title,
         url: item.url,
         thumbnailUrl: item.thumbnailUrl,
-        date: summary.sortTime === null ? "Publication date unknown" : summary.timeLabel + formatDateTime(summary.sortTime),
+        date: sortTime === null ? "Publication date unknown" : (item.publishedAt === null ? "Updated " : "") + formatDateTime(sortTime),
         get tint() {
-            const age = summary.sortTime === null ? null : context.now() - summary.sortTime;
+            const age = sortTime === null ? null : context.now() - sortTime;
             return age === null || age < 0 ? "none" : age < 6 * 3600000 ? "recent" : age < 24 * 3600000 ? "today" : age < 7 * 24 * 3600000 ? "week" : "none";
         },
         tone: status.state === "watched" ? "watched" : status.state === "watch_later" ? "later" : status.state === "ignored" ? "ignored" : "normal",
         get feeds() {
-            return summary.feeds.map((feed) => ({
+            return feeds.map((feed) => ({
                 ...feed,
                 ...(context.followed(feed.id) ? { select: () => context.selectFeed(feed.id) } : {}),
             }));
@@ -61,7 +62,7 @@ export function itemCard(record: LibraryItem, context: CardContext): ItemCardMod
                 title: status.state === state ? `${label} — click to mark unwatched` : label,
             }));
         },
-        playback: summary.playback,
+        playback: playbackModel(record),
         get selecting() {
             return context.selecting();
         },

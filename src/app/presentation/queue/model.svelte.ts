@@ -6,8 +6,8 @@ import type { IntegrationDefinition, IntegrationRuntime } from "../../contracts/
 import type { QueueModel, QueueSection } from "../../contracts/queue.ts";
 import type { QueueFilter } from "../../contracts/filters.ts";
 import { action } from "../../contracts/controls.ts";
-import { queryItems } from "../../../data/queries/filters.ts";
-import { countStatuses, priorities, type StatusFilter } from "../../../data/queries/queue.ts";
+import { queryItems } from "../../services/library/filters.ts";
+import { countStatuses, priorities, type StatusFilter } from "../../services/library/queue.ts";
 import { allFilter } from "./filters/all.ts";
 import { feedFilter } from "./filters/feed.ts";
 import { createCategoryModel } from "../categories/model.svelte.ts";
@@ -63,7 +63,7 @@ export function createQueueModel(
         $effect(() => {
             const feed = activeFeed;
             untrack(() => {
-                for (const integration of integrations) integration.runtime.openFeed(feed && integration.definition.data.id === feed.identity.integration ? feed : null);
+                for (const integration of integrations) integration.runtime.openFeed(feed && integration.definition.library.id === feed.identity.integration ? feed : null);
             });
         });
     });

@@ -1,5 +1,5 @@
 import { integrationDefinitions } from "./integrations.ts";
-import { createDataRegistry } from "../../data/models/provider.ts";
+import { createLibraryRegistry } from "../services/library/registry.ts";
 import { createLibraryControl } from "../controls/library/control.svelte.ts";
 import { createBackupControl } from "../controls/backup/control.svelte.ts";
 import { startStorageNotifications } from "../services/storage/library.ts";
@@ -15,7 +15,7 @@ export function createApp(): DashboardModel {
         definition,
         runtime: definition.create(),
     }));
-    const registry = createDataRegistry(integrationDefinitions.map((definition) => definition.data));
+    const registry = createLibraryRegistry(integrationDefinitions.map((definition) => definition.library));
     const library = createLibraryControl(registry, integrations);
     const backup = createBackupControl();
     const queue = createQueueModel(library, integrations);

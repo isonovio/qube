@@ -1,5 +1,4 @@
 import type { ActionControl } from "./controls.ts";
-import type { PlaybackSegment } from "../../data/models/library.ts";
 
 export interface ItemCardModel {
     id: string;
@@ -20,4 +19,12 @@ export interface ItemCardModel {
     detailError: string;
     retry: ActionControl;
     visible(value: boolean): void;
+}
+
+export interface PlaybackSegment {
+    id: string;
+    label: string;
+    weight: number;
+    fraction: number | null;
+    text: string;
 }

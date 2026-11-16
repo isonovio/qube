@@ -1,4 +1,4 @@
-import type { ItemMetadata, ItemStatus } from "../models/item.ts";
+import type { ItemMetadata, ItemStatus } from "../../../../data/models/item.ts";
 
 export type PartPlayback = { duration: number | null; watched: number | null; fraction: number | null };
 

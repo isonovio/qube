@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { videoProgress } from "../../../../integrations/bilibili/models/video-progress.ts";
-import { formatDuration } from "../../../../src/data/queries/playback.ts";
+import { formatDuration } from "../../../../src/app/presentation/queue/items/playback.ts";
 import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
 import { snapshot, status } from "../fixtures.ts";
 

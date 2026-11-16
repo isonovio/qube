@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { summarizeItem } from "../../../../src/data/queries/item-summary.ts";
-import { itemRecord } from "../fixtures.ts";
-import type { ItemView } from "../../../../src/data/models/library.ts";
+import { playbackModel } from "../../../../../../src/app/presentation/queue/items/playback-model.ts";
+import { itemRecord } from "../../../../data/fixtures.ts";
+import type { ItemView } from "../../../../../../src/app/contracts/library.ts";
 
 test("shared cards need only minimal parts and positions; view calculations never mutate their input", () => {
     const record = itemRecord("same-id", "another-integration");
@@ -13,15 +13,15 @@ test("shared cards need only minimal parts and positions; view calculations neve
     record.status.parts = [{ position: 30 }, { position: 15 }];
     const original = structuredClone(record);
     const view: ItemView = { ...record, feeds: [], sortTime: null, duration: () => 180 };
-    assert.equal(summarizeItem(view).summary.playback?.text, "0:45 / 3:00");
+    assert.equal(playbackModel(view)?.text, "0:45 / 3:00");
     assert.deepEqual(
-        summarizeItem(view).summary.playback?.segments.map((part) => part.fraction),
+        playbackModel(view)?.segments.map((part) => part.fraction),
         [0.25, 0.25],
     );
     assert.deepEqual(record, original);
     assert.equal("summary" in record, false);
     record.status.state = "watched";
-    assert.equal(summarizeItem(view).summary.playback?.segments[0]?.fraction, 0.25);
+    assert.equal(playbackModel(view)?.segments[0]?.fraction, 0.25);
 });
 
 test("unknown total duration is not replaced by a sum of visible parts", () => {
@@ -29,8 +29,8 @@ test("unknown total duration is not replaced by a sum of visible parts", () => {
     record.metadata.parts = [{ duration: 120, position: 1 }];
     record.status.parts = [{ position: 30 }];
     const view: ItemView = { ...record, feeds: [], sortTime: null, duration: () => null };
-    assert.equal(summarizeItem(view).summary.playback?.text, "0:30 / —");
-    assert.equal(summarizeItem(view).summary.playback?.segments[0]?.fraction, 0.25);
+    assert.equal(playbackModel(view)?.text, "0:30 / —");
+    assert.equal(playbackModel(view)?.segments[0]?.fraction, 0.25);
 });
 
 test("missing or invalid playback positions remain unknown and zero duration keeps its segment visible", () => {
@@ -41,7 +41,7 @@ test("missing or invalid playback positions remain unknown and zero duration kee
     ];
     record.status.parts = [{ position: 0 }, { position: 150 }];
     const view: ItemView = { ...record, feeds: [], sortTime: null, duration: () => 120 };
-    const playback = summarizeItem(view).summary.playback!;
+    const playback = playbackModel(view)!;
     assert.equal(playback.text, "— / 2:00");
     assert.deepEqual(
         playback.segments.map((part) => part.fraction),
@@ -52,5 +52,5 @@ test("missing or invalid playback positions remain unknown and zero duration kee
         [1, 1],
     );
     record.status.parts = [];
-    assert.equal(summarizeItem(view).summary.playback?.segments[1]?.fraction, null);
+    assert.equal(playbackModel(view)?.segments[1]?.fraction, null);
 });

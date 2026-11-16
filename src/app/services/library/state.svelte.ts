@@ -1,17 +1,17 @@
 import { itemKey } from "../../../data/models/item.ts";
-import type { LibraryItem as AppItemRecord, LibraryFeed as AppFeedRecord } from "../../../data/models/library.ts";
-import type { DataRegistry } from "../../../data/models/provider.ts";
+import type { ItemView, FeedView } from "../../contracts/library.ts";
+import type { LibraryRegistry } from "../../contracts/library-provider.ts";
 import type { FeedCategory } from "../../../data/models/feed-category.ts";
-import { loadLibraryItems, loadLibraryFeeds } from "../../../data/queries/library.ts";
+import { loadLibraryItems, loadLibraryFeeds } from "./load.ts";
 import { loadCategories } from "../../../data/queries/categories.ts";
 import { emptyChanges } from "../../../data/storage/changes.ts";
 import { libraryStorage, subscribeLibraryChanges } from "../storage/library.ts";
 import { setJob } from "../jobs/state.svelte.ts";
 
-export function createLibraryService(registry: DataRegistry) {
-    let items = $state.raw<AppItemRecord[]>([]);
+export function createLibraryService(registry: LibraryRegistry) {
+    let items = $state.raw<ItemView[]>([]);
     let categories = $state.raw<FeedCategory[]>([]);
-    let feeds = $state.raw<AppFeedRecord[]>([]);
+    let feeds = $state.raw<FeedView[]>([]);
     let loading = $state(true);
     let error = $state("");
     let changes = emptyChanges();

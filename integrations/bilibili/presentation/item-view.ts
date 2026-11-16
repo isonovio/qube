@@ -1,5 +1,5 @@
-import type { ItemView } from "../../../src/data/models/library.ts";
-import type { AppItemRecord } from "./provider.ts";
+import type { ItemView } from "../../../src/app/contracts/library.ts";
+import type { AppItemRecord } from "../data/record.ts";
 import { videoProgress } from "../models/video-progress.ts";
 
 export function itemView(record: AppItemRecord): ItemView {

@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../models/video";
     import { videoProgress } from "../models/video-progress";
-    import { formatDuration } from "../../../src/data/queries/playback";
+    import { formatDuration } from "../../../src/app/presentation/queue/items/playback";
 
     interface Props {
         item: BilibiliVideoMetadata;

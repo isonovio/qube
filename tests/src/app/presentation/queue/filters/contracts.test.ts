@@ -4,15 +4,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { categoryFilter } from "../../../../../../src/app/presentation/queue/filters/category.ts";
 import { feedFilter } from "../../../../../../src/app/presentation/queue/filters/feed.ts";
-import { queryItems } from "../../../../../../src/data/queries/filters.ts";
-import type { LibraryFeed, LibraryItem } from "../../../../../../src/data/models/library.ts";
+import { queryItems } from "../../../../../../src/app/services/library/filters.ts";
+import type { FeedView, ItemView } from "../../../../../../src/app/contracts/library.ts";
 
-function feed(id: string, categoryId: string | null): LibraryFeed {
+function feed(id: string, categoryId: string | null): FeedView {
     return {
         identity: { integration: "example", id },
         metadata: { name: id, url: "https://example.com", thumbnailUrl: "https://example.com/avatar.png" },
-        history: "unsupported",
-        status: { categoryId, priority: null, followed: true },
+        status: { itemsLoadState: "unsupported", categoryId, priority: null, followed: true },
     };
 }
 
@@ -45,14 +44,13 @@ test("unfollowing a selected feed invalidates its panel and falls back to all", 
 });
 
 test("custom matching behavior works without registering another filter variant", () => {
-    const items: LibraryItem[] = [null, 10, 20].map((time, index) => ({
+    const items: ItemView[] = [null, 10, 20].map((time, index) => ({
         identity: { integration: "example", id: String(index) },
         metadata: { title: "Example", url: "", thumbnailUrl: null, publishedAt: time, parts: [] },
         status: { state: "unwatched", parts: [] },
         feeds: [],
         sortTime: time,
         duration: () => null,
-        summary: { feeds: [], sortTime: time, timeLabel: "", playback: null },
     }));
     const result = queryItems(items, {
         matches: (item) => item.identity.id !== "1",

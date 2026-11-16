@@ -2,12 +2,12 @@ import { upFeed } from "../models/feed.ts";
 import { saveItem, type ItemUpdate } from "../../../src/data/updates/item.ts";
 import type { ItemStatus } from "../../../src/data/models/item.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
-import { bilibiliRecord, type AppItemRecord } from "./provider.ts";
+import { bilibiliRecord, type AppItemRecord } from "./record.ts";
 import { bilibiliVideoIntegration } from "../index.ts";
 import { videoIdentity } from "../models/video.ts";
 import type { BilibiliVideoStatus } from "../models/video.ts";
 import type { VideoSnapshot } from "../models/video-refresh.ts";
-export type { AppItemRecord } from "./provider.ts";
+export type { AppItemRecord } from "./record.ts";
 
 export async function saveVideoSnapshot(storage: Storage, snapshot: VideoSnapshot): Promise<AppItemRecord> {
     return bilibiliRecord(await saveItem(storage, snapshot.id, (metadata, status) => reconcileVideoSnapshot(metadata, status, snapshot)));

@@ -1,36 +1,35 @@
-import { feedKey } from "../../../../src/data/models/feed.ts";
-import { summarizeItem } from "../../../../src/data/queries/item-summary.ts";
-import { queryItems } from "../../../../src/data/queries/filters.ts";
-import type { LibraryItem } from "../../../../src/data/models/library.ts";
-import type { QueueFilter } from "../../../../src/app/contracts/filters.ts";
-import type { StatusFilter } from "../../../../src/data/queries/queue.ts";
-import { allFilter } from "../../../../src/app/presentation/queue/filters/all.ts";
-import { feedFilter } from "../../../../src/app/presentation/queue/filters/feed.ts";
-import { priorityFilter } from "../../../../src/app/presentation/queue/filters/priority.ts";
-import { categoryFilter } from "../../../../src/app/presentation/queue/filters/category.ts";
+import { feedKey } from "../../../../../src/data/models/feed.ts";
+import { queryItems } from "../../../../../src/app/services/library/filters.ts";
+import type { ItemView } from "../../../../../src/app/contracts/library.ts";
+import type { QueueFilter } from "../../../../../src/app/contracts/filters.ts";
+import type { StatusFilter } from "../../../../../src/app/services/library/queue.ts";
+import { allFilter } from "../../../../../src/app/presentation/queue/filters/all.ts";
+import { feedFilter } from "../../../../../src/app/presentation/queue/filters/feed.ts";
+import { priorityFilter } from "../../../../../src/app/presentation/queue/filters/priority.ts";
+import { categoryFilter } from "../../../../../src/app/presentation/queue/filters/category.ts";
 
-function filterItems(items: LibraryItem[], feeds: AppFeedRecord[], filter: QueueFilter, status: StatusFilter): LibraryItem[] {
+function filterItems(items: ItemView[], feeds: AppFeedRecord[], filter: QueueFilter, status: StatusFilter): ItemView[] {
     const categories = [...new Set(feeds.map((feed) => feed.status.categoryId))].filter((id) => id !== null).map((id) => ({ id, name: id }));
     const scope = filter.resolve({ feeds, categories })?.scope;
     return scope ? queryItems(items, scope).filter((record) => status === "all" || record.status.state === status) : [];
 }
-function videoTime(record: LibraryItem): number | null {
-    return record.summary.sortTime;
+function videoTime(record: ItemView): number | null {
+    return record.sortTime;
 }
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupFeeds, countStatuses, countUnwatched, priorities } from "../../../../src/data/queries/queue.ts";
-import type { LibraryFeed } from "../../../../src/data/models/library.ts";
-type AppFeedRecord = LibraryFeed;
-import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
+import { groupFeeds, countStatuses, countUnwatched, priorities } from "../../../../../src/app/services/library/queue.ts";
+import type { FeedView } from "../../../../../src/app/contracts/library.ts";
+type AppFeedRecord = FeedView;
+import { bilibiliUp } from "../../../../../integrations/bilibili/models/feed.ts";
 
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {
     const creator = bilibiliUp(id, name);
     return {
         identity: { integration: "bilibili", id },
         metadata: creator.metadata,
-        history: "not_started",
         status: {
+            itemsLoadState: "not_started",
             priority,
             followed: true,
             categoryId: null,
@@ -38,7 +37,7 @@ function feed(id: string, priority: number | null, name: string = id): AppFeedRe
     };
 }
 
-function item(id: string, creators: AppFeedRecord[], publishedAt: number | null = 100): LibraryItem {
+function item(id: string, creators: AppFeedRecord[], publishedAt: number | null = 100): ItemView {
     const view = {
         identity: { integration: "example", id },
         metadata: { title: "Video", url: "https://example.com", thumbnailUrl: null, publishedAt, parts: [] },
@@ -47,7 +46,7 @@ function item(id: string, creators: AppFeedRecord[], publishedAt: number | null 
         sortTime: publishedAt,
         duration: () => null,
     };
-    return summarizeItem(view);
+    return view;
 }
 
 test("priority filters match exactly and collaborations appear once", () => {
@@ -101,7 +100,7 @@ test("items sort by their supplied ordering time with unknown times last", () =>
     const newer = item("newer", [creator], 200);
     const unknown = item("unknown", [creator], null);
     assert.equal(videoTime(older), 100);
-    older.summary.sortTime = 300;
+    older.sortTime = 300;
     assert.deepEqual(
         filterItems([unknown, newer, older], [creator], allFilter(), "all").map(({ identity }) => identity.id),
         ["older", "newer", "unknown"],
@@ -204,13 +203,13 @@ test("supplied sort time can order items whose publication date is unknown", () 
     const creator = feed("1", 1);
     const older = item("older", [creator], 100);
     const recent = item("recent", [creator], null);
-    recent.summary.sortTime = 200;
+    recent.sortTime = 200;
     assert.deepEqual(
         filterItems([older, recent], [creator], allFilter(), "unwatched").map((record) => record.identity.id),
         ["recent", "older"],
     );
     assert.equal(recent.metadata.publishedAt, null);
     recent.metadata.publishedAt = 50;
-    recent.summary.sortTime = 50;
+    recent.sortTime = 50;
     assert.equal(videoTime(recent), 50);
 });

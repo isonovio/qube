@@ -1,9 +1,9 @@
 import { itemKey } from "../../../data/models/item.ts";
-import type { LibraryItem } from "../../../data/models/library.ts";
+import type { ItemView } from "../../contracts/library.ts";
 import type { ItemState } from "../../../data/models/item.ts";
 import { action, type ControlGroup } from "../../contracts/controls.ts";
 
-export function createSelection(records: () => readonly LibraryItem[], pending: () => readonly string[], update: (ids: string[], state: ItemState) => Promise<void>) {
+export function createSelection(records: () => readonly ItemView[], pending: () => readonly string[], update: (ids: string[], state: ItemState) => Promise<void>) {
     let selecting = $state(false);
     let ids = $state<string[]>([]);
     let saving = $state(false);

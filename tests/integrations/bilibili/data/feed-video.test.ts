@@ -1,4 +1,4 @@
-import { bilibiliRecord } from "../../../../integrations/bilibili/data/provider.ts";
+import { bilibiliRecord } from "../../../../integrations/bilibili/data/record.ts";
 import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import { loadFeedVideos } from "../../../../integrations/bilibili/adapters/feed-videos.ts";
 import { loadAllFeedVideos } from "../../../../integrations/bilibili/adapters/load-all-feed-videos.ts";

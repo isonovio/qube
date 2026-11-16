@@ -1,6 +1,6 @@
 import { feedKey } from "../../../../data/models/feed.ts";
 import type { QueueFilter } from "../../../contracts/filters.ts";
-import { fromFeedIds } from "../../../../data/queries/filters.ts";
+import { fromFeedIds } from "../../../services/library/filters.ts";
 import { allFilter } from "./all.ts";
 
 export function priorityFilter(priority: number | null): QueueFilter {

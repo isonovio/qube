@@ -1,9 +1,9 @@
-import { feedKey } from "../models/feed.ts";
-import type { LibraryItem as AppItemRecord, LibraryFeed as AppFeedRecord } from "../models/library.ts";
+import { feedKey } from "../../../data/models/feed.ts";
+import type { ItemView, FeedView } from "../../contracts/library.ts";
 
 export const priorities = [1, 2, 3, 4, 5, 6, 7, null] as const;
 export type StatusFilter = "all" | "unwatched" | "watched" | "watch_later" | "ignored";
-export type FeedGroup = { priority: number | null; feeds: AppFeedRecord[] };
+export type FeedGroup = { priority: number | null; feeds: FeedView[] };
 export type UnwatchedCounts = {
     all: number;
     feeds: Map<string, number>;
@@ -11,7 +11,7 @@ export type UnwatchedCounts = {
     categories: Map<string | null, number>;
 };
 
-export function countUnwatched(items: AppItemRecord[], feeds: AppFeedRecord[]): UnwatchedCounts {
+export function countUnwatched(items: ItemView[], feeds: FeedView[]): UnwatchedCounts {
     const followed = new Map(feeds.filter((record) => record.status.followed).map((record) => [feedKey(record.identity), record.status]));
     const counts: UnwatchedCounts = {
         all: 0,
@@ -21,7 +21,7 @@ export function countUnwatched(items: AppItemRecord[], feeds: AppFeedRecord[]): 
     };
     for (const record of items) {
         if (record.status.state !== "unwatched") continue;
-        const feedIds = new Set(record.summary.feeds.map((feed) => feed.id).filter((id) => followed.has(id)));
+        const feedIds = new Set(record.feeds.map((feed) => feed.id).filter((id) => followed.has(id)));
         if (!feedIds.size) continue;
         counts.all++;
         const groups = new Set<number | null>();
@@ -37,8 +37,8 @@ export function countUnwatched(items: AppItemRecord[], feeds: AppFeedRecord[]): 
     return counts;
 }
 
-export function groupFeeds(feeds: AppFeedRecord[]): FeedGroup[] {
-    const groups = new Map<number | null, AppFeedRecord[]>();
+export function groupFeeds(feeds: FeedView[]): FeedGroup[] {
+    const groups = new Map<number | null, FeedView[]>();
     for (const record of feeds) {
         if (!record.status.followed) continue;
         const priority = record.status.priority;
@@ -59,7 +59,7 @@ export function groupFeeds(feeds: AppFeedRecord[]): FeedGroup[] {
         }));
 }
 
-export function countStatuses(items: AppItemRecord[]): Record<StatusFilter, number> {
+export function countStatuses(items: ItemView[]): Record<StatusFilter, number> {
     const counts: Record<StatusFilter, number> = {
         all: items.length,
         unwatched: 0,

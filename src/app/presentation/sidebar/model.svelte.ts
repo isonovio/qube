@@ -2,15 +2,15 @@ import { feedKey } from "../../../data/models/feed.ts";
 import type { SidebarModel, SidebarGroup } from "../../contracts/sidebar.ts";
 import type { FilterLibrary, QueueFilter, FilterEntry } from "../../contracts/filters.ts";
 import { action } from "../../contracts/controls.ts";
-import { countUnwatched, groupFeeds, priorities } from "../../../data/queries/queue.ts";
-import type { LibraryItem } from "../../../data/models/library.ts";
+import { countUnwatched, groupFeeds, priorities } from "../../services/library/queue.ts";
+import type { ItemView } from "../../contracts/library.ts";
 import { createCategoryModel } from "../categories/model.svelte.ts";
 import { allFilter } from "../queue/filters/all.ts";
 import { priorityFilter } from "../queue/filters/priority.ts";
 import { categoryFilter } from "../queue/filters/category.ts";
 import { feedFilter } from "../queue/filters/feed.ts";
 
-export function createSidebarModel(library: FilterLibrary & { items: LibraryItem[] }, selected: () => QueueFilter, select: (filter: QueueFilter) => void): SidebarModel {
+export function createSidebarModel(library: FilterLibrary & { items: ItemView[] }, selected: () => QueueFilter, select: (filter: QueueFilter) => void): SidebarModel {
     let showAll = $state(false);
     const counts = $derived(countUnwatched(library.items, [...library.feeds]));
     function entry(filter: QueueFilter, label: string, count: number): FilterEntry {
@@ -84,7 +84,7 @@ export function createSidebarModel(library: FilterLibrary & { items: LibraryItem
                 });
             const unfinished = visible
                 .flatMap((group) => group.feeds)
-                .filter((record) => record.history === "partial" || record.history === "not_started")
+                .filter((record) => record.status.itemsLoadState === "partial" || record.status.itemsLoadState === "not_started")
                 .toSorted((a, b) => a.identity.integration.localeCompare(b.identity.integration) || a.metadata.name.localeCompare(b.metadata.name));
             result.push({
                 kind: "filters",
