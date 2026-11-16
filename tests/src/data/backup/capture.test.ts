@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../src/data/models/feed.ts";
 import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
@@ -27,6 +28,7 @@ test("consistent capture retains all domain collections and integration fields t
         await access.saveFeed({
             ...feed,
             status: {
+                metadataFetchedAt: null,
                 followed: true,
                 priority: 3,
                 categoryId: "category",
@@ -85,7 +87,7 @@ test("a version-one backup chain can continue with aggregate item records and re
     old.checkpoint.checksum = old.file.checksum;
     const records = [{ collection: "itemRecords" as const, id: "new-key", value: { identity: { integration: "example", id: "one" }, metadata: {}, status: { state: "watched" } } }];
     const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
-    assert.equal(next.file.payload.version, 4);
+    assert.equal(next.file.payload.version, 5);
     assert.equal(next.file.payload.kind, "increment");
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });
@@ -113,7 +115,7 @@ test("version-two feed backups continue with aggregate feed records and no legac
         },
     ];
     const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
-    assert.equal(next.file.payload.version, 4);
+    assert.equal(next.file.payload.version, 5);
     assert.equal(next.file.payload.deleted.length, 2);
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });
@@ -137,7 +139,23 @@ test("version-three backup chains continue with aggregate accounts without legac
     old.checkpoint.checksum = old.file.checksum;
     const records = [{ collection: "accountRecords" as const, id, value: { identity: { integration: "bilibili", id: "1" }, metadata: { name: "One" }, status } }];
     const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
-    assert.equal(next.file.payload.version, 4);
+    assert.equal(next.file.payload.version, 5);
     assert.equal(next.file.payload.deleted.length, 2);
+    assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
+});
+
+test("version-four feed backups can continue after freshness moves into status", async () => {
+    const { checksum } = await import("../../../../src/data/backup/format.ts");
+    const chain = crypto.randomUUID();
+    const feed = { identity: { integration: "example", id: "one" }, metadata: { name: "Creator", fetchedAt: 100 }, status: { followed: true, priority: 2, categoryId: null } };
+    const old = prepareBackup([{ collection: "feedRecords", id: feedKey(feed.identity), value: feed }], null, chain, 1000)!;
+    old.file.payload.version = 4;
+    old.file.checksum = checksum(old.file.payload);
+    old.checkpoint.checksum = old.file.checksum;
+    const records = [
+        { collection: "feedRecords" as const, id: feedKey(feed.identity), value: { ...feed, metadata: { name: "Creator" }, status: { ...feed.status, metadataFetchedAt: 100 } } },
+    ];
+    const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
+    assert.equal(next.file.payload.version, 5);
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });

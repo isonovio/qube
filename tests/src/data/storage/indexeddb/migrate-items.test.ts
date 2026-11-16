@@ -53,11 +53,12 @@ test("version six migrates item traits, playback and relationships without dupli
     const expected = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 10);
+        assert.equal(db.version, 11);
         assert.deepEqual(await createStorage(db).read((access) => access.loadItemRecords()), [expected]);
         assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(expected.identity), feedId: '["bilibili","10"]' }]);
         assert.deepEqual(await db.get("categories", "keep"), { id: "keep", name: "Keep" });
         assert.deepEqual((await db.get("feedRecords", '["bilibili","10"]'))?.status, {
+            metadataFetchedAt: 1000,
             followed: true,
             priority: 2,
             categoryId: "keep",

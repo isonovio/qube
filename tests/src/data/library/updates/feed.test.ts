@@ -58,11 +58,13 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
     assert.equal(await db.count("itemFeeds"), 1);
     const feedId = feedKey(first.feeds[0]!.identity);
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
+        metadataFetchedAt: 200,
         followed: false,
         priority: null,
         categoryId: null,
     });
     const extended = {
+        metadataFetchedAt: 200,
         followed: false,
         priority: null,
         categoryId: null,
@@ -81,6 +83,7 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
     }));
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         ...extended,
+        metadataFetchedAt: 300,
         followed: true,
         priority: 2,
         categoryId: "coding",
@@ -108,7 +111,7 @@ test("older metadata for a shared feed cannot overwrite its newer name", async (
     older.feeds[0]!.metadata.name = "Old name";
     await saveItem(createStorage(db), itemKey(older.identity), () => older);
     assert.equal(await db.count("itemRecords"), 2);
-    assert.deepEqual((await db.get("feedRecords", feedKey(newer.feeds[0]!.identity)))?.metadata, { ...newer.feeds[0]!.metadata, fetchedAt: 500 });
+    assert.deepEqual((await db.get("feedRecords", feedKey(newer.feeds[0]!.identity)))?.metadata, newer.feeds[0]!.metadata);
     assert.equal(await db.count("itemFeeds"), 2);
 });
 
@@ -127,12 +130,14 @@ test("partial preference edits preserve concurrent follow changes and preserve c
         }),
     ]);
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
+        metadataFetchedAt: 200,
         followed: true,
         priority: 3,
         categoryId: "coding",
     });
     await setFeedPreferences(storage, { feedId, priority: null });
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
+        metadataFetchedAt: 200,
         followed: true,
         priority: null,
         categoryId: "coding",
@@ -156,8 +161,8 @@ test("saved creators retain metadata and status across reopen", async (context) 
     assert.deepEqual(await loadSavedFeeds(createStorage(reopened)), [
         {
             identity: feed.identity,
-            metadata: { ...feed.metadata, fetchedAt: 200 },
-            status: { followed: false, priority: 2, categoryId: "coding" },
+            metadata: feed.metadata,
+            status: { metadataFetchedAt: 200, followed: false, priority: 2, categoryId: "coding" },
         },
     ]);
 });

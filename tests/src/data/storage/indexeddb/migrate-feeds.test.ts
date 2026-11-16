@@ -48,7 +48,7 @@ async function legacyDatabase(name: string, corrupt = false) {
         await db.put("accountStatuses", { integration: "bilibili", accountId, approvedAt: 1, revision: 3, followedFeedIds: [oldId], historyCursor: { max: 100 } });
     }
     db.close();
-    return { identity, metadata: { ...metadata, fetchedAt: 500 }, status, item };
+    return { identity, metadata, status: { ...status, metadataFetchedAt: 500 }, item };
 }
 
 test("version seven preserves feed status, avatars, item creators and multi-account follow references", async () => {
@@ -56,7 +56,7 @@ test("version seven preserves feed status, avatars, item creators and multi-acco
     const { item, ...expected } = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 10);
+        assert.equal(db.version, 11);
         assert.deepEqual(await db.getAll("feedRecords"), [expected]);
         assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(item.identity), feedId: feedKey(expected.identity) }]);
         assert.deepEqual(await db.get("itemRecords", itemKey(item.identity)), {
@@ -88,7 +88,8 @@ test("a failure after feed writes rolls the whole upgrade back to version seven"
         assert.equal(db.version, 7);
         assert.equal(db.objectStoreNames.contains("feedRecords"), false);
         assert.equal(await db.count("feeds"), 1);
-        assert.deepEqual(await db.get("feedUserStates", "bilibili:up:10"), { feedId: "bilibili:up:10", ...expected.status });
+        const { metadataFetchedAt, ...oldStatus } = expected.status;
+        assert.deepEqual(await db.get("feedUserStates", "bilibili:up:10"), { feedId: "bilibili:up:10", ...oldStatus });
         assert.deepEqual(await db.get("itemRecords", itemKey(expected.item.identity)), expected.item);
     } finally {
         db.close();

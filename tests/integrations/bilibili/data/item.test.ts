@@ -150,7 +150,7 @@ test("records retain flavor fields after closing and reopening the database", as
     assert.deepEqual(await createStorage(reopened).read((access) => access.loadItemRecords()), [
         { identity: expected.identity, metadata: expected.metadata, status: expected.status },
     ]);
-    assert.deepEqual((await reopened.get("feedRecords", feedKey(expected.feeds[0]!.identity)))?.metadata, { ...expected.feeds[0]!.metadata, fetchedAt: 200 });
+    assert.deepEqual((await reopened.get("feedRecords", feedKey(expected.feeds[0]!.identity)))?.metadata, expected.feeds[0]!.metadata);
     assert.equal(await reopened.countFromIndex("itemRecords", "publishedAt", 100), 1);
 });
 

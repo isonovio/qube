@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB } from "idb";
-import { type CommittedUpdate } from "../../../../src/data/storage/changes.ts";
+import { type CommittedUpdate } from "../../../../src/data/library/changes.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
 import { loadSavedItems, saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";

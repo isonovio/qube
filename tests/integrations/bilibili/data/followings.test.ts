@@ -48,11 +48,13 @@ test("follow memberships combine across accounts and preserve local preferences"
         categoryId: "coding",
     });
     await save("2", ["10"]);
+    const metadataFetchedAt = (await db.get("feedRecords", '["bilibili","10"]'))!.status.metadataFetchedAt;
     await save("1", []);
     assert.equal((await db.get("feedRecords", '["bilibili","10"]'))?.status?.followed, true);
     assert.equal((await db.get("feedRecords", '["bilibili","20"]'))?.status?.followed, false);
     await save("2", []);
     assert.deepEqual((await db.get("feedRecords", '["bilibili","10"]'))?.status, {
+        metadataFetchedAt,
         followed: false,
         priority: 3,
         categoryId: "coding",

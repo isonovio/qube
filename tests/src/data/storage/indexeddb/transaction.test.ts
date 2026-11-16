@@ -35,7 +35,7 @@ test("committed deltas contain final values, are isolated between listeners, and
         await deleteDB(name);
     });
     const storage = createStorage(db);
-    const events: import("../../../../../src/data/storage/changes.ts").CommittedUpdate[] = [];
+    const events: import("../../../../../src/data/library/changes.ts").CommittedUpdate[] = [];
     const observedErrors: unknown[] = [];
     context.mock.method(console, "error", (...args: unknown[]) => observedErrors.push(args));
     storage.subscribe((update) => {

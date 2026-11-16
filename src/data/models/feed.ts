@@ -11,6 +11,7 @@ export interface FeedMetadata {
     thumbnailUrl: string | null;
 }
 export interface FeedStatus {
+    metadataFetchedAt: number | null;
     followed: boolean;
     priority: number | null;
     categoryId: string | null;
@@ -21,5 +22,5 @@ export interface AppFeedRecord<M = FeedMetadata, S extends FeedStatus = FeedStat
     status: S;
 }
 export function createFeedStatus(): FeedStatus {
-    return { followed: false, priority: null, categoryId: null };
+    return { metadataFetchedAt: null, followed: false, priority: null, categoryId: null };
 }

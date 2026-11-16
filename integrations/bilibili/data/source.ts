@@ -3,7 +3,7 @@ import { accountIdentity, accountStatus } from "../models/account.ts";
 import { upFeed } from "../models/feed.ts";
 import { bilibiliRecord } from "./record.ts";
 import { itemKey } from "../../../src/data/models/item.ts";
-import type { Storage } from "../../../src/data/storage/access.ts";
+import type { Storage } from "../../../src/data/library/access.ts";
 import { writeAccountUpdates } from "../../../src/data/library/updates/account.ts";
 import { saveFeedMetadata } from "../../../src/data/library/updates/feed.ts";
 import { reconcileStatus } from "../models/video-status.ts";

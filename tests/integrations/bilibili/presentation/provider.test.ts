@@ -10,6 +10,7 @@ test("feed loading state is projected into status without duplicating it in pers
         [{ nextPage: null, total: 100, seenIds: [] }, "complete"],
     ] as const) {
         const status: BilibiliUpStatus = {
+            metadataFetchedAt: null,
             followed: true,
             priority: 2,
             categoryId: "coding",

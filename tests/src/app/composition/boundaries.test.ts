@@ -15,6 +15,9 @@ test("data, UI, and integration dependencies respect their architectural boundar
             const target = path.relative(root, path.resolve(root, "src", path.dirname(file), specifier));
             if (target.startsWith("integrations/")) assert.equal(file, "app/composition/integrations.ts", `${file} imports concrete integration`);
             if (file.startsWith("data/")) assert.ok(target.startsWith("src/data/"), `${file} imports outside data: ${target}`);
+            if (file.startsWith("data/library/"))
+                assert.ok(target.startsWith("src/data/library/") || target.startsWith("src/data/models/"), `${file} imports outside library/models: ${target}`);
+            if (file.startsWith("data/models/")) assert.ok(target.startsWith("src/data/models/"), `${file} imports outside models: ${target}`);
             if (file.startsWith("ui/")) assert.ok(target.startsWith("src/ui/") || target.startsWith("src/app/contracts/"), `${file} imports implementation: ${target}`);
         }
     }

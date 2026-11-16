@@ -1,6 +1,5 @@
 import { feedKey } from "../../../src/data/models/feed.ts";
 import { upIdentity } from "./feed.ts";
-import type { ItemMetadata } from "../../../src/data/models/item.ts";
 import type { BilibiliUp } from "./feed.ts";
 import { videoId, type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "./video.ts";
 
@@ -8,7 +7,7 @@ export interface VideoSnapshot {
     id: string;
     type: "bilibili_video";
     bvid: string;
-    metadata: Pick<ItemMetadata, "url" | "title" | "thumbnailUrl" | "publishedAt">;
+    metadata: Pick<BilibiliVideoMetadata, "url" | "title" | "thumbnailUrl" | "publishedAt">;
     fetchedAt: number;
     creators: BilibiliUp[];
     creatorsComplete: boolean;

@@ -54,7 +54,7 @@ test("version eight migrates known accounts, source cursors and metadata without
     const expected = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 10);
+        assert.equal(db.version, 11);
         for (const account of expected) assert.deepEqual(await db.get("accountRecords", accountKey(account.identity)), account);
         assert.equal(await db.count("accountRecords"), 3);
         assert.equal(db.objectStoreNames.contains("accounts" as never), false);

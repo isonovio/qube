@@ -18,17 +18,17 @@ test("Bilibili matches CID playback before exposing ordered minimal parts and ke
     source.metadata.parts[1]!.position = 1;
     const original = structuredClone(source);
     const view = itemView(source);
-    assert.deepEqual(view.metadata.parts, [
+    assert.deepEqual(view.metadata.parts(), [
         { duration: 120, position: 1 },
         { duration: 60, position: 2 },
     ]);
-    assert.deepEqual(view.status.parts, [{ position: 0 }, { position: 30 }]);
+    assert.deepEqual(view.status.parts(), [{ position: 0 }, { position: 30 }]);
     assert.deepEqual(Object.keys(view.metadata).sort(), ["parts", "publishedAt", "thumbnailUrl", "title", "url"]);
     assert.deepEqual(Object.keys(view.status).sort(), ["parts", "state"]);
     assert.equal(view.duration(), 180);
     assert.deepEqual(source, original);
     source.metadata.parts[0]!.active = false;
-    assert.deepEqual(itemView(source).status.parts, [{ position: 0 }]);
+    assert.deepEqual(itemView(source).status.parts(), [{ position: 0 }]);
 });
 
 test("stale evidence and incomplete inventories are resolved inside the integration", () => {
@@ -36,7 +36,7 @@ test("stale evidence and incomplete inventories are resolved inside the integrat
     source.metadata.parts[0]!.durationSeconds = 90;
     source.metadata.partsComplete = false;
     const view = itemView(source);
-    assert.deepEqual(view.status.parts, [{ position: null }, { position: 0 }]);
+    assert.deepEqual(view.status.parts(), [{ position: null }, { position: 0 }]);
     assert.equal(view.duration(), null);
     assert.equal(source.status.parts["101"]!.latestPlayback!.positionSeconds, 30);
 });
@@ -48,8 +48,8 @@ test("unattributed playback supplies a generic part without exposing attribution
     source.status.parts = {};
     source.status.unattributedPlayback = { viewedAt: 2000, positionSeconds: 20, durationSeconds: 100, completionReported: false };
     const view = itemView(source);
-    assert.deepEqual(view.metadata.parts, [{ duration: 100, position: 1 }]);
-    assert.deepEqual(view.status.parts, [{ position: 20 }]);
+    assert.deepEqual(view.metadata.parts(), [{ duration: 100, position: 1 }]);
+    assert.deepEqual(view.status.parts(), [{ position: 20 }]);
     assert.equal(view.duration(), null);
     assert.equal("unattributedPlayback" in view.status, false);
 });
@@ -64,5 +64,5 @@ test("integration supplies ordering time without exposing dynamics or content-ch
     assert.equal(view.sortTime, 3000);
     assert.equal(view.metadata.publishedAt, null);
     assert.equal("activityAt" in view.metadata, false);
-    assert.equal("contentChangedAt" in view.metadata.parts[0]!, false);
+    assert.equal("contentChangedAt" in view.metadata.parts()[0]!, false);
 });

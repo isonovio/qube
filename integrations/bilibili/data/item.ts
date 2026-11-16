@@ -1,7 +1,7 @@
 import { upFeed } from "../models/feed.ts";
 import { saveItem, type ItemUpdate } from "../../../src/data/library/updates/item.ts";
 import type { ItemStatus } from "../../../src/data/models/item.ts";
-import type { Storage } from "../../../src/data/storage/access.ts";
+import type { Storage } from "../../../src/data/library/access.ts";
 import { bilibiliRecord, type AppItemRecord } from "./record.ts";
 import { reconcileMetadata } from "../models/video-refresh.ts";
 import { reconcileStatus } from "../models/video-status.ts";

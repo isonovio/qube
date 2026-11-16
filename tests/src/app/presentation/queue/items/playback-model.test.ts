@@ -4,6 +4,17 @@ import { playbackModel } from "../../../../../../src/app/presentation/queue/item
 import { itemRecord } from "../../../../data/fixtures.ts";
 import type { ItemView } from "../../../../../../src/app/contracts/library.ts";
 
+function itemView(record: ReturnType<typeof itemRecord>, duration: number | null): ItemView {
+    return {
+        ...record,
+        metadata: { ...record.metadata, parts: () => record.metadata.parts },
+        status: { ...record.status, parts: () => record.status.parts },
+        feeds: [],
+        sortTime: null,
+        duration: () => duration,
+    };
+}
+
 test("shared cards need only minimal parts and positions; view calculations never mutate their input", () => {
     const record = itemRecord("same-id", "another-integration");
     record.metadata.parts = [
@@ -12,7 +23,7 @@ test("shared cards need only minimal parts and positions; view calculations neve
     ];
     record.status.parts = [{ position: 30 }, { position: 15 }];
     const original = structuredClone(record);
-    const view: ItemView = { ...record, feeds: [], sortTime: null, duration: () => 180 };
+    const view = itemView(record, 180);
     assert.equal(playbackModel(view)?.text, "0:45 / 3:00");
     assert.deepEqual(
         playbackModel(view)?.segments.map((part) => part.fraction),
@@ -28,7 +39,7 @@ test("unknown total duration is not replaced by a sum of visible parts", () => {
     const record = itemRecord();
     record.metadata.parts = [{ duration: 120, position: 1 }];
     record.status.parts = [{ position: 30 }];
-    const view: ItemView = { ...record, feeds: [], sortTime: null, duration: () => null };
+    const view = itemView(record, null);
     assert.equal(playbackModel(view)?.text, "0:30 / —");
     assert.equal(playbackModel(view)?.segments[0]?.fraction, 0.25);
 });
@@ -40,7 +51,7 @@ test("missing or invalid playback positions remain unknown and zero duration kee
         { duration: 120, position: 2 },
     ];
     record.status.parts = [{ position: 0 }, { position: 150 }];
-    const view: ItemView = { ...record, feeds: [], sortTime: null, duration: () => 120 };
+    const view = itemView(record, 120);
     const playback = playbackModel(view)!;
     assert.equal(playback.text, "— / 2:00");
     assert.deepEqual(

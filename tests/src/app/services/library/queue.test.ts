@@ -29,6 +29,7 @@ function feed(id: string, priority: number | null, name: string = id): AppFeedRe
         identity: { integration: "bilibili", id },
         metadata: creator.metadata,
         status: {
+            metadataFetchedAt: null,
             itemsLoadState: "not_started",
             priority,
             followed: true,
@@ -40,8 +41,8 @@ function feed(id: string, priority: number | null, name: string = id): AppFeedRe
 function item(id: string, creators: AppFeedRecord[], publishedAt: number | null = 100): ItemView {
     const view = {
         identity: { integration: "example", id },
-        metadata: { title: "Video", url: "https://example.com", thumbnailUrl: null, publishedAt, parts: [] },
-        status: { state: "unwatched" as const, parts: [] },
+        metadata: { title: "Video", url: "https://example.com", thumbnailUrl: null, publishedAt, parts: () => [] },
+        status: { state: "unwatched" as const, parts: () => [] },
         feeds: creators.map((feed) => ({ id: feedKey(feed.identity), name: feed.metadata.name })),
         sortTime: publishedAt,
         duration: () => null,

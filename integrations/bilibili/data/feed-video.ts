@@ -1,6 +1,6 @@
 import { bilibiliUp } from "../models/feed.ts";
 import type { FeedVideosAccess } from "../adapters/feed-videos.ts";
-import type { Storage } from "../../../src/data/storage/access.ts";
+import type { Storage } from "../../../src/data/library/access.ts";
 import type { BilibiliUpStatus } from "../models/feed.ts";
 import type { FeedVideoPage } from "../adapters/feed-video-page.ts";
 import { reconcileVideoSnapshot } from "./item.ts";

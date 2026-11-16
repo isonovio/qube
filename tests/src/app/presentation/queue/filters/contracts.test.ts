@@ -11,7 +11,7 @@ function feed(id: string, categoryId: string | null): FeedView {
     return {
         identity: { integration: "example", id },
         metadata: { name: id, url: "https://example.com", thumbnailUrl: "https://example.com/avatar.png" },
-        status: { itemsLoadState: "unsupported", categoryId, priority: null, followed: true },
+        status: { metadataFetchedAt: null, itemsLoadState: "unsupported", categoryId, priority: null, followed: true },
     };
 }
 
@@ -46,8 +46,8 @@ test("unfollowing a selected feed invalidates its panel and falls back to all", 
 test("custom matching behavior works without registering another filter variant", () => {
     const items: ItemView[] = [null, 10, 20].map((time, index) => ({
         identity: { integration: "example", id: String(index) },
-        metadata: { title: "Example", url: "", thumbnailUrl: null, publishedAt: time, parts: [] },
-        status: { state: "unwatched", parts: [] },
+        metadata: { title: "Example", url: "", thumbnailUrl: null, publishedAt: time, parts: () => [] },
+        status: { state: "unwatched", parts: () => [] },
         feeds: [],
         sortTime: time,
         duration: () => null,

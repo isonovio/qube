@@ -29,9 +29,9 @@ test("an integration can compute the common contract from a different stored sha
                     url: "https://example.com",
                     thumbnailUrl: null,
                     publishedAt: null,
-                    parts: [{ duration: saved.metadata.milliseconds / 1000, position: 1 }],
+                    parts: () => [{ duration: saved.metadata.milliseconds / 1000, position: 1 }],
                 },
-                status: { state: saved.status.state, parts: [{ position: saved.status.elapsed }] },
+                status: { state: saved.status.state, parts: () => [{ position: saved.status.elapsed }] },
                 feeds: [],
                 sortTime: null,
                 duration: () => saved.metadata.milliseconds / 1000,
@@ -46,13 +46,13 @@ test("an integration can compute the common contract from a different stored sha
         const registry = createLibraryRegistry([provider]);
         const [view] = (await storage.snapshot()).items.map((record) => registry.item(record));
         assert.equal(view!.duration(), 90);
-        assert.equal(view!.status.parts[0]!.position, 30);
+        assert.equal(view!.status.parts()[0]!.position, 30);
         assert.equal("summary" in view!, false);
         await setItemState(storage, itemKey(source.identity), "watched");
         assert.deepEqual(await storage.read((access) => access.loadItemRecord(itemKey(source.identity))), { ...source, status: { ...source.status, state: "watched" } });
         const [updated] = (await storage.snapshot()).items.map((record) => registry.item(record));
         assert.equal(updated!.status.state, "watched");
-        assert.equal(updated!.status.parts[0]!.position, 30);
+        assert.equal(updated!.status.parts()[0]!.position, 30);
     } finally {
         db.close();
         await deleteDB(name);

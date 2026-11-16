@@ -1,7 +1,7 @@
 import type { AccountIdentity } from "../../../src/data/models/account.ts";
 import { accountStatus } from "../models/account.ts";
 import { upFeed } from "../models/feed.ts";
-import type { Storage } from "../../../src/data/storage/access.ts";
+import type { Storage } from "../../../src/data/library/access.ts";
 import { writeAccountUpdates } from "../../../src/data/library/updates/account.ts";
 import { saveFeedMetadata } from "../../../src/data/library/updates/feed.ts";
 import { loadBilibiliAccountStatus } from "./source.ts";

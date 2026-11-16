@@ -1,6 +1,6 @@
 import type { AccountIdentity } from "../../../src/data/models/account.ts";
 import { accountStatus } from "../models/account.ts";
-import type { Storage } from "../../../src/data/storage/access.ts";
+import type { Storage } from "../../../src/data/library/access.ts";
 import type { BilibiliAccountStatus } from "../models/account.ts";
 import type { VideoSnapshot } from "../models/video-refresh.ts";
 import type { DynamicsAccess } from "../adapters/dynamics.ts";

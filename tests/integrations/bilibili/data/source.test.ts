@@ -10,7 +10,7 @@ import { approveAccount } from "../../../../src/data/library/updates/account.ts"
 import { applyVideoUpdates, historyAccess } from "../../../../integrations/bilibili/data/source.ts";
 import { loadHistory, nextAccountStatus } from "../../../../integrations/bilibili/adapters/history.ts";
 import { historyItem, historyStatus } from "../../../../integrations/bilibili/adapters/history-update.ts";
-import type { Storage } from "../../../../src/data/storage/access.ts";
+import type { Storage } from "../../../../src/data/library/access.ts";
 import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
 
 async function applyPage(storage: Storage, accountId: string, page: HistoryPage, previous: BilibiliAccountStatus | null, restart: boolean, fetchedAt: number) {
