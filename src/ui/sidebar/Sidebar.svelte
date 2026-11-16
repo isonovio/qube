@@ -16,17 +16,17 @@
         <div class="flex flex-col gap-5">
             {#if model.all}<FilterButton entry={model.all} />{/if}
             {#if model.emptyText}<p class="text-sm">{model.emptyText}</p>{/if}
-            {#each model.sections as section (section.kind === "filters" ? section.section.id : section.id)}
-                {#if section.kind === "categories"}
-                    <CollapsibleSection title={section.title} count={section.model.entries.length + (section.model.unassigned ? 1 : 0)}
-                        ><CategoryButtons model={section.model} vertical /></CollapsibleSection
+            {#each model.groups as group (group.kind === "filters" ? group.group.id : group.id)}
+                {#if group.kind === "categories"}
+                    <CollapsibleSection title={group.title} count={group.model.entries.length + (group.model.unassigned ? 1 : 0)}
+                        ><CategoryButtons model={group.model} vertical /></CollapsibleSection
                     >
                 {:else}
-                    <CollapsibleSection title={section.section.title} count={section.section.filters.length}>
-                        <div class="grid gap-x-4 gap-y-1" style:grid-template-columns={`repeat(${section.section.columns}, minmax(0, 1fr))`}>
-                            {#each section.section.filters as entry (entry.action.id)}<FilterButton {entry} />{/each}
+                    <CollapsibleSection title={group.group.title} count={group.group.filters.length}>
+                        <div class="grid gap-x-4 gap-y-1" style:grid-template-columns={`repeat(${group.group.columns}, minmax(0, 1fr))`}>
+                            {#each group.group.filters as entry (entry.action.id)}<FilterButton {entry} />{/each}
                         </div>
-                        {#if !section.section.filters.length && section.section.emptyText}<p class="text-sm">{section.section.emptyText}</p>{/if}
+                        {#if !group.group.filters.length && group.group.emptyText}<p class="text-sm">{group.group.emptyText}</p>{/if}
                     </CollapsibleSection>
                 {/if}
             {/each}

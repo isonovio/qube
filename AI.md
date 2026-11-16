@@ -25,7 +25,9 @@ This map supersedes older paths in the historical notes below.
 
 Validation: 181 tests pass; type checking has zero errors/warnings and production build passes. Coverage includes upgrades from versions 6–8, rollback after partial migration writes, preservation of account extensions/cursors/follows, rejection of stale updates and cross-account history cursors, integration-scoped identity isolation, and mixed-version backup replay. Real Brave migration and the circular feed header still need user verification.
 
-Sidebar section headings show a right-aligned count of the filter buttons currently offered in that section (including Unassigned in Categories). Counts follow Show all filters; collapsing a section does not change its count. Individual filter buttons retain their unwatched-video counts.
+Sidebar filter-group headings show a right-aligned count of the filter buttons currently offered in that section (including Unassigned in Categories). Counts follow Show all filters; collapsing a filter group does not change its count. Individual filter buttons retain their unwatched-video counts.
+
+Terminology: a **feed category** is the user-created classification referenced by `FeedStatus.categoryId`, defined in `src/data/models/feed-category.ts`. A **filter group** is a sidebar grouping of filter buttons (Priority, Categories, individual priority groups, or New). The sidebar contracts use `FilterGroup`, `SidebarGroup`, and `SidebarModel.groups`. Generic layout sections remain sections.
 
 ## Working agreement
 

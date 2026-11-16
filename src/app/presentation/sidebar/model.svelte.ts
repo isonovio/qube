@@ -1,5 +1,5 @@
 import { feedKey } from "../../../data/models/feed.ts";
-import type { SidebarModel, SidebarSection } from "../../contracts/sidebar.ts";
+import type { SidebarModel, SidebarGroup } from "../../contracts/sidebar.ts";
 import type { FilterLibrary, QueueFilter, FilterEntry } from "../../contracts/filters.ts";
 import { action } from "../../contracts/controls.ts";
 import { countUnwatched, groupFeeds, priorities } from "../../../data/queries/queue.ts";
@@ -45,15 +45,15 @@ export function createSidebarModel(library: FilterLibrary & { items: LibraryItem
         get emptyText() {
             return library.feeds.some((feed) => feed.status.followed) ? "" : "Load followed feeds to add creators here.";
         },
-        get sections() {
-            const result: SidebarSection[] = [];
+        get groups() {
+            const result: SidebarGroup[] = [];
             const filters = priorities
                 .filter((priority) => showAll || (counts.priorities.get(priority) ?? 0) > 0)
                 .map((priority) => entry(priorityFilter(priority), String(priority ?? "None"), counts.priorities.get(priority) ?? 0));
             if (filters.length)
                 result.push({
                     kind: "filters",
-                    section: {
+                    group: {
                         id: "priorities",
                         title: "Priority",
                         columns: 2,
@@ -75,7 +75,7 @@ export function createSidebarModel(library: FilterLibrary & { items: LibraryItem
             for (const group of visible)
                 result.push({
                     kind: "filters",
-                    section: {
+                    group: {
                         id: `feeds:${group.priority}`,
                         title: group.priority === null ? "Unassigned" : `Priority ${group.priority}`,
                         columns: 1,
@@ -88,7 +88,7 @@ export function createSidebarModel(library: FilterLibrary & { items: LibraryItem
                 .toSorted((a, b) => a.identity.integration.localeCompare(b.identity.integration) || a.metadata.name.localeCompare(b.metadata.name));
             result.push({
                 kind: "filters",
-                section: {
+                group: {
                     id: "new",
                     title: "New",
                     columns: 1,

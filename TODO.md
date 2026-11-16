@@ -1,6 +1,6 @@
 - [ ] Verify the item/feed/account-record migrations in Brave after reloading: retained counts, item statuses, feed priorities/categories/follows/loading cursors, known accounts and their history/dynamics cursors, circular feed-header thumbnails, shared-card playback, and continued backups; remove version-6/7/8 migrations only after confirmation.
 - [ ] Verify thumbnail status colors: watched blue, watch later green, unset black, ignored gray; selected status buttons have matching backgrounds and white icons, including on hover.
-- [ ] Verify sidebar section filter counts and their updates when toggling Show all filters.
+- [ ] Verify sidebar filter-group counts and their updates when toggling Show all filters.
 - [ ] Verify the queue header and Show all filters remain visible while their panels scroll.
 - [ ] Verify the data/app/UI refactor in Brave Beta after reloading: feed/category panels, status changes, refresh/history/feed loading, account confirmation, Stop, periodic refresh, and backup folder actions.
 - [ ] Verify seven-day dynamics coverage/resume, API refresh changes, New sidebar, and unified sections and stable right-aligned header jobs in Brave Beta after reloading.

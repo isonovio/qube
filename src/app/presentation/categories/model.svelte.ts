@@ -1,4 +1,4 @@
-import type { FeedCategory } from "../../../data/models/category.ts";
+import type { FeedCategory } from "../../../data/models/feed-category.ts";
 import { createCategoryControl } from "../../controls/categories/control.svelte.ts";
 import { action } from "../../contracts/controls.ts";
 import type { CategoryModel, CategoryEntry } from "../../contracts/categories.ts";

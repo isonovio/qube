@@ -2,7 +2,7 @@ import type { ItemRecord, FeedRecord } from "../access.ts";
 import type { DBSchema, IDBPDatabase } from "idb";
 import type { ItemFeed } from "../../models/item.ts";
 import type { AppAccountRecord } from "../../models/account.ts";
-import type { FeedCategory } from "../../models/category.ts";
+import type { FeedCategory } from "../../models/feed-category.ts";
 
 export interface LibrarySchema extends DBSchema {
     categories: { key: string; value: FeedCategory };

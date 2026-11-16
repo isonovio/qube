@@ -1,4 +1,4 @@
-import type { FeedCategory } from "../../../data/models/category";
+import type { FeedCategory } from "../../../data/models/feed-category";
 import { addCategory, renameCategory, removeCategory } from "../../../data/updates/category";
 import { libraryStorage } from "../../services/storage/library";
 

@@ -1,7 +1,7 @@
 import type { AppItemRecord, ItemStatus } from "../models/item.ts";
 import type { AppFeedRecord, FeedMetadata } from "../models/feed.ts";
 import type { AccountIdentity, AppAccountRecord } from "../models/account.ts";
-import type { FeedCategory } from "../models/category.ts";
+import type { FeedCategory } from "../models/feed-category.ts";
 
 export type ItemRecord = AppItemRecord<unknown, Pick<ItemStatus, "state">>;
 export type FeedRecord = AppFeedRecord<FeedMetadata & { fetchedAt: number }>;

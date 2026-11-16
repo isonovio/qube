@@ -1,4 +1,4 @@
-import type { FeedCategory } from "../models/category.ts";
+import type { FeedCategory } from "../models/feed-category.ts";
 import type { Storage, ReadAccess } from "../storage/access.ts";
 
 async function categoryName(access: ReadAccess, name: string, id?: string): Promise<string> {

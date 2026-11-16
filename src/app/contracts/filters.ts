@@ -1,5 +1,5 @@
 import type { LibraryFeed } from "../../data/models/library.ts";
-import type { FeedCategory } from "../../data/models/category.ts";
+import type { FeedCategory } from "../../data/models/feed-category.ts";
 import type { ItemFilter } from "../../data/queries/filters.ts";
 import type { ActionControl } from "./controls.ts";
 
@@ -24,7 +24,7 @@ export interface FilterEntry {
     action: ActionControl;
     count: number;
 }
-export interface FilterSection {
+export interface FilterGroup {
     id: string;
     title: string;
     columns: number;

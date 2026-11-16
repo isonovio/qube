@@ -1,7 +1,7 @@
 import { itemKey } from "../../../data/models/item.ts";
 import type { LibraryItem as AppItemRecord, LibraryFeed as AppFeedRecord } from "../../../data/models/library.ts";
 import type { DataRegistry } from "../../../data/models/provider.ts";
-import type { FeedCategory } from "../../../data/models/category.ts";
+import type { FeedCategory } from "../../../data/models/feed-category.ts";
 import { loadLibraryItems, loadLibraryFeeds } from "../../../data/queries/library.ts";
 import { loadCategories } from "../../../data/queries/categories.ts";
 import { emptyChanges } from "../../../data/storage/changes.ts";
