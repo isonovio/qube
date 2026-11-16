@@ -1,0 +1,32 @@
+import type { BackupState } from "../filesystem/state.ts";
+import { openDB, type DBSchema } from "idb";
+
+interface BackupStateSchema extends DBSchema {
+    settings: { key: string; value: BackupState };
+}
+
+async function database() {
+    return openDB<BackupStateSchema>("qube-backup", 1, {
+        upgrade(db) {
+            db.createObjectStore("settings");
+        },
+    });
+}
+
+export async function loadBackupState(): Promise<BackupState | null> {
+    const db = await database();
+    try {
+        return (await db.get("settings", "active")) ?? null;
+    } finally {
+        db.close();
+    }
+}
+
+export async function saveBackupState(state: BackupState): Promise<void> {
+    const db = await database();
+    try {
+        await db.put("settings", state, "active");
+    } finally {
+        db.close();
+    }
+}
