@@ -186,3 +186,21 @@ test("watch later survives partial playback and new parts; verified completion p
     previous.state = "ignored";
     assert.equal(reconcileStatus(previous, incoming, item).state, "ignored");
 });
+
+test("metadata refresh preserves ignored status when adding a part", () => {
+    const fetched = snapshot();
+    const item = reconcileMetadata(null, fetched);
+    const previous = status(item);
+    previous.state = "ignored";
+    fetched.fetchedAt = 2000;
+    fetched.parts.push({
+        identifier: "303",
+        position: 3,
+        title: "Added",
+        durationSeconds: 30,
+    });
+    const refreshed = reconcileMetadata(item, fetched);
+    const result = reconcileStatus(previous, status(refreshed), refreshed);
+    assert.equal(result.state, "ignored");
+    assert.equal(result.parts["303"], undefined);
+});
