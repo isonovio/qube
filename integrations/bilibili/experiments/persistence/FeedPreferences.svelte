@@ -1,7 +1,7 @@
 <script lang="ts">
     import { feedKey } from "../../../../src/data/models/feed.ts";
     import { untrack } from "svelte";
-    import type { AppFeedRecord } from "../../../../src/data/queries/feeds";
+    import type { AppFeedRecord } from "../../../../src/data/library/queries/feeds";
 
     interface Props {
         record: AppFeedRecord;

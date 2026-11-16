@@ -5,11 +5,11 @@ import { test } from "node:test";
 import { deleteDB, openDB } from "idb";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
 
-test("a fresh version-nine database creates current stores and reopens without data changes", async () => {
+test("a fresh version-ten database creates current stores and reopens without data changes", async () => {
     const name = `qube-create-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
-    assert.equal(db.version, 9);
-    assert.deepEqual([...db.objectStoreNames], ["accountRecords", "categories", "feedRecords", "itemFeeds", "itemRecords"]);
+    assert.equal(db.version, 10);
+    assert.deepEqual([...db.objectStoreNames], ["accountRecords", "categories", "feedRecords", "itemFeeds", "itemRecords", "metadata"]);
     await db.put("itemRecords", itemRecord(), "item");
     assert.ok(db.transaction("itemRecords").store.indexNames.contains("publishedAt"));
     db.close();
@@ -44,5 +44,30 @@ test("legacy databases are rejected without modifying their version or data", as
             unchanged.close();
             await deleteDB(name);
         }
+    }
+});
+
+test("version nine gains revision tracking without changing any stored records", async () => {
+    const name = `qube-v9-${crypto.randomUUID()}`;
+    const old = await openDB(name, 9, {
+        upgrade(db) {
+            db.createObjectStore("itemRecords");
+            db.createObjectStore("feedRecords");
+            db.createObjectStore("accountRecords");
+            db.createObjectStore("categories", { keyPath: "id" });
+            db.createObjectStore("itemFeeds", { keyPath: ["itemId", "feedId"] });
+        },
+    });
+    const category = { id: "saved", name: "Saved category" };
+    await old.put("categories", category);
+    old.close();
+    const db = await openLibrary(name);
+    try {
+        assert.equal(db.version, 10);
+        assert.deepEqual(await db.getAll("categories"), [category]);
+        assert.deepEqual(await db.getAll("metadata"), []);
+    } finally {
+        db.close();
+        await deleteDB(name);
     }
 });

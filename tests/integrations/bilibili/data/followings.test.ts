@@ -4,9 +4,9 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
-import { approveAccount } from "../../../../src/data/updates/account.ts";
+import { approveAccount } from "../../../../src/data/library/updates/account.ts";
 import { applyFollowedFeeds, followingsAccess } from "../../../../integrations/bilibili/data/followings.ts";
-import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
+import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {

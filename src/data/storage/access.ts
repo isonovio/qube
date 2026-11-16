@@ -1,3 +1,5 @@
+import type { LibraryCollections } from "../library/collections.ts";
+import type { CommittedUpdate } from "./changes.ts";
 import type { AppItemRecord, ItemStatus } from "../models/item.ts";
 import type { AppFeedRecord, FeedMetadata } from "../models/feed.ts";
 import type { AccountIdentity, AppAccountRecord } from "../models/account.ts";
@@ -28,6 +30,9 @@ export interface WriteAccess extends ReadAccess {
 
 // Accesses live only within the callback; fetch external data before starting it.
 export interface Storage {
+    snapshot(): Promise<LibraryCollections>;
+    revision(): Promise<number>;
+    subscribe(listener: (update: CommittedUpdate) => void): () => void;
     read<T>(operation: (access: ReadAccess) => Promise<T>): Promise<T>;
     write<T>(operation: (access: WriteAccess) => Promise<T>): Promise<T>;
 }

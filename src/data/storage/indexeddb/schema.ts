@@ -5,6 +5,7 @@ import type { AppAccountRecord } from "../../models/account.ts";
 import type { FeedCategory } from "../../models/feed-category.ts";
 
 export interface LibrarySchema extends DBSchema {
+    metadata: { key: string; value: number };
     categories: { key: string; value: FeedCategory };
     accountRecords: { key: string; value: AppAccountRecord };
     itemRecords: { key: string; value: ItemRecord; indexes: { publishedAt: number } };
@@ -17,4 +18,4 @@ export interface LibrarySchema extends DBSchema {
 }
 
 export type LibraryDatabase = IDBPDatabase<LibrarySchema>;
-export const storeNames = ["itemRecords", "feedRecords", "itemFeeds", "accountRecords", "categories"] as const;
+export const storeNames = ["metadata", "itemRecords", "feedRecords", "itemFeeds", "accountRecords", "categories"] as const;

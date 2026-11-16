@@ -1,5 +1,5 @@
 import { upFeed } from "../models/feed.ts";
-import { saveItem, type ItemUpdate } from "../../../src/data/updates/item.ts";
+import { saveItem, type ItemUpdate } from "../../../src/data/library/updates/item.ts";
 import type { ItemStatus } from "../../../src/data/models/item.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
 import { bilibiliRecord, type AppItemRecord } from "./record.ts";

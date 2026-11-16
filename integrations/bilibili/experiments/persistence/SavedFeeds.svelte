@@ -1,8 +1,8 @@
 <script lang="ts">
     import { feedKey } from "../../../../src/data/models/feed.ts";
-    import { loadSavedFeeds, type AppFeedRecord } from "../../../../src/data/queries/feeds.ts";
-    import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
-    import { libraryStorage } from "../../../../src/app/services/storage/library";
+    import { loadSavedFeeds, type AppFeedRecord } from "../../../../src/data/library/queries/feeds.ts";
+    import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
+    import { libraryStorage } from "../../../../src/app/services/storage/connection.ts";
     import FeedPreferences from "./FeedPreferences.svelte";
 
     interface Props {

@@ -1,6 +1,6 @@
 import type { ItemState } from "../../../data/models/item.ts";
-import { setItemState, setItemStates } from "../../../data/updates/item.ts";
-import { libraryStorage } from "../../services/storage/library.ts";
+import { setItemState, setItemStates } from "../../../data/library/updates/item.ts";
+import { libraryStorage } from "../../services/storage/connection.ts";
 
 export function createItemControls() {
     let pending = $state<string[]>([]);

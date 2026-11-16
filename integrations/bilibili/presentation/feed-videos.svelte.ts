@@ -2,7 +2,7 @@ import { runExclusive } from "../../../src/app/services/scheduling/exclusive.ts"
 import { createJobControl } from "../../../src/app/services/jobs/control.ts";
 import type { BilibiliUp } from "../models/feed";
 import { loadFeedVideosControl, type FeedVideoMode } from "../controls/feed-videos.ts";
-import { libraryStorage } from "../../../src/app/services/storage/library";
+import { libraryStorage } from "../../../src/app/services/storage/connection.ts";
 import { feedVideosAccess } from "../data/feed-video.ts";
 
 export function createFeedVideoControl(feed: BilibiliUp, changed: () => Promise<void>, isBusy: () => boolean, setBusy: (busy: boolean) => void) {

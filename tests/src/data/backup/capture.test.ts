@@ -1,0 +1,143 @@
+import { itemKey } from "../../../../src/data/models/item.ts";
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { deleteDB } from "idb";
+import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
+import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
+import { snapshotRecords } from "../../../../src/data/backup/capture.ts";
+import { collections, decodeBackup, encodeBackup, prepareBackup, replayBackups, recordKey } from "../../../../src/data/backup/format.ts";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import { setItemState } from "../../../../src/data/library/updates/item.ts";
+import { snapshot } from "../../../integrations/bilibili/fixtures.ts";
+
+test("consistent capture retains all domain collections and integration fields through compressed replay", async (context) => {
+    const name = `qube-capture-${crypto.randomUUID()}`;
+    const db = await openLibrary(name);
+    context.after(async () => {
+        db.close();
+        await deleteDB(name);
+    });
+    const storage = createStorage(db);
+    const video = await saveVideoSnapshot(storage, snapshot());
+    await setItemState(storage, itemKey(video.identity), "watch_later");
+    await storage.write(async (access) => {
+        await access.saveCategory({ id: "category", name: "Category" });
+        const feed = (await access.loadFeed(video.metadata.creators[0]!.id))!;
+        await access.saveFeed({
+            ...feed,
+            status: {
+                followed: true,
+                priority: 3,
+                categoryId: "category",
+            },
+        });
+        const identity = { integration: "bilibili", id: "42" };
+        await access.saveAccountRecord({
+            identity,
+            metadata: { name: "Account" },
+            status: {
+                revision: 9,
+                ...{ historyCursor: { max: 123 }, custom: ["retained"] },
+            },
+        });
+    });
+    const captured = snapshotRecords(await storage.snapshot());
+    assert.deepEqual(
+        new Set(captured.map((record) => record.collection)),
+        new Set(
+            collections.filter(
+                (collection) =>
+                    collection !== "items" &&
+                    collection !== "itemStatuses" &&
+                    collection !== "feeds" &&
+                    collection !== "feedStatuses" &&
+                    collection !== "accounts" &&
+                    collection !== "accountStatuses",
+            ),
+        ),
+    );
+    const prepared = prepareBackup(captured, null, crypto.randomUUID(), Date.now())!;
+    const recovered = replayBackups([await decodeBackup(await encodeBackup(prepared.file))]);
+    assert.deepEqual(recovered, captured);
+    const byKey = new Map(recovered.map((record) => [recordKey(record), record.value]));
+    assert.deepEqual(byKey.get(recordKey({ collection: "itemRecords", id: itemKey(video.identity) })), { ...video, status: { ...video.status, state: "watch_later" } });
+    assert.equal(
+        captured.some((record) => (record.collection as string) === "itemFeeds"),
+        false,
+    );
+});
+
+test("a version-one backup chain can continue with aggregate item records and replay without duplicate legacy records", async () => {
+    const { checksum } = await import("../../../../src/data/backup/format.ts");
+    const chain = crypto.randomUUID();
+    const old = prepareBackup(
+        [
+            { collection: "items", id: "old-key", value: { id: "old-key" } },
+            { collection: "itemStatuses", id: "old-key", value: { itemId: "old-key", state: "watched" } },
+        ],
+        null,
+        chain,
+        1000,
+    )!;
+    old.file.payload.version = 1;
+    old.file.checksum = checksum(old.file.payload);
+    old.checkpoint.checksum = old.file.checksum;
+    const records = [{ collection: "itemRecords" as const, id: "new-key", value: { identity: { integration: "example", id: "one" }, metadata: {}, status: { state: "watched" } } }];
+    const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
+    assert.equal(next.file.payload.version, 4);
+    assert.equal(next.file.payload.kind, "increment");
+    assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
+});
+
+test("version-two feed backups continue with aggregate feed records and no legacy duplicates", async () => {
+    const { checksum } = await import("../../../../src/data/backup/format.ts");
+    const chain = crypto.randomUUID();
+    const old = prepareBackup(
+        [
+            { collection: "feeds", id: "old-feed", value: { feed: { id: "old-feed" }, fetchedAt: 100 } },
+            { collection: "feedStatuses", id: "old-feed", value: { followed: true, priority: 2, categoryId: null } },
+        ],
+        null,
+        chain,
+        1000,
+    )!;
+    old.file.payload.version = 2;
+    old.file.checksum = checksum(old.file.payload);
+    old.checkpoint.checksum = old.file.checksum;
+    const records = [
+        {
+            collection: "feedRecords" as const,
+            id: '["example","one"]',
+            value: { identity: { integration: "example", id: "one" }, metadata: { name: "Creator" }, status: { followed: true, priority: 2, categoryId: null } },
+        },
+    ];
+    const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
+    assert.equal(next.file.payload.version, 4);
+    assert.equal(next.file.payload.deleted.length, 2);
+    assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
+});
+
+test("version-three backup chains continue with aggregate accounts without legacy duplicates", async () => {
+    const { checksum } = await import("../../../../src/data/backup/format.ts");
+    const chain = crypto.randomUUID();
+    const id = '["bilibili","1"]';
+    const status = { revision: 4, historyCursor: { max: 10 } };
+    const old = prepareBackup(
+        [
+            { collection: "accounts", id, value: { integration: "bilibili", accountId: "1", metadata: { name: "One" } } },
+            { collection: "accountStatuses", id, value: { integration: "bilibili", accountId: "1", approvedAt: 1, ...status } },
+        ],
+        null,
+        chain,
+        1000,
+    )!;
+    old.file.payload.version = 3;
+    old.file.checksum = checksum(old.file.payload);
+    old.checkpoint.checksum = old.file.checksum;
+    const records = [{ collection: "accountRecords" as const, id, value: { identity: { integration: "bilibili", id: "1" }, metadata: { name: "One" }, status } }];
+    const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
+    assert.equal(next.file.payload.version, 4);
+    assert.equal(next.file.payload.deleted.length, 2);
+    assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
+});

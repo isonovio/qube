@@ -3,8 +3,8 @@
 
     import ItemView from "../ItemView.svelte";
     import { loadSavedItems, type AppItemRecord } from "../../data/item";
-    import { setItemState } from "../../../../src/data/updates/item.ts";
-    import { libraryStorage } from "../../../../src/app/services/storage/library";
+    import { setItemState } from "../../../../src/data/library/updates/item.ts";
+    import { libraryStorage } from "../../../../src/app/services/storage/connection.ts";
     import type { ItemState } from "../../../../src/data/models/item";
 
     interface Props {

@@ -21,6 +21,7 @@ export type BackupPayload = {
 };
 export type BackupFile = { checksum: string; payload: BackupPayload };
 export type Checkpoint = {
+    libraryRevision?: number;
     chainId: string;
     sequence: number;
     checksum: string;
@@ -62,7 +63,13 @@ export function filename(payload: BackupPayload): string {
     return `qube-${payload.chainId}-${String(payload.sequence).padStart(12, "0")}.json.gz`;
 }
 
-export function prepareBackup(records: BackupRecord[], previous: Checkpoint | null, chainId: string, now: number): { file: BackupFile; checkpoint: Checkpoint } | null {
+export function prepareBackup(
+    records: BackupRecord[],
+    previous: Checkpoint | null,
+    chainId: string,
+    now: number,
+    forceSnapshot: boolean = false,
+): { file: BackupFile; checkpoint: Checkpoint } | null {
     const hashes: Record<string, string> = {};
     const changed: BackupRecord[] = [];
     for (const record of records) {
@@ -72,7 +79,7 @@ export function prepareBackup(records: BackupRecord[], previous: Checkpoint | nu
         if (hashes[key] !== previous?.hashes[key]) changed.push(record);
     }
     const deleted = Object.keys(previous?.hashes ?? {}).filter((key) => !Object.hasOwn(hashes, key));
-    const snapshot = !previous || previous.snapshotDay !== backupDay(now);
+    const snapshot = forceSnapshot || !previous || previous.snapshotDay !== backupDay(now);
     if (!snapshot && !changed.length && !deleted.length) return null;
     const payload: BackupPayload = {
         format: "qube-backup",

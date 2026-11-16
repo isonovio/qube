@@ -4,7 +4,7 @@ import type { Storage } from "../../../src/data/storage/access.ts";
 import type { BilibiliUpStatus } from "../models/feed.ts";
 import type { FeedVideoPage } from "../adapters/feed-video-page.ts";
 import { reconcileVideoSnapshot } from "./item.ts";
-import { saveItemWithAccess } from "../../../src/data/updates/item.ts";
+import { saveItemWithAccess } from "../../../src/data/library/updates/item.ts";
 
 export async function applyFeedVideos(storage: Storage, feedId: string, revision: number, page: FeedVideoPage, refresh?: { headIds: string[] | null }): Promise<void> {
     await storage.write(async (access) => {

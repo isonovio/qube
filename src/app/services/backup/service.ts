@@ -1,10 +1,11 @@
-import { createBackupPlanner } from "./planner.ts";
-import { libraryStorage, subscribeLibraryChanges } from "../storage/library.ts";
-import { captureLibrary } from "../../../data/queries/backup.ts";
-import { backupDay } from "../../../data/backup/format.ts";
-import { directoryFiles, type BackupDirectory } from "../../../data/storage/filesystem/directory.ts";
-import { loadBackupSettings, saveBackupSettings } from "../../../data/storage/backup/settings.ts";
-import { removeOldBackups, writeBackup } from "./engine.ts";
+import { updateBackup } from "../../../data/backup/update.ts";
+import { createBackupQueue } from "../../../data/backup/queue.ts";
+import { createBackupPlanner } from "../../../data/backup/planner.ts";
+import { libraryStorage } from "../storage/connection.ts";
+import { subscribeLibraryChanges } from "../storage/notifications.ts";
+import { directoryFiles, type BackupDirectory } from "../../../data/backup/filesystem/directory.ts";
+import { loadBackupSettings, saveBackupSettings } from "../../../data/backup/indexeddb/settings.ts";
+import { removeOldBackups } from "../../../data/backup/engine.ts";
 
 export type BackupStatus = {
     directory: BackupDirectory | null;
@@ -46,7 +47,7 @@ export function startBackups(changed: (status: BackupStatus) => void): {
     let stopped = false;
     let running = false;
     let revision = 0;
-    let backedUpRevision = -1;
+    const queue = createBackupQueue();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let status: BackupStatus = {
         directory: null,
@@ -73,26 +74,22 @@ export function startBackups(changed: (status: BackupStatus) => void): {
                     lastSavedAt: settings?.lastSavedAt ?? null,
                 });
                 if (!settings) {
-                    backedUpRevision = current;
+                    queue.invalidate();
                     return;
                 }
                 const now = Date.now();
-                if (current === backedUpRevision && settings.checkpoint?.snapshotDay === backupDay(now) && !status.error) return;
-                publish({ busy: true, error: "" });
-                const files = await directoryFiles(settings.directory);
                 const storage = await libraryStorage();
-                await writeBackup(
+                await updateBackup(
                     {
-                        files,
-                        capture: () => captureLibrary(storage),
-                        prepare: (records, previous, chainId, time) => {
+                        storage,
+                        queue,
+                        files: async () => {
+                            publish({ busy: true, error: "" });
+                            return directoryFiles(settings.directory);
+                        },
+                        prepare: (input) => {
                             planner ??= createBackupPlanner();
-                            return planner.prepare({
-                                records,
-                                previous,
-                                chainId,
-                                now: time,
-                            });
+                            return planner.prepare(input);
                         },
                         save: async (checkpoint) => {
                             await saveBackupSettings({
@@ -107,7 +104,7 @@ export function startBackups(changed: (status: BackupStatus) => void): {
                     settings.chainId,
                     now,
                 );
-                backedUpRevision = current;
+                publish({ error: "" });
             });
         } catch (cause) {
             planner?.stop();
@@ -131,11 +128,16 @@ export function startBackups(changed: (status: BackupStatus) => void): {
     }
 
     function request(): void {
+        queue.invalidate();
         revision++;
         schedule();
     }
 
-    const unsubscribe = subscribeLibraryChanges(request);
+    const unsubscribe = subscribeLibraryChanges((update) => {
+        queue.push(update);
+        revision++;
+        schedule();
+    });
     const daily = setInterval(() => {
         void run();
     }, 60000);

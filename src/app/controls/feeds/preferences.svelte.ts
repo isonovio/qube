@@ -1,5 +1,5 @@
-import { setFeedPreferences } from "../../../data/updates/feed.ts";
-import { libraryStorage } from "../../services/storage/library.ts";
+import { setFeedPreferences } from "../../../data/library/updates/feed.ts";
+import { libraryStorage } from "../../services/storage/connection.ts";
 
 export function createFeedControls() {
     let savingPriority = $state(false);

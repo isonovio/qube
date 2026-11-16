@@ -1,3 +1,4 @@
+- [ ] Verify committed-delta library/backup flow in Brave after reloading: item/status/category changes update immediately, other dashboards stay synchronized, incremental backups continue, reopening creates a recovery snapshot, and existing records survive the version-10 upgrade.
 - [ ] Verify the item/feed/account-record migrations in Brave after reloading: retained counts, item statuses, feed priorities/categories/follows/loading cursors, known accounts and their history/dynamics cursors, circular feed-header thumbnails, shared-card playback, and continued backups; remove version-6/7/8 migrations only after confirmation.
 - [ ] Verify thumbnail status colors: watched blue, watch later green, unset black, ignored gray; selected status buttons have matching backgrounds and white icons, including on hover.
 - [ ] Verify sidebar filter-group counts and their updates when toggling Show all filters.

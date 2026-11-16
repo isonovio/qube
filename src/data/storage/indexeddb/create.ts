@@ -7,14 +7,16 @@ import type { LibraryDatabase, LibrarySchema } from "./schema.ts";
 export async function openLibrary(name: string = "qube"): Promise<LibraryDatabase> {
     let unsupportedVersion: number | undefined;
     let migrationError: unknown;
-    const db = await openDB<LibrarySchema>(name, 9, {
+    const db = await openDB<LibrarySchema>(name, 10, {
         upgrade(database, oldVersion, _newVersion, transaction) {
             void transaction.done.catch(() => {});
-            if (oldVersion !== 0 && oldVersion !== 6 && oldVersion !== 7 && oldVersion !== 8) {
+            if (oldVersion !== 0 && oldVersion !== 6 && oldVersion !== 7 && oldVersion !== 8 && oldVersion !== 9) {
                 unsupportedVersion = oldVersion;
                 transaction.abort();
                 return;
             }
+            database.createObjectStore("metadata");
+            if (oldVersion === 9) return;
             if (oldVersion === 0 || oldVersion === 6) {
                 const items = database.createObjectStore("itemRecords");
                 items.createIndex("publishedAt", "metadata.publishedAt");
@@ -47,7 +49,7 @@ export async function openLibrary(name: string = "qube"): Promise<LibraryDatabas
     }).catch((error: unknown) => {
         if (unsupportedVersion !== undefined) {
             throw new Error(
-                `Database version ${unsupportedVersion} requires the previous migration-capable build. This build supports versions 6, 7, 8 and 9. Your saved data has not been changed.`,
+                `Database version ${unsupportedVersion} requires the previous migration-capable build. This build supports versions 6–10. Your saved data has not been changed.`,
             );
         }
         if (migrationError) throw new Error("Library migration failed. Your saved data has not been changed.", { cause: migrationError });

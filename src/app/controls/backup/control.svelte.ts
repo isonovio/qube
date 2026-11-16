@@ -1,6 +1,6 @@
 import { setJob } from "../../services/jobs/state.svelte.ts";
 import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus } from "../../services/backup/service";
-import { chooseDirectory, folderPickerAvailable } from "../../../data/storage/filesystem/directory";
+import { chooseDirectory, folderPickerAvailable } from "../../../data/backup/filesystem/directory";
 
 export function createBackupControl() {
     let status = $state.raw<BackupStatus>({

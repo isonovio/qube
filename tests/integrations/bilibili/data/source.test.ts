@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
-import { approveAccount } from "../../../../src/data/updates/account.ts";
+import { approveAccount } from "../../../../src/data/library/updates/account.ts";
 import { applyVideoUpdates, historyAccess } from "../../../../integrations/bilibili/data/source.ts";
 import { loadHistory, nextAccountStatus } from "../../../../integrations/bilibili/adapters/history.ts";
 import { historyItem, historyStatus } from "../../../../integrations/bilibili/adapters/history-update.ts";
@@ -39,7 +39,7 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     return next;
 }
 import { loadSavedItems, saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
-import { setItemState } from "../../../../src/data/updates/item.ts";
+import { setItemState } from "../../../../src/data/library/updates/item.ts";
 import type { HistoryPage } from "../../../../integrations/bilibili/apis/history.ts";
 import { snapshot } from "../fixtures.ts";
 

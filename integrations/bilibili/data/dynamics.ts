@@ -4,10 +4,10 @@ import type { Storage } from "../../../src/data/storage/access.ts";
 import type { BilibiliAccountStatus } from "../models/account.ts";
 import type { VideoSnapshot } from "../models/video-refresh.ts";
 import type { DynamicsAccess } from "../adapters/dynamics.ts";
-import { writeAccountUpdates } from "../../../src/data/updates/account.ts";
+import { writeAccountUpdates } from "../../../src/data/library/updates/account.ts";
 import { loadBilibiliAccountStatus } from "./source.ts";
 import { reconcileVideoSnapshot } from "./item.ts";
-import { saveItemWithAccess } from "../../../src/data/updates/item.ts";
+import { saveItemWithAccess } from "../../../src/data/library/updates/item.ts";
 
 export async function applyDynamics(storage: Storage, identity: AccountIdentity, status: BilibiliAccountStatus, videos: VideoSnapshot[]): Promise<void> {
     if (identity.integration !== "bilibili") throw new Error("Unsupported account integration.");

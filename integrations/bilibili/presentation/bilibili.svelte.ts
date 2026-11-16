@@ -1,8 +1,8 @@
 import { runExclusive } from "../../../src/app/services/scheduling/exclusive.ts";
 import { createJobControl } from "../../../src/app/services/jobs/control.ts";
 import { readRefreshSchedule, finishRefresh, refreshDue, refreshIntervalMs } from "../scheduling";
-import { approveAccount } from "../../../src/data/updates/account";
-import { libraryStorage } from "../../../src/app/services/storage/library";
+import { approveAccount } from "../../../src/data/library/updates/account";
+import { libraryStorage } from "../../../src/app/services/storage/connection.ts";
 import { followingsAccess } from "../data/followings";
 import { loadFollowingsControl } from "../controls/followings.ts";
 import { dynamicsAccess } from "../data/dynamics";

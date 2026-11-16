@@ -1,8 +1,9 @@
+import { libraryStorage } from "../services/storage/connection.ts";
 import { integrationDefinitions } from "./integrations.ts";
 import { createLibraryRegistry } from "../services/library/registry.ts";
 import { createLibraryControl } from "../controls/library/control.svelte.ts";
 import { createBackupControl } from "../controls/backup/control.svelte.ts";
-import { startStorageNotifications } from "../services/storage/library.ts";
+import { startStorageNotifications } from "../services/storage/notifications.ts";
 import { jobs } from "../services/jobs/state.svelte.ts";
 import { createQueueModel } from "../presentation/queue/model.svelte.ts";
 import { createSidebarModel } from "../presentation/sidebar/model.svelte.ts";
@@ -48,7 +49,7 @@ export function createApp(): DashboardModel {
         sidebar,
         queue: queue.model,
         start() {
-            stopNotifications = startStorageNotifications();
+            stopNotifications = startStorageNotifications(libraryStorage);
             void library.refresh().catch(() => {});
             backup.start();
             queue.start();

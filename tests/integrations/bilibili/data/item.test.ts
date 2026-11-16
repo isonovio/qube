@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
-import { saveItem, setItemState, setItemStates } from "../../../../src/data/updates/item.ts";
+import { saveItem, setItemState, setItemStates } from "../../../../src/data/library/updates/item.ts";
 import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
 import { snapshot } from "../fixtures.ts";
 

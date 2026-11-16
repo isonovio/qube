@@ -3,11 +3,11 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB } from "idb";
-import { observeStorage, type StorageChanges } from "../../../../src/data/storage/changes.ts";
+import { type CommittedUpdate } from "../../../../src/data/storage/changes.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
 import { loadSavedItems, saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
-import { setItemStates } from "../../../../src/data/updates/item.ts";
+import { setItemStates } from "../../../../src/data/library/updates/item.ts";
 import { snapshot } from "../../../integrations/bilibili/fixtures.ts";
 
 test("changes describe committed records and failed batches publish nothing", async (context) => {
@@ -17,13 +17,18 @@ test("changes describe committed records and failed batches publish nothing", as
         db.close();
         await deleteDB(name);
     });
-    const events: StorageChanges[] = [];
-    const storage = observeStorage(createStorage(db), (changes) => events.push(changes));
+    const events: CommittedUpdate[] = [];
+    const storage = createStorage(db);
+    storage.subscribe((update) => events.push(update));
     const saved = await saveVideoSnapshot(storage, snapshot());
     assert.equal(events.length, 1);
-    assert.deepEqual([...events[0]!.itemIds], [itemKey(saved.identity)]);
-    assert.equal(events[0]!.feeds, true);
-    assert.equal(events[0]!.categories, false);
+    assert.deepEqual(
+        events[0]!.items.upserts.map((record) => itemKey(record.identity)),
+        [itemKey(saved.identity)],
+    );
+    assert.equal(events[0]!.feeds.upserts.length, 1);
+    assert.deepEqual(events[0]!.categories, { upserts: [], deleted: [] });
+    assert.equal(events[0]!.revision, 1);
     assert.deepEqual((await db.get("itemRecords", itemKey(saved.identity)))?.identity, saved.identity);
 
     await assert.rejects(setItemStates(storage, [itemKey(saved.identity), "missing"], "watched"));
@@ -31,8 +36,14 @@ test("changes describe committed records and failed batches publish nothing", as
     assert.equal((await db.get("itemRecords", itemKey(saved.identity)))?.status?.state, "unwatched");
     await setItemStates(storage, [itemKey(saved.identity), itemKey(saved.identity)], "watch_later");
     assert.equal(events.length, 2);
-    assert.deepEqual([...events[1]!.itemIds], [itemKey(saved.identity)]);
-    assert.equal(events[1]!.feeds, false);
+    assert.deepEqual(
+        events[1]!.items.upserts.map((record) => itemKey(record.identity)),
+        [itemKey(saved.identity)],
+    );
+    assert.deepEqual(events[1]!.feeds, { upserts: [], deleted: [] });
+    assert.equal(events[1]!.revision, 2);
+    assert.equal(events[1]!.items.upserts[0]!.status.state, "watch_later");
+    assert.equal(await storage.revision(), 2);
 });
 
 test("targeted reload reads only requested IDs and returns persisted state", async (context) => {

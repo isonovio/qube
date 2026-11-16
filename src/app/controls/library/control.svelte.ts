@@ -5,7 +5,7 @@ import { createLibraryService } from "../../services/library/state.svelte.ts";
 import { createItemControls } from "../items/state.svelte.ts";
 import { createFeedControls } from "../feeds/preferences.svelte.ts";
 import { createMetadataQueue } from "../../services/metadata/queue.ts";
-import { libraryStorage } from "../../services/storage/library.ts";
+import { libraryStorage } from "../../services/storage/connection.ts";
 import { setJob } from "../../services/jobs/state.svelte.ts";
 
 export function createLibraryControl(

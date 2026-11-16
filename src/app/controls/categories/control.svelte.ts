@@ -1,6 +1,6 @@
 import type { FeedCategory } from "../../../data/models/feed-category";
-import { addCategory, renameCategory, removeCategory } from "../../../data/updates/category";
-import { libraryStorage } from "../../services/storage/library";
+import { addCategory, renameCategory, removeCategory } from "../../../data/library/updates/category";
+import { libraryStorage } from "../../services/storage/connection.ts";
 
 export function createCategoryControl(categories: () => FeedCategory[], changed: () => Promise<void>, isBusy: () => boolean) {
     let newName = $state("");

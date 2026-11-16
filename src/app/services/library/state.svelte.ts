@@ -1,76 +1,81 @@
-import { itemKey } from "../../../data/models/item.ts";
+import { createLibrary } from "../../../data/library/state.ts";
+import { emptyLibrary } from "../../../data/library/collections.ts";
+import type { ItemRecord, FeedRecord } from "../../../data/storage/access.ts";
 import type { ItemView, FeedView } from "../../contracts/library.ts";
 import type { LibraryRegistry } from "../../contracts/library-provider.ts";
-import type { FeedCategory } from "../../../data/models/feed-category.ts";
-import { loadLibraryItems, loadLibraryFeeds } from "./load.ts";
-import { loadCategories } from "../../../data/queries/categories.ts";
-import { emptyChanges } from "../../../data/storage/changes.ts";
-import { libraryStorage, subscribeLibraryChanges } from "../storage/library.ts";
+import { libraryStorage } from "../storage/connection.ts";
+import { subscribeLibraryChanges } from "../storage/notifications.ts";
 import { setJob } from "../jobs/state.svelte.ts";
 
 export function createLibraryService(registry: LibraryRegistry) {
-    let items = $state.raw<ItemView[]>([]);
-    let categories = $state.raw<FeedCategory[]>([]);
-    let feeds = $state.raw<FeedView[]>([]);
+    let collections = $state.raw(emptyLibrary());
     let loading = $state(true);
     let error = $state("");
-    let changes = emptyChanges();
-    let refreshTail = Promise.resolve();
-    const unsubscribe = subscribeLibraryChanges((next) => {
-        for (const id of next.itemIds) changes.itemIds.add(id);
-        changes.feeds ||= next.feeds;
-        changes.categories ||= next.categories;
-        void refreshChanges().catch(() => {});
-    });
-    function refresh(): Promise<void> {
-        return refreshChanges(true);
-    }
-
-    function refreshChanges(full = false): Promise<void> {
-        const next = refreshTail.then(async () => {
-            const batch = changes;
-            changes = emptyChanges();
-            if (!full && !batch.itemIds.size && !batch.feeds && !batch.categories) return;
-            if (full) loading = true;
-            error = "";
-            try {
-                const storage = await libraryStorage();
-                const [nextItems, nextFeeds, nextCategories] = await Promise.all([
-                    full || batch.itemIds.size ? loadLibraryItems(storage, registry, full ? undefined : batch.itemIds) : null,
-                    full || batch.feeds ? loadLibraryFeeds(storage, registry) : null,
-                    full || batch.categories ? loadCategories(storage) : null,
-                ]);
-                if (destroyed) return;
-                if (nextItems) {
-                    if (full) items = nextItems;
-                    else {
-                        const replacements = new Map(nextItems.map((record) => [itemKey(record.identity), record]));
-                        items = items
-                            .map((record) => {
-                                const replacement = replacements.get(itemKey(record.identity));
-                                replacements.delete(itemKey(record.identity));
-                                return replacement ?? record;
-                            })
-                            .concat([...replacements.values()]);
-                    }
-                }
-                if (nextFeeds) feeds = nextFeeds;
-                if (nextCategories) categories = nextCategories;
-            } catch (cause) {
-                for (const id of batch.itemIds) changes.itemIds.add(id);
-                changes.feeds ||= batch.feeds;
-                changes.categories ||= batch.categories;
-                error = cause instanceof Error ? cause.message : "Could not load the library.";
-                throw cause;
-            } finally {
-                loading = false;
-            }
-        });
-        refreshTail = next.catch(() => {});
-        return next;
-    }
-
     let destroyed = false;
+    let library: ReturnType<typeof createLibrary> | undefined;
+    const itemViews = new WeakMap<ItemRecord, ItemView>();
+    const feedViews = new WeakMap<FeedRecord, FeedView>();
+    const sourceItems = $derived(collections.items);
+    const sourceFeeds = $derived(collections.feeds);
+    const items = $derived(
+        sourceItems.map((record) => {
+            let view = itemViews.get(record);
+            if (!view) {
+                view = registry.item(record);
+                itemViews.set(record, view);
+            }
+            return view;
+        }),
+    );
+    const feeds = $derived(
+        sourceFeeds.map((record) => {
+            let view = feedViews.get(record);
+            if (!view) {
+                view = registry.projectFeed(record);
+                feedViews.set(record, view);
+            }
+            return view;
+        }),
+    );
+    const categories = $derived(collections.categories.toSorted((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)));
+    let initialization: Promise<void> | undefined;
+
+    function initialize(): Promise<void> {
+        initialization ??= libraryStorage()
+            .then((storage) => {
+                if (destroyed) return;
+                library = createLibrary(
+                    storage,
+                    (next) => {
+                        collections = next;
+                        error = "";
+                    },
+                    (cause) => {
+                        error = cause instanceof Error ? cause.message : "Could not load the library.";
+                    },
+                    subscribeLibraryChanges,
+                );
+            })
+            .catch((cause) => {
+                initialization = undefined;
+                throw cause;
+            });
+        return initialization;
+    }
+
+    async function refresh(): Promise<void> {
+        loading = true;
+        error = "";
+        try {
+            await initialize();
+            await library?.refresh();
+        } catch (cause) {
+            error = cause instanceof Error ? cause.message : "Could not load the library.";
+            throw cause;
+        } finally {
+            loading = false;
+        }
+    }
     const cleanup = $effect.root(() => {
         $effect(() => {
             setJob("library", loading ? { label: "Load library" } : null);
@@ -78,11 +83,10 @@ export function createLibraryService(registry: LibraryRegistry) {
     });
     return {
         refresh,
-        refreshChanges,
-        dispose(): void {
+        dispose() {
             destroyed = true;
+            library?.dispose();
             cleanup();
-            unsubscribe();
             setJob("library", null);
         },
         get items() {

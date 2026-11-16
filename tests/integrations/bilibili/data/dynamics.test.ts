@@ -5,11 +5,11 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
-import { approveAccount } from "../../../../src/data/updates/account.ts";
+import { approveAccount } from "../../../../src/data/library/updates/account.ts";
 import { loadBilibiliAccountStatus } from "../../../../integrations/bilibili/data/source.ts";
 import { applyDynamics } from "../../../../integrations/bilibili/data/dynamics.ts";
 import { saveVideoSnapshot, loadSavedItems } from "../../../../integrations/bilibili/data/item.ts";
-import { setItemState } from "../../../../src/data/updates/item.ts";
+import { setItemState } from "../../../../src/data/library/updates/item.ts";
 import { snapshot } from "../fixtures.ts";
 
 test("dynamic snapshots and account cursor commit together, preserve state, and reject stale or unknown accounts", async (context) => {
