@@ -2,13 +2,15 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { deleteDB } from "idb";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { createBackupQueue } from "../../../../src/data/backup/queue.ts";
-import { updateBackup, type BackupUpdateAccess } from "../../../../src/data/backup/update.ts";
-import { prepareBackup, decodeBackup, replayBackups, type Checkpoint } from "../../../../src/data/backup/format.ts";
-import { prepareIncrement } from "../../../../src/data/backup/increment.ts";
-import { snapshotRecords } from "../../../../src/data/backup/capture.ts";
+import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
+import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
+import { createBackupQueue } from "../../../../../src/data/backup/queue.ts";
+import { updateBackup, type BackupUpdateAccess } from "../../../../../src/data/backup/flows/update.ts";
+import { decodeBackup } from "../../../../../src/data/backup/format/codec.ts";
+import { replayBackups } from "../../../../../src/data/backup/replay.ts";
+import { type Checkpoint } from "../../../../../src/data/backup/models/checkpoint.ts";
+import { prepare } from "../../../../../src/data/backup/planning/prepare.ts";
+import { snapshotRecords } from "../../../../../src/data/backup/capture.ts";
 
 const chain = "11111111-1111-4111-8111-111111111111";
 const today = new Date(2026, 10, 15, 12).getTime();
@@ -54,9 +56,7 @@ async function fixture(context: TestContext) {
             };
         },
         async prepare(input) {
-            return input.deleted && input.previous
-                ? prepareIncrement(input.records, input.deleted, input.previous, input.chainId, input.now)
-                : prepareBackup(input.records, input.previous, input.chainId, input.now, input.forceSnapshot);
+            return prepare(input);
         },
         async save(next) {
             checkpoint = next;
@@ -217,3 +217,58 @@ test("dashboards adopt a checkpoint advanced elsewhere without repeatedly creati
     assert.equal(f.snapshots, 2);
     assert.equal(f.disk.size, 3);
 });
+
+test("invalid previous backups stop the flow before capture or planning", async (context) => {
+    const f = await fixture(context);
+    await f.run();
+    const previous = f.checkpoint;
+    f.queue.invalidate();
+    f.disk.set(previous!.filename, new Blob(["corrupt"]));
+    let planned = false;
+    await assert.rejects(
+        updateBackup(
+            {
+                ...f.access,
+                async prepare(input) {
+                    planned = true;
+                    return prepare(input);
+                },
+            },
+            previous,
+            chain,
+            today,
+        ),
+    );
+    assert.equal(planned, false);
+    assert.equal(f.snapshots, 1);
+    assert.equal(f.checkpoint, previous);
+    assert.equal(f.queue.revision, null);
+});
+
+for (const failure of ["prepare", "save"] as const) {
+    test(`${failure} failure leaves deltas pending until a verified backup is checkpointed`, async (context) => {
+        const f = await fixture(context);
+        await f.run();
+        const previous = f.checkpoint;
+        await f.storage.write((access) => access.saveCategory({ id: "a", name: "A" }));
+        await assert.rejects(
+            updateBackup(
+                {
+                    ...f.access,
+                    [failure]: async () => {
+                        throw new Error("Injected failure");
+                    },
+                },
+                previous,
+                chain,
+                today,
+            ),
+            /Injected failure/,
+        );
+        assert.equal(f.checkpoint, previous);
+        assert.equal(f.queue.batch(await f.storage.revision(), previous!.checksum)?.records.length, 1);
+        await f.run();
+        assert.deepEqual(replayBackups(await f.files()), snapshotRecords(await f.storage.snapshot()));
+        assert.deepEqual(f.queue.batch(await f.storage.revision(), f.checkpoint!.checksum), { records: [], deleted: [] });
+    });
+}

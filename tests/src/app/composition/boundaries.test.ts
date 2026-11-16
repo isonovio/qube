@@ -22,6 +22,20 @@ test("data, UI, and integration dependencies respect their architectural boundar
                     target.startsWith("src/data/library/queries/") || target === "src/data/library/collections.ts" || target.startsWith("src/data/models/"),
                     `${file} imports a persistence or mutation dependency: ${target}`,
                 );
+            for (const layer of ["models", "format", "planning"]) {
+                if (!file.startsWith(`data/backup/${layer}/`)) continue;
+                const allowed = layer === "models" ? ["models"] : layer === "format" ? ["models", "format"] : ["models", "format", "planning"];
+                assert.ok(
+                    allowed.some((folder) => target.startsWith(`src/data/backup/${folder}/`)),
+                    `${file} imports a higher backup layer: ${target}`,
+                );
+            }
+            if (file.startsWith("data/backup/flows/")) {
+                assert.ok(
+                    !["worker", "filesystem", "indexeddb"].some((folder) => target.startsWith(`src/data/backup/${folder}/`)),
+                    `${file} imports a concrete backup implementation: ${target}`,
+                );
+            }
             if (file.startsWith("data/models/")) assert.ok(target.startsWith("src/data/models/"), `${file} imports outside models: ${target}`);
             if (file.startsWith("ui/")) assert.ok(target.startsWith("src/ui/") || target.startsWith("src/app/contracts/"), `${file} imports implementation: ${target}`);
         }

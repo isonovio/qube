@@ -1,3 +1,4 @@
+- [ ] Verify the restructured backup flow in Brave: increments after edits, restart/daily snapshots, retry after reconnect, and clearing backups older than the latest snapshot.
 - [ ] Verify the version-12 storage cleanup after reloading: retained items, creator membership, feed preferences/cursors and accounts; itemFeeds and the publishedAt index removed.
 - [ ] Verify method-based item playback views and the version-11 feed freshness migration after reloading: retained playback/statuses, feed preferences/cursors, stale-metadata protection, and continued backups. Remove the freshness migration only after confirmation.
 - [ ] Verify committed-delta library/backup flow in Brave after reloading: item/status/category changes update immediately, other dashboards stay synchronized, incremental backups continue, reopening creates a recovery snapshot, and existing records survive the version-10 upgrade.
