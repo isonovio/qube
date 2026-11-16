@@ -1,3 +1,4 @@
+- [ ] Verify the app structure refactor in Brave: queue header/search/status filters, sidebar counts and ordering, category edits, feed selection and automatic loading, visible-item metadata, multiselect, backup controls, and refresh progress.
 - [ ] Verify the restructured backup flow in Brave: increments after edits, restart/daily snapshots, retry after reconnect, and clearing backups older than the latest snapshot.
 - [ ] Verify the version-12 storage cleanup after reloading: retained items, creator membership, feed preferences/cursors and accounts; itemFeeds and the publishedAt index removed.
 - [ ] Verify method-based item playback views and the version-11 feed freshness migration after reloading: retained playback/statuses, feed preferences/cursors, stale-metadata protection, and continued backups. Remove the freshness migration only after confirmation.

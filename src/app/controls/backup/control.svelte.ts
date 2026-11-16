@@ -1,8 +1,9 @@
+import type { BackupActions } from "../../contracts/backup.ts";
 import { setJob } from "../../services/jobs/state.svelte.ts";
 import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus } from "../../services/backup/service";
 import { chooseDirectory, folderPickerAvailable } from "../../../data/backup/filesystem/directory";
 
-export function createBackupControl() {
+export function createBackupControl(): BackupActions & { start(): void; dispose(): void } {
     let status = $state.raw<BackupStatus>({
         directory: null,
         lastSavedAt: null,

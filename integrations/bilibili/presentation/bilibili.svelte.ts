@@ -12,7 +12,7 @@ import { loadHistoryControl } from "../controls/history.ts";
 import { UnknownAccountError } from "../adapters/account-history";
 import type { BilibiliSession } from "../apis/account";
 
-export function createBilibiliControl(changed: () => Promise<void>, isBusy: () => boolean, setBusy: (busy: boolean) => void) {
+export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boolean) => void) {
     let pending = $state<BilibiliSession | null>(null);
     let error = $state("");
 
@@ -61,9 +61,6 @@ export function createBilibiliControl(changed: () => Promise<void>, isBusy: () =
             const context = {
                 stopped: job.stopped,
                 progress: job.progress,
-                changed: async () => {
-                    if (!job.disposed()) await changed();
-                },
                 failed: (value: string) => {
                     error = [error, value].filter(Boolean).join(" ");
                 },

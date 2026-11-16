@@ -1,11 +1,11 @@
-import { feedKey } from "../../../../../../src/data/models/feed.ts";
-import { itemKey } from "../../../../../../src/data/models/item.ts";
+import { feedKey } from "../../../../../src/data/models/feed.ts";
+import { itemKey } from "../../../../../src/data/models/item.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { categoryFilter } from "../../../../../../src/app/presentation/queue/filters/category.ts";
-import { feedFilter } from "../../../../../../src/app/presentation/queue/filters/feed.ts";
-import { queryItems } from "../../../../../../src/app/services/library/filters.ts";
-import type { FeedView, ItemView } from "../../../../../../src/app/contracts/library.ts";
+import { categoryFilter } from "../../../../../src/app/presentation/filters/category.ts";
+import { feedFilter } from "../../../../../src/app/presentation/filters/feed.ts";
+import { queryItems } from "../../../../../src/app/services/library/queries/items.ts";
+import type { FeedView, ItemView } from "../../../../../src/app/contracts/library.ts";
 
 function feed(id: string, categoryId: string | null): FeedView {
     return {

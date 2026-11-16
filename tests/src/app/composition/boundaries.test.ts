@@ -14,6 +14,21 @@ test("data, UI, and integration dependencies respect their architectural boundar
             if (!specifier.startsWith(".")) continue;
             const target = path.relative(root, path.resolve(root, "src", path.dirname(file), specifier));
             if (target.startsWith("integrations/")) assert.equal(file, "app/composition/integrations.ts", `${file} imports concrete integration`);
+            if (file.startsWith("app/contracts/"))
+                assert.ok(
+                    target.startsWith("src/app/contracts/") || target.startsWith("src/data/models/") || target === "src/data/library/access.ts",
+                    `${file} imports an implementation: ${target}`,
+                );
+            if (file.startsWith("app/services/") || file.startsWith("app/controls/"))
+                assert.ok(!target.startsWith("src/app/presentation/") && !target.startsWith("src/app/composition/"), `${file} imports a higher app layer: ${target}`);
+            if (file.startsWith("app/services/library/queries/"))
+                assert.ok(
+                    target.startsWith("src/app/contracts/") ||
+                        target.startsWith("src/app/services/library/queries/") ||
+                        target.startsWith("src/data/models/") ||
+                        target.startsWith("src/data/library/queries/"),
+                    `${file} imports a non-query dependency: ${target}`,
+                );
             if (file.startsWith("data/")) assert.ok(target.startsWith("src/data/"), `${file} imports outside data: ${target}`);
             if (file.startsWith("data/library/"))
                 assert.ok(target.startsWith("src/data/library/") || target.startsWith("src/data/models/"), `${file} imports outside library/models: ${target}`);

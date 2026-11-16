@@ -34,9 +34,6 @@ function setup() {
         failed: (error) => {
             errors.push(error);
         },
-        changed: async () => {
-            assert.fail("unexpected change");
-        },
     };
     return { access, context, messages, errors };
 }

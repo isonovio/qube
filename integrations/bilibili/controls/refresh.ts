@@ -23,14 +23,13 @@ export async function refreshUpdates(access: RefreshAccess, context: RefreshCont
                 access.history,
                 async (pages) => {
                     context.progress(`Refreshing history: ${pages} page(s).`);
-                    await context.changed();
                 },
                 context.stopped,
             );
         },
         async () => {
             context.progress("Refreshing followed feeds…");
-            const result = await loadFollowings(
+            await loadFollowings(
                 access.followings,
                 (loaded, total) => {
                     context.progress(`Refreshing followed feeds: ${loaded} / ${total}`);
@@ -38,7 +37,6 @@ export async function refreshUpdates(access: RefreshAccess, context: RefreshCont
                 context.stopped,
                 automatic ? 3600000 : 0,
             );
-            if (result && !context.stopped()) await context.changed();
         },
         async () => {
             context.progress("Refreshing dynamics…");
@@ -46,7 +44,6 @@ export async function refreshUpdates(access: RefreshAccess, context: RefreshCont
                 access.dynamics,
                 async (loaded) => {
                     context.progress(`Refresh dynamics: ${loaded} videos processed.`);
-                    await context.changed();
                 },
                 context.stopped,
             );

@@ -24,7 +24,6 @@ function createRuntime(): IntegrationRuntime {
     let automaticStarted = false;
     let stopTimer: (() => void) | undefined;
     const control = createBilibiliControl(
-        async () => {},
         () => busy,
         (value) => {
             busy = value;
@@ -81,7 +80,6 @@ function createRuntime(): IntegrationRuntime {
             feedControl = next
                 ? createFeedVideoControl(
                       bilibiliUp(next.identity.id, next.metadata.name, next.metadata.thumbnailUrl),
-                      async () => {},
                       () => busy,
                       (value) => {
                           busy = value;

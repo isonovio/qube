@@ -5,7 +5,7 @@ import { loadFeedVideosControl, type FeedVideoMode } from "../controls/feed-vide
 import { libraryStorage } from "../../../src/app/services/storage/connection.ts";
 import { feedVideosAccess } from "../data/feed-video.ts";
 
-export function createFeedVideoControl(feed: BilibiliUp, changed: () => Promise<void>, isBusy: () => boolean, setBusy: (busy: boolean) => void) {
+export function createFeedVideoControl(feed: BilibiliUp, isBusy: () => boolean, setBusy: (busy: boolean) => void) {
     const job = createJobControl(`feed:${feed.id}`, (message) => `${feed.metadata.name}: ${message}`);
     let error = $state("");
 
@@ -31,7 +31,6 @@ export function createFeedVideoControl(feed: BilibiliUp, changed: () => Promise<
             await loadFeedVideosControl(access, feed.id, mode, {
                 stopped: job.stopped,
                 progress: job.progress,
-                changed,
             });
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not load feed videos.";

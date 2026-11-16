@@ -1,13 +1,14 @@
+import type { StatusFilter } from "../../../../../src/app/presentation/filters/choices.ts";
 import { countStatuses } from "../../../../../src/data/library/queries/items.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
-import { queryItems } from "../../../../../src/app/services/library/filters.ts";
+import { queryItems } from "../../../../../src/app/services/library/queries/items.ts";
 import type { ItemView } from "../../../../../src/app/contracts/library.ts";
 import type { QueueFilter } from "../../../../../src/app/contracts/filters.ts";
-import type { StatusFilter } from "../../../../../src/app/services/library/queue.ts";
-import { allFilter } from "../../../../../src/app/presentation/queue/filters/all.ts";
-import { feedFilter } from "../../../../../src/app/presentation/queue/filters/feed.ts";
-import { priorityFilter } from "../../../../../src/app/presentation/queue/filters/priority.ts";
-import { categoryFilter } from "../../../../../src/app/presentation/queue/filters/category.ts";
+
+import { allFilter } from "../../../../../src/app/presentation/filters/all.ts";
+import { feedFilter } from "../../../../../src/app/presentation/filters/feed.ts";
+import { priorityFilter } from "../../../../../src/app/presentation/filters/priority.ts";
+import { categoryFilter } from "../../../../../src/app/presentation/filters/category.ts";
 
 function filterItems(items: ItemView[], feeds: AppFeedRecord[], filter: QueueFilter, status: StatusFilter): ItemView[] {
     const categories = [...new Set(feeds.map((feed) => feed.status.categoryId))].filter((id) => id !== null).map((id) => ({ id, name: id }));
@@ -19,7 +20,9 @@ function videoTime(record: ItemView): number | null {
 }
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupFeeds, countUnwatched, priorities } from "../../../../../src/app/services/library/queue.ts";
+import { countUnwatched } from "../../../../../src/app/services/library/queries/counts.ts";
+import { groupFeeds } from "../../../../../src/app/services/library/queries/feeds.ts";
+import { priorities } from "../../../../../src/app/presentation/filters/choices.ts";
 import type { FeedView } from "../../../../../src/app/contracts/library.ts";
 type AppFeedRecord = FeedView;
 import { bilibiliUp } from "../../../../../integrations/bilibili/models/feed.ts";
