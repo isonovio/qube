@@ -2,9 +2,9 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDB, deleteDB } from "idb";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
-import { feedKey } from "../../../../../src/data/models/feed.ts";
-import { itemKey } from "../../../../../src/data/models/item.ts";
+import { openLibrary } from "../../../../../../src/data/storage/indexeddb/open.ts";
+import { feedKey } from "../../../../../../src/data/models/feed.ts";
+import { itemKey } from "../../../../../../src/data/models/item.ts";
 
 async function legacyDatabase(name: string, corrupt = false) {
     const db = await openDB(name, 7, {
@@ -56,9 +56,9 @@ test("version seven preserves feed status, avatars, item creators and multi-acco
     const { item, ...expected } = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 11);
+        assert.equal(db.version, 12);
         assert.deepEqual(await db.getAll("feedRecords"), [expected]);
-        assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(item.identity), feedId: feedKey(expected.identity) }]);
+        assert.equal(Array.from<string>(db.objectStoreNames).includes("itemFeeds"), false);
         assert.deepEqual(await db.get("itemRecords", itemKey(item.identity)), {
             ...item,
             metadata: { ...item.metadata, creators: [{ ...item.metadata.creators[0], id: feedKey(expected.identity) }] },

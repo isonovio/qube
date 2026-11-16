@@ -38,10 +38,6 @@ export async function applyVideoUpdates(storage: Storage, identity: AccountIdent
                 for (const feed of item.creators) {
                     if (!(await access.loadFeed(feed.id))) await saveFeedMetadata(access, upFeed(feed), item.metadataFetchedAt);
                 }
-                await access.replaceItemFeeds(
-                    itemKey(update.identity),
-                    item.creators.map((feed) => feed.id),
-                );
             }
         }
         await access.saveAccountRecord({

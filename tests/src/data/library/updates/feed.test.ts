@@ -4,8 +4,8 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB } from "idb";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/transaction.ts";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
+import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
+import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
 import { saveItem, setItemState } from "../../../../../src/data/library/updates/item.ts";
 import { setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
 import { sortedFeeds } from "../../../../../src/data/library/queries/feeds.ts";
@@ -50,12 +50,11 @@ function update() {
     };
 }
 
-test("repeated saves deduplicate relationships and preserve feed preferences", async (context) => {
+test("repeated saves deduplicate feeds and preserve feed preferences", async (context) => {
     const db = await database(context);
     const first = update();
     first.feeds.push(first.feeds[0]!);
     await saveItem(createStorage(db), itemKey(first.identity), () => first);
-    assert.equal(await db.count("itemFeeds"), 1);
     const feedId = feedKey(first.feeds[0]!.identity);
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         metadataFetchedAt: 200,
@@ -89,7 +88,6 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
         categoryId: "coding",
     });
     assert.equal(await db.count("itemRecords"), 1);
-    assert.equal(await db.count("itemFeeds"), 1);
     await assert.rejects(
         setFeedPreferences(createStorage(db), {
             feedId,
@@ -112,7 +110,6 @@ test("older metadata for a shared feed cannot overwrite its newer name", async (
     await saveItem(createStorage(db), itemKey(older.identity), () => older);
     assert.equal(await db.count("itemRecords"), 2);
     assert.deepEqual((await db.get("feedRecords", feedKey(newer.feeds[0]!.identity)))?.metadata, newer.feeds[0]!.metadata);
-    assert.equal(await db.count("itemFeeds"), 2);
 });
 
 test("partial preference edits preserve concurrent follow changes and preserve category assignment", async (context) => {

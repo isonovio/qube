@@ -19,8 +19,3 @@ export interface AppItemRecord<M = unknown, S extends ItemStatus = ItemStatus> {
     metadata: M;
     status: S;
 }
-
-export interface ItemFeed {
-    itemId: string;
-    feedId: string;
-}

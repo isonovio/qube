@@ -3,15 +3,15 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB, openDB } from "idb";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
+import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
 
-test("a fresh version-eleven database creates current stores and reopens without data changes", async () => {
+test("a fresh version-twelve database creates current stores and reopens without data changes", async () => {
     const name = `qube-create-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
-    assert.equal(db.version, 11);
-    assert.deepEqual([...db.objectStoreNames], ["accountRecords", "categories", "feedRecords", "itemFeeds", "itemRecords", "metadata"]);
+    assert.equal(db.version, 12);
+    assert.deepEqual([...db.objectStoreNames], ["accountRecords", "categories", "feedRecords", "itemRecords", "metadata"]);
     await db.put("itemRecords", itemRecord(), "item");
-    assert.ok(db.transaction("itemRecords").store.indexNames.contains("publishedAt"));
+    assert.equal(db.transaction("itemRecords").store.indexNames.length, 0);
     db.close();
     const reopened = await openLibrary(name);
     try {
@@ -63,7 +63,7 @@ test("version nine gains revision tracking without changing any stored records",
     old.close();
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 11);
+        assert.equal(db.version, 12);
         assert.deepEqual(await db.getAll("categories"), [category]);
         assert.deepEqual(await db.getAll("metadata"), []);
     } finally {

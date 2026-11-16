@@ -4,8 +4,8 @@ import { test, type TestContext } from "node:test";
 import { deleteDB } from "idb";
 import { createLibrary } from "../../../../src/data/library/state.ts";
 import { emptyLibrary, type LibraryCollections } from "../../../../src/data/library/collections.ts";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
-import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
+import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
+import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
 import type { CommittedUpdate } from "../../../../src/data/library/changes.ts";
 import { itemRecord } from "../fixtures.ts";
 

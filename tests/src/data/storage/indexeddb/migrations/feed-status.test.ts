@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDB, deleteDB } from "idb";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
-import { feedKey } from "../../../../../src/data/models/feed.ts";
+import { openLibrary } from "../../../../../../src/data/storage/indexeddb/open.ts";
+import { feedKey } from "../../../../../../src/data/models/feed.ts";
 
 async function previousDatabase(name: string, version: number, corrupt = false) {
     const db = await openDB(name, version, {
@@ -31,7 +31,7 @@ for (const version of [9, 10]) {
         const db = await openLibrary(name);
         try {
             const { fetchedAt, ...metadata } = original.metadata;
-            assert.equal(db.version, 11);
+            assert.equal(db.version, 12);
             assert.deepEqual(await db.get("feedRecords", feedKey(original.identity)), { ...original, metadata, status: { ...original.status, metadataFetchedAt: fetchedAt } });
             assert.equal(await db.get("metadata", "revision"), version === 10 ? 42 : undefined);
         } finally {

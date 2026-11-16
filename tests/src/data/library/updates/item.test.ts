@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { itemRecord } from "../../fixtures.ts";
 import { itemKey } from "../../../../../src/data/models/item.ts";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/transaction.ts";
+import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
+import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 import { saveItem, setItemState } from "../../../../../src/data/library/updates/item.ts";
 
 test("the same local ID in two integrations remains independent; a mismatched reconciliation cannot replace another identity", async () => {

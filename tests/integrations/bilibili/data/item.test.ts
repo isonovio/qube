@@ -5,10 +5,10 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB } from "idb";
-import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
+import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
+import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
 import { saveItem, setItemState, setItemStates } from "../../../../src/data/library/updates/item.ts";
-import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import { saveVideoSnapshot, loadSavedItems } from "../../../../integrations/bilibili/data/item.ts";
 import { snapshot } from "../fixtures.ts";
 
 test("metadata reconciliation preserves edits and status extensions, then reopens only for new parts", async (context) => {
@@ -68,7 +68,7 @@ test("a delayed fetch reconciles against a newer user edit inside the transactio
     assert.equal(status?.state, "ignored");
 });
 
-test("partial and complete creator snapshots reconcile links without deleting feed preferences", async (context) => {
+test("partial and complete creator snapshots reconcile stored creator membership without deleting feed preferences", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
     context.after(async () => {
@@ -80,7 +80,7 @@ test("partial and complete creator snapshots reconcile links without deleting fe
     next.creators = [];
     next.creatorsComplete = false;
     await saveVideoSnapshot(createStorage(db), next);
-    assert.equal(await db.count("itemFeeds"), 1);
+    assert.deepEqual((await loadSavedItems(createStorage(db)))[0]!.metadata.creators, saved.metadata.creators);
     next.fetchedAt = 3000;
     next.creatorsComplete = true;
     next.creators = [
@@ -96,7 +96,7 @@ test("partial and complete creator snapshots reconcile links without deleting fe
         },
     ];
     await saveVideoSnapshot(createStorage(db), next);
-    assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(saved.identity), feedId: '["bilibili","20"]' }]);
+    assert.deepEqual((await loadSavedItems(createStorage(db)))[0]!.metadata.creators, next.creators);
     assert.equal(await db.count("feedRecords"), 2);
 });
 
@@ -151,14 +151,13 @@ test("records retain flavor fields after closing and reopening the database", as
         { identity: expected.identity, metadata: expected.metadata, status: expected.status },
     ]);
     assert.deepEqual((await reopened.get("feedRecords", feedKey(expected.feeds[0]!.identity)))?.metadata, expected.feeds[0]!.metadata);
-    assert.equal(await reopened.countFromIndex("itemRecords", "publishedAt", 100), 1);
 });
 
 test("failure after writes rolls back every store, including previous relationships", async (context) => {
     const db = await database(context);
     const first = update();
     await saveItem(createStorage(db), itemKey(first.identity), () => first);
-    const stores = ["itemRecords", "feedRecords", "itemFeeds"] as const;
+    const stores = ["itemRecords", "feedRecords"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(
         saveItem(createStorage(db), itemKey(first.identity), () => ({

@@ -2,11 +2,11 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDB, deleteDB } from "idb";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/transaction.ts";
-import { itemKey } from "../../../../../src/data/models/item.ts";
-import { reconcileMetadata } from "../../../../../integrations/bilibili/models/video-refresh.ts";
-import { snapshot, status } from "../../../../integrations/bilibili/fixtures.ts";
+import { openLibrary } from "../../../../../../src/data/storage/indexeddb/open.ts";
+import { createStorage } from "../../../../../../src/data/storage/indexeddb/storage.ts";
+import { itemKey } from "../../../../../../src/data/models/item.ts";
+import { reconcileMetadata } from "../../../../../../integrations/bilibili/models/video-refresh.ts";
+import { snapshot, status } from "../../../../../integrations/bilibili/fixtures.ts";
 
 async function legacyDatabase(name: string, corrupt = false) {
     const db = await openDB(name, 6, {
@@ -53,9 +53,9 @@ test("version six migrates item traits, playback and relationships without dupli
     const expected = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 11);
+        assert.equal(db.version, 12);
         assert.deepEqual(await createStorage(db).read((access) => access.loadItemRecords()), [expected]);
-        assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(expected.identity), feedId: '["bilibili","10"]' }]);
+        assert.equal(Array.from<string>(db.objectStoreNames).includes("itemFeeds"), false);
         assert.deepEqual(await db.get("categories", "keep"), { id: "keep", name: "Keep" });
         assert.deepEqual((await db.get("feedRecords", '["bilibili","10"]'))?.status, {
             metadataFetchedAt: 1000,
@@ -67,7 +67,7 @@ test("version six migrates item traits, playback and relationships without dupli
         });
         assert.equal(db.objectStoreNames.contains("items" as never), false);
         assert.equal(db.objectStoreNames.contains("itemStatuses" as never), false);
-        assert.equal(await db.countFromIndex("itemRecords", "publishedAt", 500), 1);
+        assert.equal(db.transaction("itemRecords").store.indexNames.length, 0);
     } finally {
         db.close();
         await deleteDB(name);

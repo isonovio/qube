@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB, openDB } from "idb";
-import { accountKey } from "../../../../../src/data/models/account.ts";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
+import { accountKey } from "../../../../../../src/data/models/account.ts";
+import { openLibrary } from "../../../../../../src/data/storage/indexeddb/open.ts";
 
 async function legacyDatabase(name: string, corrupt = false) {
     const db = await openDB(name, 8, {
@@ -54,7 +54,7 @@ test("version eight migrates known accounts, source cursors and metadata without
     const expected = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 11);
+        assert.equal(db.version, 12);
         for (const account of expected) assert.deepEqual(await db.get("accountRecords", accountKey(account.identity)), account);
         assert.equal(await db.count("accountRecords"), 3);
         assert.equal(db.objectStoreNames.contains("accounts" as never), false);

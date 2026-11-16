@@ -25,10 +25,6 @@ export async function saveItemWithAccess(
     for (const feed of new Map(update.feeds.map((feed) => [feedKey(feed.identity), feed])).values()) {
         await saveFeedMetadata(access, feed, update.fetchedAt);
     }
-    await access.replaceItemFeeds(
-        itemId,
-        update.feeds.map((feed) => feedKey(feed.identity)),
-    );
     return record;
 }
 

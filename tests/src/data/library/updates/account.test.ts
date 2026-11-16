@@ -7,8 +7,8 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { approveAccount, writeAccountUpdates } from "../../../../../src/data/library/updates/account.ts";
 import { isKnownAccount } from "../../../../../src/data/library/queries/accounts.ts";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/transaction.ts";
+import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
+import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 
 test("known accounts persist independently across accounts and integrations", async (context) => {
     const name = `qube-accounts-${crypto.randomUUID()}`;

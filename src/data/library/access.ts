@@ -22,7 +22,6 @@ export interface WriteAccess extends ReadAccess {
     saveAccountRecord(record: AppAccountRecord): Promise<void>;
     saveItemRecord<R extends AppItemRecord>(record: R): Promise<void>;
     saveFeed<R extends AppFeedRecord>(record: R): Promise<void>;
-    replaceItemFeeds(itemId: string, feedIds: string[]): Promise<void>;
 }
 
 // Accesses live only within the callback; fetch external data before starting it.
