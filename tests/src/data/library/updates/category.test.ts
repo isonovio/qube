@@ -5,7 +5,7 @@ import { deleteDB } from "idb";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/transaction.ts";
 import { addCategory, renameCategory, removeCategory } from "../../../../../src/data/library/updates/category.ts";
-import { loadCategories } from "../../../../../src/data/library/queries/categories.ts";
+import { sortedCategories } from "../../../../../src/data/library/queries/categories.ts";
 import { saveFeedMetadata, setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
 import { bilibiliUp, upFeed } from "../../../../../integrations/bilibili/models/feed.ts";
 
@@ -38,7 +38,7 @@ test("category assignment is exclusive, rename retains identity, and removal una
     });
     assert.equal((await db.get("feedRecords", feed.id))?.status?.categoryId, second.id);
     await renameCategory(storage, second.id, "Audio");
-    assert.deepEqual(await loadCategories(storage), [{ id: second.id, name: "Audio" }, first]);
+    assert.deepEqual(sortedCategories(await storage.snapshot()), [{ id: second.id, name: "Audio" }, first]);
     const before = ((await db.get("feedRecords", feed.id))?.status)!;
     const extended = {
         ...before,
@@ -51,12 +51,12 @@ test("category assignment is exclusive, rename retains identity, and removal una
         ...extended,
         categoryId: null,
     });
-    assert.deepEqual(await loadCategories(storage), [first]);
+    assert.deepEqual(sortedCategories(await storage.snapshot()), [first]);
     await assert.rejects(setFeedPreferences(storage, { feedId: feed.id, categoryId: second.id }), /no longer exists/);
     db.close();
     const reopened = await openLibrary(db.name);
     context.after(() => reopened.close());
-    assert.deepEqual(await loadCategories(createStorage(reopened)), [first]);
+    assert.deepEqual(sortedCategories(await createStorage(reopened).snapshot()), [first]);
     assert.equal((await reopened.get("feedRecords", feed.id))?.status?.categoryId, null);
 });
 

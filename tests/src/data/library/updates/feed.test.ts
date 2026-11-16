@@ -8,7 +8,7 @@ import { createStorage } from "../../../../../src/data/storage/indexeddb/transac
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/create.ts";
 import { saveItem, setItemState } from "../../../../../src/data/library/updates/item.ts";
 import { setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
-import { loadSavedFeeds } from "../../../../../src/data/library/queries/feeds.ts";
+import { sortedFeeds } from "../../../../../src/data/library/queries/feeds.ts";
 
 async function database(context: { after: (fn: () => Promise<void>) => void }) {
     const name = `qube-test-${crypto.randomUUID()}`;
@@ -158,7 +158,7 @@ test("saved creators retain metadata and status across reopen", async (context) 
     db.close();
     const reopened = await openLibrary(name);
     context.after(() => reopened.close());
-    assert.deepEqual(await loadSavedFeeds(createStorage(reopened)), [
+    assert.deepEqual(sortedFeeds(await createStorage(reopened).snapshot()), [
         {
             identity: feed.identity,
             metadata: feed.metadata,

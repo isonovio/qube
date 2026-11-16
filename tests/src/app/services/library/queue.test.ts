@@ -1,3 +1,4 @@
+import { countStatuses } from "../../../../../src/data/library/queries/items.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { queryItems } from "../../../../../src/app/services/library/filters.ts";
 import type { ItemView } from "../../../../../src/app/contracts/library.ts";
@@ -18,7 +19,7 @@ function videoTime(record: ItemView): number | null {
 }
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupFeeds, countStatuses, countUnwatched, priorities } from "../../../../../src/app/services/library/queue.ts";
+import { groupFeeds, countUnwatched, priorities } from "../../../../../src/app/services/library/queue.ts";
 import type { FeedView } from "../../../../../src/app/contracts/library.ts";
 type AppFeedRecord = FeedView;
 import { bilibiliUp } from "../../../../../integrations/bilibili/models/feed.ts";
@@ -116,7 +117,7 @@ test("status counts include watch later and reflect the selected feed", () => {
     records[2]!.status.state = "ignored";
     records[3]!.status.state = "watch_later";
     const filter = feedFilter(feedKey(first.identity));
-    assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 1, watch_later: 1, watched: 1, ignored: 1 });
+    assert.deepEqual(countStatuses({ items: filterItems(records, [first, other], filter, "all") }), { all: 4, unwatched: 1, watch_later: 1, watched: 1, ignored: 1 });
     assert.deepEqual(
         filterItems(records, [first, other], filter, "ignored").map(({ identity }) => identity.id),
         ["ignored"],
@@ -136,7 +137,7 @@ test("every sidebar selection forms a union of videos from matching followed fee
     assert.equal(filterItems(records, feeds, priorityFilter(1), "all").length, 0);
     assert.equal(filterItems(records, feeds, feedFilter(feedKey(unfollowed.identity)), "all").length, 0);
     assert.equal(filterItems(records, feeds, priorityFilter(2), "all").length, 2);
-    assert.deepEqual(countStatuses(filterItems(records, feeds, allFilter(), "all")), { all: 2, unwatched: 2, watch_later: 0, watched: 0, ignored: 0 });
+    assert.deepEqual(countStatuses({ items: filterItems(records, feeds, allFilter(), "all") }), { all: 2, unwatched: 2, watch_later: 0, watched: 0, ignored: 0 });
     followed.status.followed = false;
     assert.equal(filterItems(records, feeds, allFilter(), "all").length, 0);
 });

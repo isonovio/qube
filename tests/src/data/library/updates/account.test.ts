@@ -21,10 +21,10 @@ test("known accounts persist independently across accounts and integrations", as
     const first = { integration: "bilibili", id: "1" };
     const second = { integration: "bilibili", id: "2" };
     const other = { integration: "other", id: "1" };
-    assert.equal(await isKnownAccount(storage, first), false);
+    assert.equal(isKnownAccount(await storage.snapshot(), first), false);
     const approved = await approveAccount(storage, first, "First");
-    assert.equal(await isKnownAccount(storage, second), false);
-    assert.equal(await isKnownAccount(storage, other), false);
+    assert.equal(isKnownAccount(await storage.snapshot(), second), false);
+    assert.equal(isKnownAccount(await storage.snapshot(), other), false);
     await approveAccount(storage, second, "Second");
     await approveAccount(storage, other, null);
     const renamed = await approveAccount(storage, first, "Renamed");
@@ -33,7 +33,7 @@ test("known accounts persist independently across accounts and integrations", as
     const reopened = await openLibrary(name);
     context.after(() => reopened.close());
     assert.equal(await reopened.count("accountRecords"), 3);
-    for (const identity of [first, second, other]) assert.equal(await isKnownAccount(createStorage(reopened), identity), true);
+    for (const identity of [first, second, other]) assert.equal(isKnownAccount(await createStorage(reopened).snapshot(), identity), true);
     assert.equal((await reopened.get("accountRecords", accountKey(first)))?.metadata.name, "Renamed");
 });
 

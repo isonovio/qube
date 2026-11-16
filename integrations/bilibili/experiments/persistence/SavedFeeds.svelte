@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { feedKey } from "../../../../src/data/models/feed.ts";
-    import { loadSavedFeeds, type AppFeedRecord } from "../../../../src/data/library/queries/feeds.ts";
+    import { feedKey, type AppFeedRecord } from "../../../../src/data/models/feed.ts";
+    import { sortedFeeds } from "../../../../src/data/library/queries/feeds.ts";
     import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
     import { libraryStorage } from "../../../../src/app/services/storage/connection.ts";
     import FeedPreferences from "./FeedPreferences.svelte";
@@ -20,7 +20,8 @@
         loading = true;
         error = "";
         try {
-            const saved = await loadSavedFeeds(await libraryStorage());
+            const library = await (await libraryStorage()).snapshot();
+            const saved = sortedFeeds(library);
             if (current === request) {
                 records = saved;
                 if (resetDrafts) generation++;
