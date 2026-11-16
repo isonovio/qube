@@ -1,3 +1,5 @@
+import { feedKey } from "../../../src/data/models/feed.ts";
+import { upIdentity } from "./feed.ts";
 import type { ItemMetadata } from "../../../src/data/models/item.ts";
 import type { BilibiliUp } from "./feed.ts";
 import { videoId, type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "./video.ts";
@@ -54,7 +56,7 @@ function validateSnapshot(snapshot: VideoSnapshot): void {
     if (snapshot.partsComplete && snapshot.parts.some((part) => part.position > snapshot.parts.length)) {
         throw new Error("Complete part positions must be consecutive.");
     }
-    if (snapshot.creators.some((creator) => !creator.mid || !creator.metadata.name.trim() || creator.id !== `bilibili:up:${encodeURIComponent(creator.mid)}`)) {
+    if (snapshot.creators.some((creator) => !creator.mid || !creator.metadata.name.trim() || creator.id !== feedKey(upIdentity(creator.mid)))) {
         throw new Error("Invalid creator in video snapshot.");
     }
 }

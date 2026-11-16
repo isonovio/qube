@@ -3,7 +3,7 @@ import type { DataProvider } from "../../../src/data/models/provider.ts";
 import type { ItemRecord } from "../../../src/data/storage/access.ts";
 import type { AppItemRecord as RecordOf } from "../../../src/data/models/item.ts";
 import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../models/video.ts";
-import type { BilibiliUp, BilibiliUpStatus } from "../models/feed.ts";
+import type { BilibiliUpStatus } from "../models/feed.ts";
 
 export type AppItemRecord = RecordOf<BilibiliVideoMetadata, BilibiliVideoStatus>;
 
@@ -17,13 +17,13 @@ export function bilibiliRecord(record: ItemRecord): AppItemRecord {
 export const bilibiliData: DataProvider = {
     id: "bilibili",
     item: (record) => itemView(bilibiliRecord(record)),
-    acceptsFeed: (record) => "type" in record.data && record.data.type === "bilibili_up",
-    projectFeed(record, status) {
-        if (!("type" in record.data) || record.data.type !== "bilibili_up") throw new Error("Unsupported saved feed.");
-        const cursor = (status as BilibiliUpStatus).videoCursor;
+    projectFeed(record) {
+        if (record.identity.integration !== "bilibili") throw new Error("Unsupported saved feed.");
+        const cursor = (record.status as BilibiliUpStatus).videoCursor;
         return {
-            feed: record.data as BilibiliUp,
-            preferences: status,
+            identity: record.identity,
+            metadata: record.metadata,
+            status: record.status,
             history: !cursor ? "not_started" : cursor.nextPage === null ? "complete" : "partial",
         };
     },

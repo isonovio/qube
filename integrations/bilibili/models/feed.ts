@@ -1,6 +1,7 @@
-import type { Feed, FeedMetadata, FeedUserState } from "../../../src/data/models/feed.ts";
+import { feedKey, type AppFeedRecord, type FeedIdentity, type FeedMetadata, type FeedStatus } from "../../../src/data/models/feed.ts";
 
-export interface BilibiliUp extends Feed {
+export interface BilibiliUp {
+    id: string;
     type: "bilibili_up";
     metadata: FeedMetadata;
     mid: string;
@@ -8,7 +9,7 @@ export interface BilibiliUp extends Feed {
 
 export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | null = null): BilibiliUp {
     return {
-        id: `bilibili:up:${encodeURIComponent(mid)}`,
+        id: feedKey(upIdentity(mid)),
         type: "bilibili_up",
         mid,
         metadata: {
@@ -19,7 +20,7 @@ export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | nul
     };
 }
 
-export interface BilibiliUpStatus extends FeedUserState {
+export interface BilibiliUpStatus extends FeedStatus {
     videoCursor?: {
         pageSize?: number;
         nextPage: number | null;
@@ -29,4 +30,12 @@ export interface BilibiliUpStatus extends FeedUserState {
     videoHeadIds?: string[];
     videosRevision?: number;
     videosFetchedAt?: number;
+}
+
+export function upIdentity(mid: string): FeedIdentity {
+    return { integration: "bilibili", id: mid };
+}
+export function upFeed(feed: BilibiliUp): Pick<AppFeedRecord, "identity" | "metadata"> {
+    if (!feed.mid || feed.id !== feedKey(upIdentity(feed.mid))) throw new Error("Invalid feed identity.");
+    return { identity: upIdentity(feed.mid), metadata: feed.metadata };
 }

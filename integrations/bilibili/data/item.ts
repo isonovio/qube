@@ -1,3 +1,4 @@
+import { upFeed } from "../models/feed.ts";
 import { saveItem, type ItemUpdate } from "../../../src/data/updates/item.ts";
 import type { ItemStatus } from "../../../src/data/models/item.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
@@ -23,7 +24,7 @@ export function reconcileVideoSnapshot(previousItem: unknown, previousStatus: Pi
         previous && !previous.metadata.partsComplete && previous.status.state === "watched" && reconciled.state === "unwatched"
             ? { ...reconciled, state: previous.status.state }
             : reconciled;
-    return { identity, metadata, status, feeds: metadata.creators, fetchedAt: metadata.metadataFetchedAt };
+    return { identity, metadata, status, feeds: metadata.creators.map(upFeed), fetchedAt: metadata.metadataFetchedAt };
 }
 
 export async function loadSavedItems(storage: Storage, ids?: Set<string>): Promise<AppItemRecord[]> {

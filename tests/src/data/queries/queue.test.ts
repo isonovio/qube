@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../src/data/models/feed.ts";
 import { summarizeItem } from "../../../../src/data/queries/item-summary.ts";
 import { queryItems } from "../../../../src/data/queries/filters.ts";
 import type { LibraryItem } from "../../../../src/data/models/library.ts";
@@ -9,7 +10,7 @@ import { priorityFilter } from "../../../../src/app/presentation/queue/filters/p
 import { categoryFilter } from "../../../../src/app/presentation/queue/filters/category.ts";
 
 function filterItems(items: LibraryItem[], feeds: AppFeedRecord[], filter: QueueFilter, status: StatusFilter): LibraryItem[] {
-    const categories = [...new Set(feeds.map((feed) => feed.preferences.categoryId))].filter((id) => id !== null).map((id) => ({ id, name: id }));
+    const categories = [...new Set(feeds.map((feed) => feed.status.categoryId))].filter((id) => id !== null).map((id) => ({ id, name: id }));
     const scope = filter.resolve({ feeds, categories })?.scope;
     return scope ? queryItems(items, scope).filter((record) => status === "all" || record.status.state === status) : [];
 }
@@ -20,16 +21,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { groupFeeds, countStatuses, countUnwatched, priorities } from "../../../../src/data/queries/queue.ts";
 import type { LibraryFeed } from "../../../../src/data/models/library.ts";
-type AppFeedRecord = LibraryFeed & { feed: ReturnType<typeof bilibiliUp> };
+type AppFeedRecord = LibraryFeed;
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {
     const creator = bilibiliUp(id, name);
     return {
-        feed: creator,
+        identity: { integration: "bilibili", id },
+        metadata: creator.metadata,
         history: "not_started",
-        preferences: {
-            feedId: creator.id,
+        status: {
             priority,
             followed: true,
             categoryId: null,
@@ -42,7 +43,7 @@ function item(id: string, creators: AppFeedRecord[], publishedAt: number | null 
         identity: { integration: "example", id },
         metadata: { title: "Video", url: "https://example.com", thumbnailUrl: null, publishedAt, parts: [] },
         status: { state: "unwatched" as const, parts: [] },
-        feeds: creators.map(({ feed }) => ({ id: feed.id, name: feed.metadata.name })),
+        feeds: creators.map((feed) => ({ id: feedKey(feed.identity), name: feed.metadata.name })),
         sortTime: publishedAt,
         duration: () => null,
     };
@@ -58,7 +59,7 @@ test("priority filters match exactly and collaborations appear once", () => {
         filterItems(items, [first, second], priorityFilter(2), "all").map(({ identity }) => identity.id),
         ["both", "second"],
     );
-    assert.equal(filterItems(items, [first, second], feedFilter(first.feed.id), "all").length, 2);
+    assert.equal(filterItems(items, [first, second], feedFilter(feedKey(first.identity)), "all").length, 2);
 });
 
 test("unwatched includes only unlabeled items; all includes every state", () => {
@@ -81,14 +82,14 @@ test("unwatched includes only unlabeled items; all includes every state", () => 
 
 test("sidebar groups followed feeds by priority and name, including unassigned", () => {
     const feeds = [feed("b", 2, "Beta"), feed("a", 2, "Alpha"), feed("u", null), feed("one", 1), feed("unused", 1)];
-    feeds[4]!.preferences.followed = false;
+    feeds[4]!.status.followed = false;
     const groups = groupFeeds(feeds);
     assert.deepEqual(
         groups.map((group) => group.priority),
         [1, 2, null],
     );
     assert.deepEqual(
-        groups[1]!.feeds.map(({ feed }) => feed.metadata.name),
+        groups[1]!.feeds.map((feed) => feed.metadata.name),
         ["Alpha", "Beta"],
     );
     assert.equal(groups.flatMap((group) => group.feeds).length, 4);
@@ -114,7 +115,7 @@ test("status counts include watch later and reflect the selected feed", () => {
     records[1]!.status.state = "watched";
     records[2]!.status.state = "ignored";
     records[3]!.status.state = "watch_later";
-    const filter = feedFilter(first.feed.id);
+    const filter = feedFilter(feedKey(first.identity));
     assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 1, watch_later: 1, watched: 1, ignored: 1 });
     assert.deepEqual(
         filterItems(records, [first, other], filter, "ignored").map(({ identity }) => identity.id),
@@ -125,7 +126,7 @@ test("status counts include watch later and reflect the selected feed", () => {
 test("every sidebar selection forms a union of videos from matching followed feeds", () => {
     const followed = feed("yes", 2);
     const unfollowed = feed("no", 1);
-    unfollowed.preferences.followed = false;
+    unfollowed.status.followed = false;
     const feeds = [followed, unfollowed];
     const records = [item("followed-only", [followed]), item("unfollowed-only", [unfollowed]), item("collaboration", [followed, unfollowed]), item("unattributed", [])];
     assert.deepEqual(
@@ -133,10 +134,10 @@ test("every sidebar selection forms a union of videos from matching followed fee
         ["collaboration", "followed-only"],
     );
     assert.equal(filterItems(records, feeds, priorityFilter(1), "all").length, 0);
-    assert.equal(filterItems(records, feeds, feedFilter(unfollowed.feed.id), "all").length, 0);
+    assert.equal(filterItems(records, feeds, feedFilter(feedKey(unfollowed.identity)), "all").length, 0);
     assert.equal(filterItems(records, feeds, priorityFilter(2), "all").length, 2);
     assert.deepEqual(countStatuses(filterItems(records, feeds, allFilter(), "all")), { all: 2, unwatched: 2, watch_later: 0, watched: 0, ignored: 0 });
-    followed.preferences.followed = false;
+    followed.status.followed = false;
     assert.equal(filterItems(records, feeds, allFilter(), "all").length, 0);
 });
 
@@ -145,7 +146,7 @@ test("sidebar unwatched counts match each selection, deduplicating collaboration
     const second = feed("2", 1);
     const unassigned = feed("3", null);
     const unfollowed = feed("4", 2);
-    unfollowed.preferences.followed = false;
+    unfollowed.status.followed = false;
     const empty = feed("5", 7);
     const feeds = [first, second, unassigned, unfollowed, empty];
     const records = [
@@ -166,10 +167,10 @@ test("sidebar unwatched counts match each selection, deduplicating collaboration
     for (const priority of priorities) {
         assert.equal(counts.priorities.get(priority) ?? 0, filterItems(records, feeds, priorityFilter(priority), "unwatched").length);
     }
-    for (const { feed } of feeds) {
-        assert.equal(counts.feeds.get(feed.id) ?? 0, filterItems(records, feeds, feedFilter(feed.id), "unwatched").length);
+    for (const feed of feeds) {
+        assert.equal(counts.feeds.get(feedKey(feed.identity)) ?? 0, filterItems(records, feeds, feedFilter(feedKey(feed.identity)), "unwatched").length);
     }
-    first.preferences.priority = null;
+    first.status.priority = null;
     assert.equal(countUnwatched(records, feeds).priorities.get(null), 2);
     records[0]!.status.state = "watched";
     assert.equal(countUnwatched(records, feeds).all, 1);
@@ -180,10 +181,10 @@ test("category filters count the followed-feed union once and Unassigned matches
     const second = feed("2", 2);
     const unassigned = feed("3", null);
     const unfollowed = feed("4", null);
-    first.preferences.categoryId = "coding";
-    second.preferences.categoryId = "coding";
-    unfollowed.preferences.categoryId = "other";
-    unfollowed.preferences.followed = false;
+    first.status.categoryId = "coding";
+    second.status.categoryId = "coding";
+    unfollowed.status.categoryId = "other";
+    unfollowed.status.followed = false;
     const feeds = [first, second, unassigned, unfollowed];
     const records = [item("shared", [first, second]), item("mixed", [first, unassigned]), item("outside", [unfollowed]), item("later", [second])];
     records[3]!.status.state = "watch_later";

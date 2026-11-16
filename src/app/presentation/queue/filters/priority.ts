@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../data/models/feed.ts";
 import type { QueueFilter } from "../../../contracts/filters.ts";
 import { fromFeedIds } from "../../../../data/queries/filters.ts";
 import { allFilter } from "./all.ts";
@@ -9,7 +10,7 @@ export function priorityFilter(priority: number | null): QueueFilter {
         resolve: ({ feeds }) => ({
             title: priority === null ? "Unassigned" : `Priority ${priority}`,
             sections: [],
-            scope: fromFeedIds(new Set(feeds.filter((feed) => feed.preferences.followed && feed.preferences.priority === priority).map((feed) => feed.feed.id))),
+            scope: fromFeedIds(new Set(feeds.filter((feed) => feed.status.followed && feed.status.priority === priority).map((feed) => feedKey(feed.identity)))),
         }),
     };
 }

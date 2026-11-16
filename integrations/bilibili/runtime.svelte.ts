@@ -1,3 +1,5 @@
+import { feedKey } from "../../src/data/models/feed.ts";
+import { bilibiliUp } from "./models/feed.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../src/app/contracts/integration.ts";
 import { action, type ControlGroup } from "../../src/app/contracts/controls.ts";
 import type { LibraryFeed } from "../../src/data/models/library.ts";
@@ -7,7 +9,7 @@ import { fetchVideoSnapshot } from "./adapters/video-details.ts";
 import { saveVideoSnapshot } from "./data/item.ts";
 import { createBilibiliControl } from "./presentation/bilibili.svelte.ts";
 import { createFeedVideoControl } from "./presentation/feed-videos.svelte.ts";
-import type { BilibiliUp, BilibiliUpStatus } from "./models/feed.ts";
+import type { BilibiliUpStatus } from "./models/feed.ts";
 
 export const bilibiliIntegration: IntegrationDefinition = {
     data: bilibiliData,
@@ -68,7 +70,7 @@ function createRuntime(): IntegrationRuntime {
             return groups;
         },
         openFeed(next) {
-            if (feed?.feed.id === next?.feed.id) {
+            if ((feed ? feedKey(feed.identity) : null) === (next ? feedKey(next.identity) : null)) {
                 feed = next;
                 return;
             }
@@ -77,7 +79,7 @@ function createRuntime(): IntegrationRuntime {
             automaticStarted = false;
             feedControl = next
                 ? createFeedVideoControl(
-                      next.feed as BilibiliUp,
+                      bilibiliUp(next.identity.id, next.metadata.name, next.metadata.thumbnailUrl),
                       async () => {},
                       () => busy,
                       (value) => {
@@ -88,8 +90,8 @@ function createRuntime(): IntegrationRuntime {
         },
         feedControls(current) {
             const controller = feedControl;
-            if (!controller || current.feed.id !== feed?.feed.id) return [];
-            const cursor = (current.preferences as BilibiliUpStatus).videoCursor;
+            if (!controller || feedKey(current.identity) !== (feed ? feedKey(feed.identity) : null)) return [];
+            const cursor = (current.status as BilibiliUpStatus).videoCursor;
             return [
                 {
                     id: "feed-loading",

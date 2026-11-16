@@ -11,13 +11,5 @@ export async function loadLibraryItems(storage: Storage, registry: DataRegistry,
 }
 
 export async function loadLibraryFeeds(storage: Storage, registry: DataRegistry): Promise<LibraryFeed[]> {
-    return storage.read(async (access) =>
-        Promise.all(
-            (await access.loadFeeds()).map(async (record) => {
-                const status = await access.loadFeedPreferences(record.id);
-                if (!status) throw new Error("A saved feed is missing its preferences.");
-                return registry.projectFeed(record, status);
-            }),
-        ),
-    );
+    return storage.read(async (access) => (await access.loadFeeds()).map((record) => registry.projectFeed(record)));
 }

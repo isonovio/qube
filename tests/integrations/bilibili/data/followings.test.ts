@@ -42,22 +42,21 @@ test("follow memberships combine across accounts and preserve local preferences"
     const { db, storage, save } = await setup(context);
     await save("1", ["10", "20"]);
     await setFeedPreferences(storage, {
-        feedId: "bilibili:up:10",
+        feedId: '["bilibili","10"]',
         priority: 3,
         categoryId: "coding",
     });
     await save("2", ["10"]);
     await save("1", []);
-    assert.equal((await db.get("feedUserStates", "bilibili:up:10"))?.followed, true);
-    assert.equal((await db.get("feedUserStates", "bilibili:up:20"))?.followed, false);
+    assert.equal((await db.get("feedRecords", '["bilibili","10"]'))?.status?.followed, true);
+    assert.equal((await db.get("feedRecords", '["bilibili","20"]'))?.status?.followed, false);
     await save("2", []);
-    assert.deepEqual(await db.get("feedUserStates", "bilibili:up:10"), {
-        feedId: "bilibili:up:10",
+    assert.deepEqual((await db.get("feedRecords", '["bilibili","10"]'))?.status, {
         followed: false,
         priority: 3,
         categoryId: "coding",
     });
-    assert.equal(await db.count("feeds"), 2);
+    assert.equal(await db.count("feedRecords"), 2);
     assert.equal(await db.count("itemRecords"), 0);
 });
 
@@ -73,7 +72,7 @@ test("stale updates and failures roll back membership, metadata, and account sta
         id: "1",
         name: null,
     }))!;
-    const stores = ["feeds", "feedUserStates", "accountStatuses"] as const;
+    const stores = ["feedRecords", "accountStatuses"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     const feeds = [bilibiliUp("20", "New"), { ...bilibiliUp("30", "Invalid"), id: "" }];
     await assert.rejects(

@@ -1,9 +1,7 @@
 import type { AppItemRecord } from "./item.ts";
-import type { Feed, FeedMetadata, FeedUserState } from "./feed.ts";
+import type { AppFeedRecord } from "./feed.ts";
 
-export interface LibraryFeed {
-    feed: Feed & { type: string; metadata: FeedMetadata };
-    preferences: FeedUserState;
+export interface LibraryFeed extends AppFeedRecord {
     history: "unsupported" | "not_started" | "partial" | "complete";
 }
 

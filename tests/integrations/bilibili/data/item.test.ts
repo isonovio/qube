@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../src/data/models/feed.ts";
 import { itemKey } from "../../../../src/data/models/item.ts";
 import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import "fake-indexeddb/auto";
@@ -84,7 +85,7 @@ test("partial and complete creator snapshots reconcile links without deleting fe
     next.creatorsComplete = true;
     next.creators = [
         {
-            id: "bilibili:up:20",
+            id: '["bilibili","20"]',
             type: "bilibili_up",
             mid: "20",
             metadata: {
@@ -95,9 +96,8 @@ test("partial and complete creator snapshots reconcile links without deleting fe
         },
     ];
     await saveVideoSnapshot(createStorage(db), next);
-    assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(saved.identity), feedId: "bilibili:up:20" }]);
-    assert.equal(await db.count("feeds"), 2);
-    assert.equal(await db.count("feedUserStates"), 2);
+    assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(saved.identity), feedId: '["bilibili","20"]' }]);
+    assert.equal(await db.count("feedRecords"), 2);
 });
 
 async function database(context: { after: (fn: () => Promise<void>) => void }) {
@@ -131,10 +131,8 @@ function update() {
         },
         feeds: [
             {
-                id: "example:feed:1",
-                type: "example",
-                metadata: { name: "Creator" },
-                extra: [1, 2],
+                identity: { integration: "example", id: "1" },
+                metadata: { name: "Creator", url: "https://example.com/creator", thumbnailUrl: null, extra: [1, 2] },
             },
         ],
         fetchedAt: 200,
@@ -152,7 +150,7 @@ test("records retain flavor fields after closing and reopening the database", as
     assert.deepEqual(await createStorage(reopened).read((access) => access.loadItemRecords()), [
         { identity: expected.identity, metadata: expected.metadata, status: expected.status },
     ]);
-    assert.deepEqual((await reopened.get("feeds", expected.feeds[0]!.id))?.data, expected.feeds[0]);
+    assert.deepEqual((await reopened.get("feedRecords", feedKey(expected.feeds[0]!.identity)))?.metadata, { ...expected.feeds[0]!.metadata, fetchedAt: 200 });
     assert.equal(await reopened.countFromIndex("itemRecords", "publishedAt", 100), 1);
 });
 
@@ -160,14 +158,17 @@ test("failure after writes rolls back every store, including previous relationsh
     const db = await database(context);
     const first = update();
     await saveItem(createStorage(db), itemKey(first.identity), () => first);
-    const stores = ["itemRecords", "feeds", "feedUserStates", "itemFeeds"] as const;
+    const stores = ["itemRecords", "feedRecords", "itemFeeds"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(
         saveItem(createStorage(db), itemKey(first.identity), () => ({
             ...first,
             fetchedAt: 400,
             status: { ...first.status, state: "watched" },
-            feeds: [{ id: "new-feed" }, { id: "" }],
+            feeds: [
+                { ...first.feeds[0]!, identity: { integration: "example", id: "new" } },
+                { ...first.feeds[0]!, identity: { integration: "example", id: "" } },
+            ],
         })),
         /Invalid feed identity/,
     );

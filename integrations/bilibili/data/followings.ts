@@ -1,3 +1,4 @@
+import { upFeed } from "../models/feed.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
 import { writeAccountUpdates } from "../../../src/data/updates/account.ts";
 import { saveFeedMetadata } from "../../../src/data/updates/feed.ts";
@@ -14,7 +15,7 @@ export async function applyFollowedFeeds(storage: Storage, status: BilibiliAccou
         if (ids.size !== feeds.length || status.followedFeedIds?.length !== ids.size || status.followedFeedIds.some((id) => !ids.has(id))) {
             throw new Error("Followed feed identities do not match account status.");
         }
-        for (const feed of feeds) await saveFeedMetadata(access, feed, fetchedAt);
+        for (const feed of feeds) await saveFeedMetadata(access, upFeed(feed), fetchedAt);
         const previous = record.status as BilibiliAccountStatus;
         const affected = new Set([...(previous.followedFeedIds ?? []), ...ids]);
         const followedElsewhere = new Set<string>();
@@ -23,12 +24,9 @@ export async function applyFollowedFeeds(storage: Storage, status: BilibiliAccou
             for (const id of (other.status as BilibiliAccountStatus).followedFeedIds ?? []) followedElsewhere.add(id);
         }
         for (const id of affected) {
-            const preferences = await access.loadFeedPreferences(id);
-            if (!preferences) throw new Error("A followed feed is missing its preferences.");
-            await access.saveFeedPreferences({
-                ...preferences,
-                followed: ids.has(id) || followedElsewhere.has(id),
-            });
+            const feed = await access.loadFeed(id);
+            if (!feed) throw new Error("A followed feed is missing its preferences.");
+            await access.saveFeed({ ...feed, status: { ...feed.status, followed: ids.has(id) || followedElsewhere.has(id) } });
         }
         await access.saveAccountRecord({
             account: record.account,

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { feedKey } from "../../../../src/data/models/feed.ts";
     import { loadSavedFeeds, type AppFeedRecord } from "../../../../src/data/queries/feeds.ts";
     import { setFeedPreferences } from "../../../../src/data/updates/feed.ts";
     import { libraryStorage } from "../../../../src/app/services/storage/library";
@@ -51,7 +52,7 @@
     {#if error}<p class="mt-3 text-sm text-red-800" role="alert">{error}</p>{/if}
     {#key generation}
         <ul class="mt-4 grid gap-3">
-            {#each records as record (record.feed.id)}<li><FeedPreferences {record} {save} /></li>{/each}
+            {#each records as record (feedKey(record.identity))}<li><FeedPreferences {record} {save} /></li>{/each}
         </ul>
     {/key}
     {#if !loading && records.length === 0 && !error}<p class="mt-3 text-sm text-muted">Load history or video details to discover creators.</p>{/if}

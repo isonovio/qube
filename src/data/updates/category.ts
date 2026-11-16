@@ -35,12 +35,7 @@ export async function renameCategory(storage: Storage, id: string, name: string)
 export async function removeCategory(storage: Storage, id: string): Promise<void> {
     await storage.write(async (access) => {
         for (const feed of await access.loadFeeds()) {
-            const preferences = await access.loadFeedPreferences(feed.id);
-            if (preferences?.categoryId === id)
-                await access.saveFeedPreferences({
-                    ...preferences,
-                    categoryId: null,
-                });
+            if (feed.status.categoryId === id) await access.saveFeed({ ...feed, status: { ...feed.status, categoryId: null } });
         }
         await access.removeCategory(id);
     });

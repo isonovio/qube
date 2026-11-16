@@ -54,5 +54,5 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     await assert.rejects(applyDynamics(storage, { ...next, revision: 2, dynamicsEndAt: 200 }, [fresh, { ...fresh, id: "bad" }]), /identity/);
     assert.equal(await db.count("itemRecords"), 1);
     assert.deepEqual((await loadBilibiliAccountStatus(storage, "1"))?.dynamicsEndAt, 100);
-    assert.equal((await db.get("feedUserStates", original.creators[0]!.id))?.followed, false);
+    assert.equal((await db.get("feedRecords", original.creators[0]!.id))?.status?.followed, false);
 });

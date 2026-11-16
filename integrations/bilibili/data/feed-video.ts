@@ -1,5 +1,5 @@
+import { bilibiliUp } from "../models/feed.ts";
 import type { FeedVideosAccess } from "../adapters/feed-videos.ts";
-import type { BilibiliUp } from "../models/feed.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
 import type { BilibiliUpStatus } from "../models/feed.ts";
 import type { FeedVideoPage } from "../adapters/feed-video-page.ts";
@@ -8,7 +8,8 @@ import { saveItemWithAccess } from "../../../src/data/updates/item.ts";
 
 export async function applyFeedVideos(storage: Storage, feedId: string, revision: number, page: FeedVideoPage, refresh?: { headIds: string[] | null }): Promise<void> {
     await storage.write(async (access) => {
-        const status = (await access.loadFeedPreferences(feedId)) as BilibiliUpStatus | null;
+        const record = await access.loadFeed(feedId);
+        const status = record?.status as BilibiliUpStatus | undefined;
         if (!status?.followed) throw new Error("This feed is no longer followed.");
         if ((status.videosRevision ?? 0) !== revision) throw new Error("Feed videos changed during loading. Try again.");
         const previous = page.page === 1 || refresh ? undefined : status.videoCursor;
@@ -38,7 +39,9 @@ export async function applyFeedVideos(storage: Storage, feedId: string, revision
                       videoHeadIds: page.page === 1 ? page.videos.map((video) => video.id) : status.videoHeadIds,
                   }),
         };
-        await access.saveFeedPreferences(next);
+        const latest = await access.loadFeed(feedId);
+        if (!latest) throw new Error("This feed is no longer saved.");
+        await access.saveFeed({ ...latest, status: next });
     });
 }
 
@@ -47,9 +50,8 @@ export function feedVideosAccess(storage: Storage): FeedVideosAccess {
         async loadFeed(feedId) {
             return storage.read(async (access) => {
                 const record = await access.loadFeed(feedId);
-                const status = (await access.loadFeedPreferences(feedId)) as BilibiliUpStatus | null;
-                if (!record || !("type" in record.data) || record.data.type !== "bilibili_up") return null;
-                return { feed: record.data as BilibiliUp, status };
+                if (!record || record.identity.integration !== "bilibili") return null;
+                return { feed: bilibiliUp(record.identity.id, record.metadata.name, record.metadata.thumbnailUrl), status: record.status as BilibiliUpStatus };
             });
         },
         applyPage: (feedId, revision, page, refresh) => applyFeedVideos(storage, feedId, revision, page, refresh),

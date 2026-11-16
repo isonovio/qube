@@ -12,6 +12,7 @@ export interface ResolvedFilter {
     scope: ItemFilter;
     title: string;
     url?: string;
+    thumbnailUrl?: string | null;
     sections: readonly ScopeSection[];
 }
 export interface QueueFilter {

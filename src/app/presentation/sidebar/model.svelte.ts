@@ -1,3 +1,4 @@
+import { feedKey } from "../../../data/models/feed.ts";
 import type { SidebarModel, SidebarSection } from "../../contracts/sidebar.ts";
 import type { FilterLibrary, QueueFilter, FilterEntry } from "../../contracts/filters.ts";
 import { action } from "../../contracts/controls.ts";
@@ -42,7 +43,7 @@ export function createSidebarModel(library: FilterLibrary & { items: LibraryItem
             return showAll || counts.all > 0 ? entry(allFilter(), "ALL", counts.all) : null;
         },
         get emptyText() {
-            return library.feeds.some((feed) => feed.preferences.followed) ? "" : "Load followed feeds to add creators here.";
+            return library.feeds.some((feed) => feed.status.followed) ? "" : "Load followed feeds to add creators here.";
         },
         get sections() {
             const result: SidebarSection[] = [];
@@ -68,7 +69,7 @@ export function createSidebarModel(library: FilterLibrary & { items: LibraryItem
             const visible = groupFeeds([...library.feeds])
                 .map((group) => ({
                     ...group,
-                    feeds: group.feeds.filter((record) => showAll || (counts.feeds.get(record.feed.id) ?? 0) > 0),
+                    feeds: group.feeds.filter((record) => showAll || (counts.feeds.get(feedKey(record.identity)) ?? 0) > 0),
                 }))
                 .filter((group) => group.feeds.length);
             for (const group of visible)
@@ -78,20 +79,20 @@ export function createSidebarModel(library: FilterLibrary & { items: LibraryItem
                         id: `feeds:${group.priority}`,
                         title: group.priority === null ? "Unassigned" : `Priority ${group.priority}`,
                         columns: 1,
-                        filters: group.feeds.map(({ feed }) => entry(feedFilter(feed.id), feed.metadata.name, counts.feeds.get(feed.id) ?? 0)),
+                        filters: group.feeds.map((feed) => entry(feedFilter(feedKey(feed.identity)), feed.metadata.name, counts.feeds.get(feedKey(feed.identity)) ?? 0)),
                     },
                 });
             const unfinished = visible
                 .flatMap((group) => group.feeds)
                 .filter((record) => record.history === "partial" || record.history === "not_started")
-                .toSorted((a, b) => a.feed.type.localeCompare(b.feed.type) || a.feed.metadata.name.localeCompare(b.feed.metadata.name));
+                .toSorted((a, b) => a.identity.integration.localeCompare(b.identity.integration) || a.metadata.name.localeCompare(b.metadata.name));
             result.push({
                 kind: "filters",
                 section: {
                     id: "new",
                     title: "New",
                     columns: 1,
-                    filters: unfinished.map(({ feed }) => entry(feedFilter(feed.id), feed.metadata.name, counts.feeds.get(feed.id) ?? 0)),
+                    filters: unfinished.map((feed) => entry(feedFilter(feedKey(feed.identity)), feed.metadata.name, counts.feeds.get(feedKey(feed.identity)) ?? 0)),
                     emptyText: "No unfinished feeds match the sidebar filters.",
                 },
             });

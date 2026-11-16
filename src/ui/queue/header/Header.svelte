@@ -12,6 +12,7 @@
 
 <div class="section-stack">
     <Section kind="title" class="pl-2 pb-3">
+        {#if model.thumbnailUrl}<img src={model.thumbnailUrl} alt="" class="size-10 shrink-0 rounded-full object-cover" />{/if}
         <h2>
             {#if model.url}<a href={model.url} target="_blank" rel="noreferrer">{model.title}</a>{:else}{model.title}{/if}
         </h2>

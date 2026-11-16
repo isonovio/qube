@@ -5,7 +5,7 @@ import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 import { normalizeVideo } from "../../../../integrations/bilibili/apis/video.ts";
 import { videoSnapshot } from "../../../../integrations/bilibili/adapters/video-snapshot.ts";
-import { createFeedUserState } from "../../../../src/data/models/feed.ts";
+import { createFeedStatus } from "../../../../src/data/models/feed.ts";
 import { snapshot } from "../fixtures.ts";
 
 test("new parts retain the video's publication and original discovery times", () => {
@@ -75,7 +75,7 @@ test("duration changes retain a stable edit marker and unknown values do not era
 
 test("creator refresh deduplicates relationships without modifying feed preferences", () => {
     const first = reconcileMetadata(null, snapshot());
-    const feedState = createFeedUserState(first.creators[0]!);
+    const feedState = createFeedStatus();
     assert.equal(feedState.followed, false);
     feedState.priority = 1;
     feedState.categoryId = "coding";
@@ -90,7 +90,7 @@ test("creator refresh deduplicates relationships without modifying feed preferen
     assert.equal(result.title, "Updated title");
     assert.deepEqual(
         result.creators.map((creator) => creator.id),
-        ["bilibili:up:20"],
+        ['["bilibili","20"]'],
     );
     assert.deepEqual(feedState, before);
 });
@@ -145,7 +145,7 @@ test("tagged item metadata retains integration fields through serialization", ()
     assert.equal(item.creators[0]?.metadata.thumbnailUrl, "https://images.example/avatar.jpg");
     assert.deepEqual(JSON.parse(JSON.stringify(item)), item);
     assert.equal("watched" in item, false);
-    assert.notEqual(videoId("10"), bilibiliUp("10", "Creator").id);
+    assert.equal(bilibiliUp("10", "Creator").id, JSON.stringify(["bilibili", "10"]));
 });
 
 test("dynamic activity time survives full details without replacing publication time", () => {

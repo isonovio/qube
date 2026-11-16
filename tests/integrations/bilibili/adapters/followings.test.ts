@@ -134,7 +134,7 @@ test("automatic follow refresh reuses recent coverage but manual refresh still f
         name: "One",
     });
     status!.followingsFetchedAt = Date.now();
-    status!.followedFeedIds = ["bilibili:up:10"];
+    status!.followedFeedIds = ['["bilibili","10"]'];
     let requests = 0;
     context.mock.method(globalThis, "fetch", async (input: string) => {
         requests++;

@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../data/models/feed.ts";
 import type { QueueFilter } from "../../../contracts/filters.ts";
 import { fromFeedIds } from "../../../../data/queries/filters.ts";
 
@@ -9,11 +10,16 @@ export function categoryFilter(id: string | null): QueueFilter {
             const category = categories.find((category) => category.id === id);
             if (id !== null && !category) return null;
             const members = feeds
-                .filter((feed) => feed.preferences.followed && feed.preferences.categoryId === id)
-                .toSorted((a, b) => a.feed.type.localeCompare(b.feed.type) || a.feed.metadata.name.localeCompare(b.feed.metadata.name) || a.feed.id.localeCompare(b.feed.id));
+                .filter((feed) => feed.status.followed && feed.status.categoryId === id)
+                .toSorted(
+                    (a, b) =>
+                        a.identity.integration.localeCompare(b.identity.integration) ||
+                        a.metadata.name.localeCompare(b.metadata.name) ||
+                        feedKey(a.identity).localeCompare(feedKey(b.identity)),
+                );
             return {
                 title: category?.name ?? "Unassigned",
-                scope: fromFeedIds(new Set(members.map((feed) => feed.feed.id))),
+                scope: fromFeedIds(new Set(members.map((feed) => feedKey(feed.identity)))),
                 sections: [{ kind: "members", feeds: members }],
             };
         },

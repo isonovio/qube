@@ -41,10 +41,6 @@ export function observeStorage(storage: Storage, changed: (changes: StorageChang
                         await access.saveFeed(record);
                         changes.feeds = true;
                     },
-                    async saveFeedPreferences(state) {
-                        await access.saveFeedPreferences(state);
-                        changes.feeds = true;
-                    },
                     async saveCategory(category) {
                         await access.saveCategory(category);
                         changes.categories = true;

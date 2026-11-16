@@ -7,7 +7,7 @@ import { createStorage } from "../../../../src/data/storage/indexeddb/transactio
 import { addCategory, renameCategory, removeCategory } from "../../../../src/data/updates/category.ts";
 import { loadCategories } from "../../../../src/data/queries/categories.ts";
 import { saveFeedMetadata, setFeedPreferences } from "../../../../src/data/updates/feed.ts";
-import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
+import { bilibiliUp, upFeed } from "../../../../integrations/bilibili/models/feed.ts";
 
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-categories-${crypto.randomUUID()}`);
@@ -17,7 +17,7 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
     });
     const storage = createStorage(db);
     const feed = bilibiliUp("1", "One");
-    await storage.write((access) => saveFeedMetadata(access, feed, 100));
+    await storage.write((access) => saveFeedMetadata(access, upFeed(feed), 100));
     return { db, storage, feed };
 }
 
@@ -36,18 +36,18 @@ test("category assignment is exclusive, rename retains identity, and removal una
         feedId: feed.id,
         categoryId: second.id,
     });
-    assert.equal((await db.get("feedUserStates", feed.id))?.categoryId, second.id);
+    assert.equal((await db.get("feedRecords", feed.id))?.status?.categoryId, second.id);
     await renameCategory(storage, second.id, "Audio");
     assert.deepEqual(await loadCategories(storage), [{ id: second.id, name: "Audio" }, first]);
-    const before = (await db.get("feedUserStates", feed.id))!;
+    const before = ((await db.get("feedRecords", feed.id))?.status)!;
     const extended = {
         ...before,
         videoCursor: { nextPage: 5 },
         videosRevision: 7,
     };
-    await db.put("feedUserStates", extended);
+    await db.put("feedRecords", { ...(await db.get("feedRecords", feed.id))!, status: extended }, feed.id);
     await removeCategory(storage, second.id);
-    assert.deepEqual(await db.get("feedUserStates", feed.id), {
+    assert.deepEqual((await db.get("feedRecords", feed.id))?.status, {
         ...extended,
         categoryId: null,
     });
@@ -57,7 +57,7 @@ test("category assignment is exclusive, rename retains identity, and removal una
     const reopened = await openLibrary(db.name);
     context.after(() => reopened.close());
     assert.deepEqual(await loadCategories(createStorage(reopened)), [first]);
-    assert.equal((await reopened.get("feedUserStates", feed.id))?.categoryId, null);
+    assert.equal((await reopened.get("feedRecords", feed.id))?.status?.categoryId, null);
 });
 
 test("blank, reserved and duplicate category names fail; simultaneous create permits only one name", async (context) => {
@@ -83,5 +83,5 @@ test("category removal and a concurrent assignment cannot leave a dangling refer
     ]);
     assert.equal(results[0]?.status, "fulfilled");
     assert.equal(results[1]?.status, "rejected");
-    assert.equal((await db.get("feedUserStates", feed.id))?.categoryId, null);
+    assert.equal((await db.get("feedRecords", feed.id))?.status?.categoryId, null);
 });

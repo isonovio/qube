@@ -24,6 +24,7 @@ async function legacyDatabase(name: string, corrupt = false) {
         },
     });
     const metadata = reconcileMetadata(null, snapshot());
+    for (const creator of metadata.creators) creator.id = `bilibili:up:${creator.mid}`;
     const userState = status(metadata);
     userState.state = "watch_later";
     userState.parts["101"] = { latestPlayback: { viewedAt: 2000, positionSeconds: 17, durationSeconds: 60, completionReported: false }, completedAt: null };
@@ -33,6 +34,7 @@ async function legacyDatabase(name: string, corrupt = false) {
     if (!corrupt) await db.put("itemStatuses", { itemId: oldId, type: "bilibili_video", ...userState });
     await db.put("itemFeeds", { itemId: oldId, feedId: "bilibili:up:10" });
     await db.put("categories", { id: "keep", name: "Keep" });
+    await db.put("feeds", { id: "bilibili:up:10", data: metadata.creators[0], fetchedAt: 1000 });
     await db.put("feedUserStates", {
         feedId: "bilibili:up:10",
         followed: true,
@@ -42,6 +44,7 @@ async function legacyDatabase(name: string, corrupt = false) {
         videoHeadIds: [oldId, "bilibili:video:BVnotstored"],
     });
     db.close();
+    for (const creator of metadata.creators) creator.id = JSON.stringify(["bilibili", creator.mid]);
     return { identity: { integration: "bilibili", id: "BVexample" }, metadata, status: userState };
 }
 
@@ -50,12 +53,11 @@ test("version six migrates item traits, playback and relationships without dupli
     const expected = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 7);
+        assert.equal(db.version, 8);
         assert.deepEqual(await createStorage(db).read((access) => access.loadItemRecords()), [expected]);
-        assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(expected.identity), feedId: "bilibili:up:10" }]);
+        assert.deepEqual(await db.getAll("itemFeeds"), [{ itemId: itemKey(expected.identity), feedId: '["bilibili","10"]' }]);
         assert.deepEqual(await db.get("categories", "keep"), { id: "keep", name: "Keep" });
-        assert.deepEqual(await db.get("feedUserStates", "bilibili:up:10"), {
-            feedId: "bilibili:up:10",
+        assert.deepEqual((await db.get("feedRecords", '["bilibili","10"]'))?.status, {
             followed: true,
             priority: 2,
             categoryId: "keep",

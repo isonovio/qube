@@ -1,3 +1,4 @@
+import { feedKey } from "../../../data/models/feed.ts";
 import { itemKey } from "../../../data/models/item.ts";
 import { untrack } from "svelte";
 import type { createLibraryControl } from "../../controls/library/control.svelte.ts";
@@ -32,7 +33,7 @@ export function createQueueModel(
     const matches = $derived(search === "" ? scoped : scoped.filter((record) => record.metadata.title.includes(search)));
     const counts = $derived(countStatuses(matches));
     const visible = $derived(status === "all" ? matches : matches.filter((record) => record.status.state === status));
-    const followed = $derived(new Set(library.feeds.filter((feed) => feed.preferences.followed).map((feed) => feed.feed.id)));
+    const followed = $derived(new Set(library.feeds.filter((feed) => feed.status.followed).map((feed) => feedKey(feed.identity))));
     const selection = createSelection(
         () => visible,
         () => library.pending,
@@ -41,9 +42,9 @@ export function createQueueModel(
     const metadata = createVisibleMetadata(() => library.items, library.ensureMetadata);
     const categories = createCategoryModel(
         () => library.categories,
-        () => activeFeed?.preferences.categoryId,
+        () => activeFeed?.status.categoryId,
         (id) => {
-            if (activeFeed) void library.assignCategory(activeFeed.feed.id, id);
+            if (activeFeed) void library.assignCategory(feedKey(activeFeed.identity), id);
         },
         () => library.savingCategory,
     );
@@ -62,17 +63,7 @@ export function createQueueModel(
         $effect(() => {
             const feed = activeFeed;
             untrack(() => {
-                for (const integration of integrations)
-                    integration.runtime.openFeed(
-                        feed &&
-                            integration.definition.data.acceptsFeed({
-                                id: feed.feed.id,
-                                data: feed.feed,
-                                fetchedAt: 0,
-                            })
-                            ? feed
-                            : null,
-                    );
+                for (const integration of integrations) integration.runtime.openFeed(feed && integration.definition.data.id === feed.identity.integration ? feed : null);
             });
         });
     });
@@ -82,6 +73,9 @@ export function createQueueModel(
         },
         get url() {
             return resolved?.url;
+        },
+        get thumbnailUrl() {
+            return resolved?.thumbnailUrl ?? null;
         },
         get titleControls(): QueueModel["titleControls"] {
             const feed = activeFeed;
@@ -94,9 +88,9 @@ export function createQueueModel(
                               ...action(
                                   String(priority),
                                   String(priority ?? "None"),
-                                  () => library.assignPriority(feed.feed.id, priority),
+                                  () => library.assignPriority(feedKey(feed.identity), priority),
                                   !library.savingPriority,
-                                  feed.preferences.priority === priority,
+                                  feed.status.priority === priority,
                               ),
                               title: priority === null ? "Clear priority" : `Assign priority ${priority}`,
                           })),
@@ -121,7 +115,7 @@ export function createQueueModel(
                             id: "Feeds in this category",
                             title: `Feeds (${section.feeds.length})`,
                             controls: [
-                                ...section.feeds.map(({ feed }) => action(feed.id, feed.metadata.name, () => select(feedFilter(feed.id)))),
+                                ...section.feeds.map((feed) => action(feedKey(feed.identity), feed.metadata.name, () => select(feedFilter(feedKey(feed.identity))))),
                                 ...(!section.feeds.length
                                     ? [
                                           {

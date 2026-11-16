@@ -1,17 +1,15 @@
 import type { ItemRecord, FeedRecord } from "../storage/access.ts";
-import type { FeedUserState } from "./feed.ts";
 import type { ItemView, LibraryFeed } from "./library.ts";
 
 export interface DataProvider {
     id: string;
     item(record: ItemRecord): ItemView;
-    acceptsFeed(record: FeedRecord): boolean;
-    projectFeed(record: FeedRecord, status: FeedUserState): LibraryFeed;
+    projectFeed(record: FeedRecord): LibraryFeed;
 }
 
 export interface DataRegistry {
     item(record: ItemRecord): ItemView;
-    projectFeed(record: FeedRecord, status: FeedUserState): LibraryFeed;
+    projectFeed(record: FeedRecord): LibraryFeed;
 }
 
 export function createDataRegistry(providers: readonly DataProvider[]): DataRegistry {
@@ -21,10 +19,10 @@ export function createDataRegistry(providers: readonly DataProvider[]): DataRegi
             if (!provider) throw new Error("Unsupported saved item. Its data has not been changed.");
             return provider.item(record);
         },
-        projectFeed(record, status) {
-            const provider = providers.find((provider) => provider.acceptsFeed(record));
+        projectFeed(record) {
+            const provider = providers.find((provider) => provider.id === record.identity.integration);
             if (!provider) throw new Error("Unsupported saved feed. Its data has not been changed.");
-            return provider.projectFeed(record, status);
+            return provider.projectFeed(record);
         },
     };
 }

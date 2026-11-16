@@ -1,3 +1,4 @@
+import { upFeed } from "../models/feed.ts";
 import { bilibiliRecord } from "./provider.ts";
 import { itemKey } from "../../../src/data/models/item.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
@@ -32,7 +33,7 @@ export async function applyVideoUpdates(storage: Storage, status: BilibiliAccoun
             });
             if (!stored) {
                 for (const feed of item.creators) {
-                    if (!(await access.loadFeed(feed.id))) await saveFeedMetadata(access, feed, item.metadataFetchedAt);
+                    if (!(await access.loadFeed(feed.id))) await saveFeedMetadata(access, upFeed(feed), item.metadataFetchedAt);
                 }
                 await access.replaceItemFeeds(
                     itemKey(update.identity),

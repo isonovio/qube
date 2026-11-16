@@ -7,6 +7,7 @@ export type QueueSection = { kind: "controls"; group: ControlGroup } | { kind: "
 export interface QueueModel {
     title: string;
     url?: string;
+    thumbnailUrl: string | null;
     titleControls: ControlGroup | null;
     sections: readonly QueueSection[];
     search: ControlGroup;

@@ -1,3 +1,4 @@
+import { feedKey } from "../../models/feed.ts";
 import { itemKey } from "../../models/item.ts";
 import type { IDBPTransaction } from "idb";
 import type { ReadAccess, WriteAccess } from "../access.ts";
@@ -35,13 +36,10 @@ export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof store
             return tx.objectStore("itemRecords").getAll();
         },
         async loadFeeds() {
-            return tx.objectStore("feeds").getAll();
+            return tx.objectStore("feedRecords").getAll();
         },
         async loadFeed(feedId) {
-            return (await tx.objectStore("feeds").get(feedId)) ?? null;
-        },
-        async loadFeedPreferences(feedId) {
-            return (await tx.objectStore("feedUserStates").get(feedId)) ?? null;
+            return (await tx.objectStore("feedRecords").get(feedId)) ?? null;
         },
     };
 }
@@ -65,10 +63,8 @@ export function createWriteAccess(tx: IDBPTransaction<LibrarySchema, typeof stor
             await tx.objectStore("itemRecords").put(record, itemKey(record.identity));
         },
         async saveFeed(record) {
-            await tx.objectStore("feeds").put(record);
-        },
-        async saveFeedPreferences(state) {
-            await tx.objectStore("feedUserStates").put(state);
+            if (!record.identity.integration || !record.identity.id) throw new Error("Invalid feed identity.");
+            await tx.objectStore("feedRecords").put(record, feedKey(record.identity));
         },
         async replaceItemFeeds(itemId, feedIds) {
             const links = tx.objectStore("itemFeeds");

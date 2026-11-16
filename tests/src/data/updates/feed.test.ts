@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../src/data/models/feed.ts";
 import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
@@ -41,10 +42,8 @@ function update() {
         },
         feeds: [
             {
-                id: "example:feed:1",
-                type: "example",
-                metadata: { name: "Creator" },
-                extra: [1, 2],
+                identity: { integration: "example", id: "1" },
+                metadata: { name: "Creator", url: "https://example.com/creator", thumbnailUrl: null, extra: [1, 2] },
             },
         ],
         fetchedAt: 200,
@@ -57,21 +56,19 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
     first.feeds.push(first.feeds[0]!);
     await saveItem(createStorage(db), itemKey(first.identity), () => first);
     assert.equal(await db.count("itemFeeds"), 1);
-    const feedId = first.feeds[0]!.id;
-    assert.deepEqual(await db.get("feedUserStates", feedId), {
-        feedId,
+    const feedId = feedKey(first.feeds[0]!.identity);
+    assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         followed: false,
         priority: null,
         categoryId: null,
     });
     const extended = {
-        feedId,
         followed: false,
         priority: null,
         categoryId: null,
         integrationField: { retained: true },
     };
-    await db.put("feedUserStates", extended);
+    await db.put("feedRecords", { ...(await db.get("feedRecords", feedId))!, status: extended }, feedId);
     await setFeedPreferences(createStorage(db), {
         feedId,
         followed: true,
@@ -82,7 +79,7 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
         ...first,
         fetchedAt: 300,
     }));
-    assert.deepEqual(await db.get("feedUserStates", feedId), {
+    assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         ...extended,
         followed: true,
         priority: 2,
@@ -111,7 +108,7 @@ test("older metadata for a shared feed cannot overwrite its newer name", async (
     older.feeds[0]!.metadata.name = "Old name";
     await saveItem(createStorage(db), itemKey(older.identity), () => older);
     assert.equal(await db.count("itemRecords"), 2);
-    assert.deepEqual((await db.get("feeds", newer.feeds[0]!.id))?.data, newer.feeds[0]);
+    assert.deepEqual((await db.get("feedRecords", feedKey(newer.feeds[0]!.identity)))?.metadata, { ...newer.feeds[0]!.metadata, fetchedAt: 500 });
     assert.equal(await db.count("itemFeeds"), 2);
 });
 
@@ -120,7 +117,7 @@ test("partial preference edits preserve concurrent follow changes and preserve c
     const first = update();
     const storage = createStorage(db);
     await saveItem(storage, itemKey(first.identity), () => first);
-    const feedId = first.feeds[0]!.id;
+    const feedId = feedKey(first.feeds[0]!.identity);
     await Promise.all([
         setFeedPreferences(storage, { feedId, followed: true }),
         setFeedPreferences(storage, {
@@ -129,15 +126,13 @@ test("partial preference edits preserve concurrent follow changes and preserve c
             categoryId: "coding",
         }),
     ]);
-    assert.deepEqual(await db.get("feedUserStates", feedId), {
-        feedId,
+    assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         followed: true,
         priority: 3,
         categoryId: "coding",
     });
     await setFeedPreferences(storage, { feedId, priority: null });
-    assert.deepEqual(await db.get("feedUserStates", feedId), {
-        feedId,
+    assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         followed: true,
         priority: null,
         categoryId: "coding",
@@ -146,46 +141,40 @@ test("partial preference edits preserve concurrent follow changes and preserve c
     await assert.rejects(setFeedPreferences(storage, { feedId, priority: 8 }), /1 to 7/);
 });
 
-test("saved creators are read with their preferences and persist across reopen", async (context) => {
+test("saved creators retain metadata and status across reopen", async (context) => {
     const db = await database(context);
     const storage = createStorage(db);
-    const feed = {
-        id: "bilibili:up:1",
-        type: "bilibili_up",
-        mid: "1",
-        metadata: {
-            name: "Creator",
-            url: "https://space.bilibili.com/1",
-            thumbnailUrl: null,
-        },
-    };
-    await storage.write(async (access) => {
-        await access.saveFeed({ id: feed.id, data: feed, fetchedAt: 100 });
-        await access.saveFeedPreferences({
-            feedId: feed.id,
-            followed: false,
-            priority: null,
-            categoryId: null,
-        });
-    });
-    await setFeedPreferences(storage, {
-        feedId: feed.id,
-        priority: 2,
-        categoryId: "coding",
-    });
+    const source = update();
+    const feed = source.feeds[0]!;
+    const key = feedKey(feed.identity);
+    await saveItem(storage, itemKey(source.identity), () => source);
+    await setFeedPreferences(storage, { feedId: key, priority: 2, categoryId: "coding" });
     const name = db.name;
     db.close();
     const reopened = await openLibrary(name);
     context.after(() => reopened.close());
     assert.deepEqual(await loadSavedFeeds(createStorage(reopened)), [
         {
-            feed,
-            preferences: {
-                feedId: feed.id,
-                followed: false,
-                priority: 2,
-                categoryId: "coding",
-            },
+            identity: feed.identity,
+            metadata: { ...feed.metadata, fetchedAt: 200 },
+            status: { followed: false, priority: 2, categoryId: "coding" },
         },
     ]);
+});
+
+test("identical local feed ids from different integrations remain isolated", async (context) => {
+    const db = await database(context);
+    const storage = createStorage(db);
+    const first = update();
+    const second = update();
+    second.identity.integration = "other";
+    second.feeds[0]!.identity.integration = "other";
+    await saveItem(storage, itemKey(first.identity), () => first);
+    await saveItem(storage, itemKey(second.identity), () => second);
+    const firstKey = feedKey(first.feeds[0]!.identity);
+    const secondKey = feedKey(second.feeds[0]!.identity);
+    await setFeedPreferences(storage, { feedId: firstKey, followed: true, priority: 7 });
+    assert.equal((await db.get("feedRecords", secondKey))?.status.followed, false);
+    assert.equal((await db.get("feedRecords", secondKey))?.status.priority, null);
+    assert.equal(await db.count("feedRecords"), 2);
 });

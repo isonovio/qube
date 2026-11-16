@@ -1,3 +1,4 @@
+import { feedKey } from "../models/feed.ts";
 import type { LibraryItem as AppItemRecord, LibraryFeed as AppFeedRecord } from "../models/library.ts";
 
 export const priorities = [1, 2, 3, 4, 5, 6, 7, null] as const;
@@ -11,7 +12,7 @@ export type UnwatchedCounts = {
 };
 
 export function countUnwatched(items: AppItemRecord[], feeds: AppFeedRecord[]): UnwatchedCounts {
-    const followed = new Map(feeds.filter((record) => record.preferences.followed).map((record) => [record.feed.id, record.preferences]));
+    const followed = new Map(feeds.filter((record) => record.status.followed).map((record) => [feedKey(record.identity), record.status]));
     const counts: UnwatchedCounts = {
         all: 0,
         feeds: new Map(),
@@ -39,8 +40,8 @@ export function countUnwatched(items: AppItemRecord[], feeds: AppFeedRecord[]): 
 export function groupFeeds(feeds: AppFeedRecord[]): FeedGroup[] {
     const groups = new Map<number | null, AppFeedRecord[]>();
     for (const record of feeds) {
-        if (!record.preferences.followed) continue;
-        const priority = record.preferences.priority;
+        if (!record.status.followed) continue;
+        const priority = record.status.priority;
         const group = groups.get(priority) ?? [];
         group.push(record);
         groups.set(priority, group);
@@ -50,7 +51,10 @@ export function groupFeeds(feeds: AppFeedRecord[]): FeedGroup[] {
         .map(([priority, group]) => ({
             priority,
             feeds: group.toSorted(
-                (a, b) => a.feed.type.localeCompare(b.feed.type) || a.feed.metadata.name.localeCompare(b.feed.metadata.name) || a.feed.id.localeCompare(b.feed.id),
+                (a, b) =>
+                    a.identity.integration.localeCompare(b.identity.integration) ||
+                    a.metadata.name.localeCompare(b.metadata.name) ||
+                    feedKey(a.identity).localeCompare(feedKey(b.identity)),
             ),
         }));
 }

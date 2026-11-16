@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../../../src/data/models/feed.ts";
 import { itemKey } from "../../../../../../src/data/models/item.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -8,17 +9,10 @@ import type { LibraryFeed, LibraryItem } from "../../../../../../src/data/models
 
 function feed(id: string, categoryId: string | null): LibraryFeed {
     return {
-        feed: {
-            id,
-            type: "example",
-            metadata: {
-                name: id,
-                url: "https://example.com",
-                thumbnailUrl: null,
-            },
-        },
+        identity: { integration: "example", id },
+        metadata: { name: id, url: "https://example.com", thumbnailUrl: "https://example.com/avatar.png" },
         history: "unsupported",
-        preferences: { feedId: id, categoryId, priority: null, followed: true },
+        status: { categoryId, priority: null, followed: true },
     };
 }
 
@@ -31,7 +25,7 @@ test("category scope and panel members refresh together when assignments change"
     };
     const filter = categoryFilter("category");
     assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first] }]);
-    second.preferences.categoryId = "category";
+    second.status.categoryId = "category";
     assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first, second] }]);
     library.categories = [];
     assert.equal(filter.resolve(library), null);
@@ -41,9 +35,11 @@ test("category scope and panel members refresh together when assignments change"
 test("unfollowing a selected feed invalidates its panel and falls back to all", () => {
     const selected = feed("a", null);
     const library = { feeds: [selected], categories: [] };
-    const filter = feedFilter("a");
+    const filter = feedFilter(feedKey(selected.identity));
     assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "feed", feed: selected }]);
-    selected.preferences.followed = false;
+    assert.equal(filter.resolve(library)?.thumbnailUrl, selected.metadata.thumbnailUrl);
+    assert.equal(filter.resolve(library)?.title, selected.metadata.name);
+    selected.status.followed = false;
     assert.equal(filter.resolve(library), null);
     assert.equal(filter.fallback().resolve(library)?.title, "All followed feeds");
 });

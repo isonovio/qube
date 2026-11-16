@@ -88,7 +88,7 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
     assert.equal(record!.status.state, "unwatched");
     assert.equal(record!.metadata.publishedAt, null);
     assert.equal(record!.metadata.partsComplete, false);
-    assert.equal((await db.get("feedUserStates", "bilibili:up:10"))?.followed, false);
+    assert.equal((await db.get("feedRecords", '["bilibili","10"]'))?.status?.followed, false);
     await setItemState(storage, itemKey(record!.identity), "ignored");
     const next = await applyPage(storage, "1", page(), first, true, 3000);
     assert.equal(next.revision, 2);
@@ -123,7 +123,7 @@ test("unknown accounts and stale checkpoints cannot write; failed pages roll bac
     const { db, storage } = await setup(context);
     await assert.rejects(applyPage(storage, "unknown", page(), null, true, 2000), /Confirm/);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
-    const stores = ["itemRecords", "feeds", "itemFeeds", "feedUserStates", "accountStatuses"] as const;
+    const stores = ["itemRecords", "feedRecords", "itemFeeds", "accountStatuses"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(applyPage(storage, "1", page(), null, true, 2000), /another tab/);
     const broken = page();

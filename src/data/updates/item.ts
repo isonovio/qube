@@ -1,10 +1,10 @@
 import { itemKey } from "../models/item.ts";
 import { itemStates, type ItemState } from "../models/item.ts";
-import type { Feed } from "../models/feed.ts";
+import { feedKey, type AppFeedRecord } from "../models/feed.ts";
 import type { ItemRecord, Storage, WriteAccess } from "../storage/access.ts";
 import { saveFeedMetadata } from "./feed.ts";
 
-export type ItemUpdate = ItemRecord & { feeds: Feed[]; fetchedAt: number };
+export type ItemUpdate = ItemRecord & { feeds: Pick<AppFeedRecord, "identity" | "metadata">[]; fetchedAt: number };
 
 export async function saveItem(storage: Storage, itemId: string, reconcile: (item: unknown, status: ItemRecord["status"] | null) => ItemUpdate): Promise<ItemRecord> {
     return storage.write((access) => saveItemWithAccess(access, itemId, reconcile));
@@ -17,12 +17,12 @@ export async function saveItemWithAccess(access: WriteAccess, itemId: string, re
     if (!Number.isSafeInteger(update.fetchedAt) || update.fetchedAt < 0) throw new Error("Invalid metadata timestamp.");
     const record = { identity: update.identity, metadata: update.metadata, status: update.status };
     await access.saveItemRecord(record);
-    for (const feed of new Map(update.feeds.map((feed) => [feed.id, feed])).values()) {
+    for (const feed of new Map(update.feeds.map((feed) => [feedKey(feed.identity), feed])).values()) {
         await saveFeedMetadata(access, feed, update.fetchedAt);
     }
     await access.replaceItemFeeds(
         itemId,
-        update.feeds.map((feed) => feed.id),
+        update.feeds.map((feed) => feedKey(feed.identity)),
     );
     return record;
 }
