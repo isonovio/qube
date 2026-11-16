@@ -1,9 +1,9 @@
-import type { Item, ItemStatus } from "../models/item.ts";
+import type { AppItemRecord, ItemStatus } from "../models/item.ts";
 import type { Feed, FeedUserState } from "../models/feed.ts";
 import type { AccountIdentity, AccountRecord } from "../models/account.ts";
 import type { FeedCategory } from "../models/category.ts";
 
-export type ItemRecord = { item: Item; status: ItemStatus };
+export type ItemRecord = AppItemRecord<unknown, Pick<ItemStatus, "state">>;
 export type FeedRecord = { id: string; data: Feed; fetchedAt: number };
 
 export interface ReadAccess {

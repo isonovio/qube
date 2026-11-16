@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
-    import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
+    import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../../models/video";
     import { fetchVideo, type VideoMetadata } from "../../apis/video";
     import type { HistoryRecord } from "../../apis/history";
     import HistoryPartComparison from "./HistoryPartComparison.svelte";
@@ -10,15 +10,15 @@
 
     interface Props {
         record: HistoryRecord;
-        saveMetadata: (snapshot: VideoSnapshot) => Promise<{ item: BilibiliVideo; status: BilibiliVideoStatus }>;
-        renderItem: Snippet<[BilibiliVideo, BilibiliVideoStatus]>;
+        saveMetadata: (snapshot: VideoSnapshot) => Promise<import("../../data/item").AppItemRecord>;
+        renderItem: Snippet<[BilibiliVideoMetadata, BilibiliVideoStatus]>;
     }
     let { record, renderItem, saveMetadata }: Props = $props();
 
     let loading = $state(false);
     let metadata = $state<VideoMetadata | null>(null);
     let error = $state("");
-    let item = $state<BilibiliVideo | null>(null);
+    let item = $state<BilibiliVideoMetadata | null>(null);
     let viewingStatus = $state<BilibiliVideoStatus | null>(null);
 
     async function load(): Promise<void> {
@@ -30,7 +30,7 @@
         try {
             const fetched = await fetchVideo(record.identifier);
             const saved = await saveMetadata(videoSnapshot(fetched, fetchedAt));
-            item = saved.item;
+            item = saved.metadata;
             viewingStatus = saved.status;
             metadata = fetched;
         } catch (cause) {

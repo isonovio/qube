@@ -1,3 +1,4 @@
+import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -20,17 +21,17 @@ test("changes describe committed records and failed batches publish nothing", as
     const storage = observeStorage(createStorage(db), (changes) => events.push(changes));
     const saved = await saveVideoSnapshot(storage, snapshot());
     assert.equal(events.length, 1);
-    assert.deepEqual([...events[0]!.itemIds], [saved.item.id]);
+    assert.deepEqual([...events[0]!.itemIds], [itemKey(saved.identity)]);
     assert.equal(events[0]!.feeds, true);
     assert.equal(events[0]!.categories, false);
-    assert.equal((await db.get("items", saved.item.id))?.id, saved.item.id);
+    assert.deepEqual((await db.get("itemRecords", itemKey(saved.identity)))?.identity, saved.identity);
 
-    await assert.rejects(setItemStates(storage, [saved.item.id, "missing"], "watched"));
+    await assert.rejects(setItemStates(storage, [itemKey(saved.identity), "missing"], "watched"));
     assert.equal(events.length, 1);
-    assert.equal((await db.get("itemStatuses", saved.item.id))?.state, "unwatched");
-    await setItemStates(storage, [saved.item.id, saved.item.id], "watch_later");
+    assert.equal((await db.get("itemRecords", itemKey(saved.identity)))?.status?.state, "unwatched");
+    await setItemStates(storage, [itemKey(saved.identity), itemKey(saved.identity)], "watch_later");
     assert.equal(events.length, 2);
-    assert.deepEqual([...events[1]!.itemIds], [saved.item.id]);
+    assert.deepEqual([...events[1]!.itemIds], [itemKey(saved.identity)]);
     assert.equal(events[1]!.feeds, false);
 });
 
@@ -43,7 +44,7 @@ test("targeted reload reads only requested IDs and returns persisted state", asy
     });
     const storage = createStorage(db);
     const saved = await saveVideoSnapshot(storage, snapshot());
-    await setItemStates(storage, [saved.item.id], "ignored");
+    await setItemStates(storage, [itemKey(saved.identity)], "ignored");
     const reads: string[] = [];
     const records = await loadSavedItems(
         {
@@ -62,9 +63,9 @@ test("targeted reload reads only requested IDs and returns persisted state", asy
                     }),
                 ),
         },
-        new Set([saved.item.id, "missing"]),
+        new Set([itemKey(saved.identity), "missing"]),
     );
-    assert.deepEqual(reads, [saved.item.id, "missing"]);
+    assert.deepEqual(reads, [itemKey(saved.identity), "missing"]);
     assert.equal(records.length, 1);
     assert.equal(records[0]!.status.state, "ignored");
 });

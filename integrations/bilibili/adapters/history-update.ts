@@ -1,9 +1,9 @@
 import type { HistoryRecord } from "../apis/history.ts";
 import { reconcileMetadata } from "../models/video-refresh.ts";
 import { bilibiliUp } from "../models/feed.ts";
-import { videoId, type BilibiliVideo, type BilibiliVideoStatus } from "../models/video.ts";
+import { videoId, type BilibiliVideoMetadata, type BilibiliVideoStatus } from "../models/video.ts";
 
-export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliVideo {
+export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliVideoMetadata {
     return reconcileMetadata(null, {
         id: videoId(record.identifier),
         type: "bilibili_video",
@@ -24,8 +24,6 @@ export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliV
 
 export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
     const status: BilibiliVideoStatus = {
-        itemId: videoId(record.identifier),
-        type: "bilibili_video",
         state: "unwatched",
         parts: {},
         knownPartIds: [],

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { itemIntegrations } from "../../../../integrations/bilibili/data/types.ts";
-import { snapshot, status } from "../fixtures.ts";
+import { bilibiliVideoIntegration } from "../../../integrations/bilibili/index.ts";
+import { snapshot, status } from "./fixtures.ts";
 
 test("registered integration reconciles metadata and stored status without a computed status layer", () => {
     const fetched = snapshot();
-    const integration = itemIntegrations[fetched.type];
+    const integration = bilibiliVideoIntegration;
     const item = integration.reconcileMetadata(null, fetched);
     const previous = status(item);
     previous.state = "ignored";

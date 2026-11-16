@@ -1,11 +1,12 @@
-import type { Item, ItemMetadata } from "../../../src/data/models/item.ts";
+import type { ItemMetadata } from "../../../src/data/models/item.ts";
 import type { BilibiliUp } from "./feed.ts";
-import { videoId, type BilibiliPart, type BilibiliVideo, type PartMetadata } from "./video.ts";
+import { videoId, type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "./video.ts";
 
-export interface VideoSnapshot extends Item {
+export interface VideoSnapshot {
+    id: string;
     type: "bilibili_video";
     bvid: string;
-    metadata: ItemMetadata;
+    metadata: Pick<ItemMetadata, "url" | "title" | "thumbnailUrl" | "publishedAt">;
     fetchedAt: number;
     creators: BilibiliUp[];
     creatorsComplete: boolean;
@@ -79,9 +80,8 @@ function refreshPart(previous: BilibiliPart | undefined, part: PartMetadata, fet
     };
 }
 
-export function reconcileMetadata(previous: BilibiliVideo | null, snapshot: VideoSnapshot): BilibiliVideo {
+export function reconcileMetadata(previous: BilibiliVideoMetadata | null, snapshot: VideoSnapshot): BilibiliVideoMetadata {
     validateSnapshot(snapshot);
-    if (previous && previous.id !== snapshot.id) throw new Error("Cannot reconcile metadata for a different video.");
     if (previous && snapshot.fetchedAt <= previous.metadataFetchedAt) return previous;
 
     const parts = new Map((previous?.parts ?? []).map((part) => [part.identifier, part]));
@@ -96,14 +96,9 @@ export function reconcileMetadata(previous: BilibiliVideo | null, snapshot: Vide
     const creators = new Map((snapshot.creatorsComplete ? [] : (previous?.creators ?? [])).map((creator) => [creator.id, creator]));
     for (const creator of snapshot.creators) creators.set(creator.id, structuredClone(creator));
     return {
-        id: snapshot.id,
-        type: "bilibili_video",
-        bvid: snapshot.bvid,
-        metadata: {
-            ...snapshot.metadata,
-            publishedAt: snapshot.metadata.publishedAt ?? previous?.metadata.publishedAt ?? null,
-            thumbnailUrl: snapshot.metadata.thumbnailUrl ?? previous?.metadata.thumbnailUrl ?? null,
-        },
+        ...snapshot.metadata,
+        publishedAt: snapshot.metadata.publishedAt ?? previous?.publishedAt ?? null,
+        thumbnailUrl: snapshot.metadata.thumbnailUrl ?? previous?.thumbnailUrl ?? null,
         firstSeenAt: previous?.firstSeenAt ?? snapshot.fetchedAt,
         metadataFetchedAt: snapshot.fetchedAt,
         fullMetadataFetchedAt: snapshot.partsComplete && snapshot.creatorsComplete ? snapshot.fetchedAt : previous?.fullMetadataFetchedAt,

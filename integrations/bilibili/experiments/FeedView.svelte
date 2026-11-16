@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type { AppFeed } from "../data/types";
+    import type { BilibiliUp } from "../models/feed";
     import { feedViews } from "./views";
 
     interface Props {
-        feed: AppFeed;
+        feed: BilibiliUp;
     }
     let { feed }: Props = $props();
     const View = $derived(feedViews[feed.type]);

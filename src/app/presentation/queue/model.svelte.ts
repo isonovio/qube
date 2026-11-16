@@ -1,3 +1,4 @@
+import { itemKey } from "../../../data/models/item.ts";
 import { untrack } from "svelte";
 import type { createLibraryControl } from "../../controls/library/control.svelte.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../contracts/integration.ts";
@@ -28,7 +29,7 @@ export function createQueueModel(
     const resolved = $derived(selected.resolve(library));
     const activeFeed = $derived(resolved?.sections.find((section) => section.kind === "feed")?.feed ?? null);
     const scoped = $derived(resolved ? queryItems(library.items, resolved.scope) : []);
-    const matches = $derived(search === "" ? scoped : scoped.filter((record) => record.item.metadata.title.includes(search)));
+    const matches = $derived(search === "" ? scoped : scoped.filter((record) => record.metadata.title.includes(search)));
     const counts = $derived(countStatuses(matches));
     const visible = $derived(status === "all" ? matches : matches.filter((record) => record.status.state === status));
     const followed = $derived(new Set(library.feeds.filter((feed) => feed.preferences.followed).map((feed) => feed.feed.id)));
@@ -203,6 +204,7 @@ export function createQueueModel(
                   ? "No saved videos match the selected filters and search."
                   : "No followed feeds loaded. Load followed feeds to get started.";
         },
+        recordKey: (record) => itemKey(record.identity),
         card: (record) =>
             itemCard(record, {
                 now: () => now,

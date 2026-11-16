@@ -1,5 +1,14 @@
-import type { BilibiliVideo, BilibiliVideoStatus, PlaybackEvidence } from "./video.ts";
-import { isPartComplete } from "./video-status.ts";
+import type { BilibiliVideoMetadata, BilibiliVideoStatus, BilibiliPart, PartProgress, PlaybackEvidence } from "./video.ts";
+export function isPartComplete(part: BilibiliPart, progress: PartProgress | undefined): boolean {
+    return (
+        progress !== undefined &&
+        progress.completedAt !== null &&
+        Number.isSafeInteger(progress.completedAt) &&
+        progress.completedAt >= 0 &&
+        progress.completedAt <= 8.64e15 &&
+        (part.contentChangedAt === null || progress.completedAt >= part.contentChangedAt)
+    );
+}
 
 export type ProgressSegment = {
     id: string;
@@ -37,7 +46,7 @@ function segment(id: string, label: string, total: number | null, evidence: Play
     };
 }
 
-export function videoProgress(item: BilibiliVideo, status: BilibiliVideoStatus): VideoProgress {
+export function videoProgress(item: BilibiliVideoMetadata, status: BilibiliVideoStatus): VideoProgress {
     const active = item.parts.filter((part) => part.active).toSorted((a, b) => a.position - b.position);
     let segments = active.map((part) => {
         const progress = status.parts[part.identifier];
@@ -64,13 +73,4 @@ export function videoProgress(item: BilibiliVideo, status: BilibiliVideoStatus):
         total: segments.length && segments.every((part) => part.total !== null) ? segments.reduce((sum, part) => sum + part.total!, 0) : null,
         completeInventory: item.partsComplete && active.length > 0,
     };
-}
-
-export function formatDuration(seconds: number | null): string {
-    if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return "—";
-    const value = Math.floor(seconds);
-    const hours = Math.floor(value / 3600);
-    const minutes = Math.floor(value / 60) % 60;
-    const remainder = String(value % 60).padStart(2, "0");
-    return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${remainder}` : `${minutes}:${remainder}`;
 }

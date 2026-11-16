@@ -1,3 +1,4 @@
+import { itemKey } from "../models/item.ts";
 import type { Storage } from "./access.ts";
 
 export type StorageChanges = {
@@ -34,7 +35,7 @@ export function observeStorage(storage: Storage, changed: (changes: StorageChang
                     },
                     async saveItemRecord(record) {
                         await access.saveItemRecord(record);
-                        changes.itemIds.add(record.item.id);
+                        changes.itemIds.add(itemKey(record.identity));
                     },
                     async saveFeed(record) {
                         await access.saveFeed(record);

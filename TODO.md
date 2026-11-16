@@ -1,3 +1,4 @@
+- [ ] Verify the item-record migration in Brave after reloading: retained item counts, statuses, minimal shared-card playback (including unknown total durations), feed refresh boundaries, and continued backups; remove version-6 migration only after confirmation.
 - [ ] Verify thumbnail status colors: watched blue, watch later green, unset black, ignored gray; selected status buttons have matching backgrounds and white icons, including on hover.
 - [ ] Verify sidebar section filter counts and their updates when toggling Show all filters.
 - [ ] Verify the queue header and Show all filters remain visible while their panels scroll.

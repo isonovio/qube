@@ -1,3 +1,4 @@
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -43,15 +44,15 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     await applyDynamics(storage, next, [partial]);
     const [saved] = await loadSavedItems(storage);
     assert.equal(saved?.status.state, "watch_later");
-    assert.equal(saved?.item.metadata.title, "New title");
-    assert.equal(saved?.item.metadata.publishedAt, original.metadata.publishedAt);
-    assert.equal(saved?.item.partsComplete, true);
+    assert.equal(saved?.metadata.title, "New title");
+    assert.equal(saved?.metadata.publishedAt, original.metadata.publishedAt);
+    assert.equal(saved?.metadata.partsComplete, true);
     assert.deepEqual((await loadBilibiliAccountStatus(storage, "1"))?.dynamicsEndAt, 100);
     await assert.rejects(applyDynamics(storage, next, []), /changed/);
     await assert.rejects(applyDynamics(storage, { ...next, accountId: "unknown" }, []), /Confirm/);
-    const fresh = { ...partial, id: "bilibili:video:BVnew", bvid: "BVnew" };
+    const fresh = { ...partial, id: videoId("BVnew"), bvid: "BVnew" };
     await assert.rejects(applyDynamics(storage, { ...next, revision: 2, dynamicsEndAt: 200 }, [fresh, { ...fresh, id: "bad" }]), /identity/);
-    assert.equal(await db.count("items"), 1);
+    assert.equal(await db.count("itemRecords"), 1);
     assert.deepEqual((await loadBilibiliAccountStatus(storage, "1"))?.dynamicsEndAt, 100);
     assert.equal((await db.get("feedUserStates", original.creators[0]!.id))?.followed, false);
 });

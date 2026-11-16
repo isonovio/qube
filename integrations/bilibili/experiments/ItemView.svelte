@@ -1,14 +1,13 @@
 <script lang="ts">
-    import type { AppItem, AppItemStatus } from "../data/types";
-    import { itemViews } from "./views";
+    import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../models/video";
+    import View from "../components/BilibiliVideoCard.svelte";
     import FeedView from "./FeedView.svelte";
 
     interface Props {
-        item: AppItem;
-        status: AppItemStatus;
+        item: BilibiliVideoMetadata;
+        status: BilibiliVideoStatus;
     }
     let { item, status }: Props = $props();
-    const View = $derived(itemViews[item.type]);
 </script>
 
 <View {item} {status}>

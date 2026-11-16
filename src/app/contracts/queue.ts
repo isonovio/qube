@@ -16,5 +16,6 @@ export interface QueueModel {
     key: string;
     error: string;
     emptyText: string;
+    recordKey(record: LibraryItem): string;
     card(record: LibraryItem): ItemCardModel;
 }

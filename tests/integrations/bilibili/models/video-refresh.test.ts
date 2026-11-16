@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
-import { videoId, videoFeeds } from "../../../../integrations/bilibili/models/video.ts";
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 import { normalizeVideo } from "../../../../integrations/bilibili/apis/video.ts";
 import { videoSnapshot } from "../../../../integrations/bilibili/adapters/video-snapshot.ts";
@@ -18,7 +18,7 @@ test("new parts retain the video's publication and original discovery times", ()
         durationSeconds: 30,
     });
     const result = reconcileMetadata(first, next);
-    assert.equal(result.metadata.publishedAt, 500);
+    assert.equal(result.publishedAt, 500);
     assert.equal(result.firstSeenAt, 1000);
     assert.equal(result.parts[2]?.firstSeenAt, 2000);
     assert.equal(first.parts.length, 2);
@@ -69,7 +69,7 @@ test("duration changes retain a stable edit marker and unknown values do not era
     next.metadata.publishedAt = null;
     const unknown = reconcileMetadata(repeated, { ...next, fetchedAt: 4000 });
     assert.equal(unknown.parts[0]?.durationSeconds, 80);
-    assert.equal(unknown.metadata.publishedAt, 500);
+    assert.equal(unknown.publishedAt, 500);
     assert.deepEqual(first, before);
 });
 
@@ -87,8 +87,11 @@ test("creator refresh deduplicates relationships without modifying feed preferen
     assert.equal(reconcileMetadata(first, next).creators.length, 2);
     next.creatorsComplete = true;
     const result = reconcileMetadata(first, next);
-    assert.equal(result.metadata.title, "Updated title");
-    assert.deepEqual(videoFeeds(result), [{ itemId: result.id, feedId: "bilibili:up:20" }]);
+    assert.equal(result.title, "Updated title");
+    assert.deepEqual(
+        result.creators.map((creator) => creator.id),
+        ["bilibili:up:20"],
+    );
     assert.deepEqual(feedState, before);
 });
 
@@ -102,9 +105,8 @@ test("stale or malformed snapshots cannot roll back or retire metadata", () => {
             reconcileMetadata(first, {
                 ...snapshot(3000),
                 id: videoId("BVother"),
-                bvid: "BVother",
             }),
-        /different video/,
+        /identity/,
     );
     assert.throws(() => reconcileMetadata(first, { ...snapshot(3000), parts: [] }), /at least one part/);
     assert.throws(() => reconcileMetadata(first, { ...snapshot(3000), creators: [] }), /at least one creator/);
@@ -139,7 +141,7 @@ test("tagged item metadata retains integration fields through serialization", ()
         "BVexample",
     );
     const item = reconcileMetadata(null, videoSnapshot(metadata, 1700001000000));
-    assert.equal(item.metadata.thumbnailUrl, "https://images.example/cover.jpg");
+    assert.equal(item.thumbnailUrl, "https://images.example/cover.jpg");
     assert.equal(item.creators[0]?.metadata.thumbnailUrl, "https://images.example/avatar.jpg");
     assert.deepEqual(JSON.parse(JSON.stringify(item)), item);
     assert.equal("watched" in item, false);
@@ -156,10 +158,10 @@ test("dynamic activity time survives full details without replacing publication 
     };
     const first = reconcileMetadata(null, partial);
     assert.equal(first.activityAt, 3000);
-    assert.equal(first.metadata.publishedAt, null);
+    assert.equal(first.publishedAt, null);
     const detailed = reconcileMetadata(first, snapshot(4000));
     assert.equal(detailed.activityAt, 3000);
-    assert.equal(detailed.metadata.publishedAt, 500);
+    assert.equal(detailed.publishedAt, 500);
 });
 
 test("partial metadata does not renew the full-detail freshness timestamp", () => {

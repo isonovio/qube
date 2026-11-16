@@ -1,9 +1,11 @@
+import { bilibiliRecord } from "./provider.ts";
+import { itemKey } from "../../../src/data/models/item.ts";
 import type { Storage } from "../../../src/data/storage/access.ts";
 import { writeAccountUpdates } from "../../../src/data/updates/account.ts";
 import { saveFeedMetadata } from "../../../src/data/updates/feed.ts";
 import { reconcileStatus } from "../models/video-status.ts";
 import type { BilibiliAccountStatus } from "../models/account.ts";
-import type { BilibiliVideo, BilibiliVideoStatus } from "../models/video.ts";
+import type { BilibiliVideoStatus } from "../models/video.ts";
 import type { VideoUpdate, HistoryAccess } from "../adapters/history.ts";
 
 export async function applyVideoUpdates(storage: Storage, status: BilibiliAccountStatus, updates: VideoUpdate[]): Promise<void> {
@@ -13,30 +15,19 @@ export async function applyVideoUpdates(storage: Storage, status: BilibiliAccoun
             throw new Error("Account status was updated in another tab. Resume or load recent history again.");
         }
         for (const update of updates) {
-            const stored = await access.loadItemRecord(update.item.id);
-            if (stored && (!("type" in stored.item) || stored.item.type !== "bilibili_video" || !("type" in stored.status) || stored.status.type !== "bilibili_video"))
-                throw new Error("Unsupported stored video or status.");
-            const previousItem = stored?.item as BilibiliVideo | undefined;
-            const item = previousItem
-                ? {
-                      ...previousItem,
-                      metadata: {
-                          ...previousItem.metadata,
-                          thumbnailUrl: previousItem.metadata.thumbnailUrl ?? update.item.metadata.thumbnailUrl,
-                      },
-                  }
-                : update.item;
+            const stored = await access.loadItemRecord(itemKey(update.identity));
+            const previousItem = stored ? bilibiliRecord(stored).metadata : undefined;
+            const item = previousItem ? { ...previousItem, thumbnailUrl: previousItem.thumbnailUrl ?? update.metadata.thumbnailUrl } : update.metadata;
             const previous: BilibiliVideoStatus = stored
                 ? (stored.status as BilibiliVideoStatus)
                 : {
-                      itemId: item.id,
-                      type: "bilibili_video",
                       state: "unwatched",
                       parts: {},
                       knownPartIds: [],
                   };
             await access.saveItemRecord({
-                item,
+                identity: update.identity,
+                metadata: item,
                 status: reconcileStatus(previous, update.status, item),
             });
             if (!stored) {
@@ -44,7 +35,7 @@ export async function applyVideoUpdates(storage: Storage, status: BilibiliAccoun
                     if (!(await access.loadFeed(feed.id))) await saveFeedMetadata(access, feed, item.metadataFetchedAt);
                 }
                 await access.replaceItemFeeds(
-                    item.id,
+                    itemKey(update.identity),
                     item.creators.map((feed) => feed.id),
                 );
             }

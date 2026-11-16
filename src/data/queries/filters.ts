@@ -1,3 +1,4 @@
+import { itemKey } from "../models/item.ts";
 import type { LibraryItem } from "../models/library.ts";
 
 export interface ItemFilter {
@@ -16,6 +17,6 @@ export function queryItems(items: readonly LibraryItem[], filter: ItemFilter): L
         .toSorted((a, b) => {
             const first = a.summary.sortTime;
             const second = b.summary.sortTime;
-            return first !== second ? (first === null ? 1 : second === null ? -1 : second - first) : a.item.id.localeCompare(b.item.id);
+            return first !== second ? (first === null ? 1 : second === null ? -1 : second - first) : itemKey(a.identity).localeCompare(itemKey(b.identity));
         });
 }

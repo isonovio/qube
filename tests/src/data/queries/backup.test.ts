@@ -1,3 +1,4 @@
+import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -19,11 +20,11 @@ test("consistent capture retains all domain collections and integration fields t
     });
     const storage = createStorage(db);
     const video = await saveVideoSnapshot(storage, snapshot());
-    await setItemState(storage, video.item.id, "watch_later");
+    await setItemState(storage, itemKey(video.identity), "watch_later");
     await storage.write(async (access) => {
         await access.saveCategory({ id: "category", name: "Category" });
         await access.saveFeedPreferences({
-            feedId: video.item.creators[0]!.id,
+            feedId: video.metadata.creators[0]!.id,
             followed: true,
             priority: 3,
             categoryId: "category",
@@ -40,15 +41,36 @@ test("consistent capture retains all domain collections and integration fields t
         });
     });
     const captured = await captureLibrary(storage);
-    assert.deepEqual(new Set(captured.map((record) => record.collection)), new Set(collections));
+    assert.deepEqual(new Set(captured.map((record) => record.collection)), new Set(collections.filter((collection) => collection !== "items" && collection !== "itemStatuses")));
     const prepared = prepareBackup(captured, null, crypto.randomUUID(), Date.now())!;
     const recovered = replayBackups([await decodeBackup(await encodeBackup(prepared.file))]);
     assert.deepEqual(recovered, captured);
     const byKey = new Map(recovered.map((record) => [recordKey(record), record.value]));
-    assert.deepEqual(byKey.get(recordKey({ collection: "items", id: video.item.id })), video.item);
-    assert.deepEqual(byKey.get(recordKey({ collection: "itemStatuses", id: video.item.id })), { ...video.status, state: "watch_later" });
+    assert.deepEqual(byKey.get(recordKey({ collection: "itemRecords", id: itemKey(video.identity) })), { ...video, status: { ...video.status, state: "watch_later" } });
     assert.equal(
         captured.some((record) => (record.collection as string) === "itemFeeds"),
         false,
     );
+});
+
+test("a version-one backup chain can continue with aggregate item records and replay without duplicate legacy records", async () => {
+    const { checksum } = await import("../../../../src/data/backup/format.ts");
+    const chain = crypto.randomUUID();
+    const old = prepareBackup(
+        [
+            { collection: "items", id: "old-key", value: { id: "old-key" } },
+            { collection: "itemStatuses", id: "old-key", value: { itemId: "old-key", state: "watched" } },
+        ],
+        null,
+        chain,
+        1000,
+    )!;
+    old.file.payload.version = 1;
+    old.file.checksum = checksum(old.file.payload);
+    old.checkpoint.checksum = old.file.checksum;
+    const records = [{ collection: "itemRecords" as const, id: "new-key", value: { identity: { integration: "example", id: "one" }, metadata: {}, status: { state: "watched" } } }];
+    const next = prepareBackup(records, old.checkpoint, chain, 1001)!;
+    assert.equal(next.file.payload.version, 2);
+    assert.equal(next.file.payload.kind, "increment");
+    assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });

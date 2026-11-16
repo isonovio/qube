@@ -1,3 +1,4 @@
+import { summarizeItem } from "./item-summary.ts";
 import type { Storage } from "../storage/access.ts";
 import type { DataRegistry } from "../models/provider.ts";
 import type { LibraryItem, LibraryFeed } from "../models/library.ts";
@@ -6,7 +7,7 @@ export async function loadLibraryItems(storage: Storage, registry: DataRegistry,
     const records = await storage.read(async (access) =>
         ids ? (await Promise.all([...ids].map((id) => access.loadItemRecord(id)))).filter((record) => record !== null) : access.loadItemRecords(),
     );
-    return records.map(registry.projectItem);
+    return records.map((record) => summarizeItem(registry.item(record)));
 }
 
 export async function loadLibraryFeeds(storage: Storage, registry: DataRegistry): Promise<LibraryFeed[]> {

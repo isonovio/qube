@@ -1,3 +1,4 @@
+import { itemKey } from "../../../data/models/item.ts";
 import type { LibraryItem as AppItemRecord, LibraryFeed as AppFeedRecord } from "../../../data/models/library.ts";
 import type { DataRegistry } from "../../../data/models/provider.ts";
 import type { FeedCategory } from "../../../data/models/category.ts";
@@ -43,11 +44,11 @@ export function createLibraryService(registry: DataRegistry) {
                 if (nextItems) {
                     if (full) items = nextItems;
                     else {
-                        const replacements = new Map(nextItems.map((record) => [record.item.id, record]));
+                        const replacements = new Map(nextItems.map((record) => [itemKey(record.identity), record]));
                         items = items
                             .map((record) => {
-                                const replacement = replacements.get(record.item.id);
-                                replacements.delete(record.item.id);
+                                const replacement = replacements.get(itemKey(record.identity));
+                                replacements.delete(itemKey(record.identity));
                                 return replacement ?? record;
                             })
                             .concat([...replacements.values()]);

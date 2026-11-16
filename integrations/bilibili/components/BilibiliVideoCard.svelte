@@ -1,11 +1,11 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
-    import { type BilibiliVideo, type BilibiliVideoStatus } from "../models/video";
+    import { type BilibiliVideoMetadata, type BilibiliVideoStatus } from "../models/video";
     import { isPartComplete } from "../models/video-status";
     import type { BilibiliUp } from "../models/feed";
 
     interface Props {
-        item: BilibiliVideo;
+        item: BilibiliVideoMetadata;
         status: BilibiliVideoStatus;
         renderFeed: Snippet<[BilibiliUp]>;
     }
@@ -15,11 +15,11 @@
 </script>
 
 <div class="mt-4 text-sm">
-    <a class="font-semibold hover:text-accent hover:underline" href={item.metadata.url} target="_blank" rel="noreferrer">{item.metadata.title}</a>
+    <a class="font-semibold hover:text-accent hover:underline" href={item.url} target="_blank" rel="noreferrer">{item.title}</a>
     <dl class="mt-3 grid gap-3">
         <div>
             <dt class="text-muted">Published</dt>
-            <dd>{item.metadata.publishedAt === null ? "Unknown" : new Date(item.metadata.publishedAt).toLocaleString()}</dd>
+            <dd>{item.publishedAt === null ? "Unknown" : new Date(item.publishedAt).toLocaleString()}</dd>
         </div>
         <div>
             <dt class="text-muted">Creators reported by Bilibili</dt>
@@ -56,7 +56,7 @@
         <ul class="mt-2 grid gap-2">
             {#each parts as part (part.identifier)}
                 <li class="warp-break-word">
-                    <a class="hover:text-accent hover:underline" href={`${item.metadata.url}?p=${part.position}`} target="_blank" rel="noreferrer">{part.position}. {part.title}</a>
+                    <a class="hover:text-accent hover:underline" href={`${item.url}?p=${part.position}`} target="_blank" rel="noreferrer">{part.position}. {part.title}</a>
                     <span class="text-muted"> · CID {part.identifier} · {part.durationSeconds === null ? "Unknown duration" : `${part.durationSeconds}s`}</span>
                 </li>
             {/each}

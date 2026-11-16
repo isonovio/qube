@@ -1,3 +1,4 @@
+import { itemRecord } from "../../fixtures.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -17,10 +18,7 @@ test("a failed composition rolls back replaced relationships and newly written r
     await assert.rejects(
         storage.write(async (access) => {
             await access.replaceItemFeeds("item", ["replacement"]);
-            await access.saveItemRecord({
-                item: { id: "item" },
-                status: { itemId: "item", state: "unwatched" },
-            });
+            await access.saveItemRecord(itemRecord());
             throw new Error("Composition failed");
         }),
         /Composition failed/,

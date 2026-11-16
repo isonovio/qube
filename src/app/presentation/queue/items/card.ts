@@ -1,3 +1,4 @@
+import { itemKey } from "../../../../data/models/item.ts";
 import type { LibraryItem } from "../../../../data/models/library.ts";
 import type { ItemState } from "../../../../data/models/item.ts";
 import type { ItemCardModel } from "../../../contracts/cards.ts";
@@ -19,12 +20,12 @@ export interface CardContext {
 }
 
 export function itemCard(record: LibraryItem, context: CardContext): ItemCardModel {
-    const { item, status, summary } = record;
+    const { metadata: item, identity, status, summary } = record;
     return {
-        id: item.id,
-        title: item.metadata.title,
-        url: item.metadata.url,
-        thumbnailUrl: item.metadata.thumbnailUrl,
+        id: itemKey(identity),
+        title: item.title,
+        url: item.url,
+        thumbnailUrl: item.thumbnailUrl,
         date: summary.sortTime === null ? "Publication date unknown" : summary.timeLabel + formatDateTime(summary.sortTime),
         get tint() {
             const age = summary.sortTime === null ? null : context.now() - summary.sortTime;
@@ -49,7 +50,13 @@ export function itemCard(record: LibraryItem, context: CardContext): ItemCardMod
                     { state: "ignored", label: "Ignored", icon: "ignore" },
                 ] as const
             ).map(({ state, label, icon }) => ({
-                ...action(state, label, () => context.update(item.id, status.state === state ? "unwatched" : state), context.available(item.id), status.state === state),
+                ...action(
+                    state,
+                    label,
+                    () => context.update(itemKey(identity), status.state === state ? "unwatched" : state),
+                    context.available(itemKey(identity)),
+                    status.state === state,
+                ),
                 icon,
                 title: status.state === state ? `${label} — click to mark unwatched` : label,
             }));
@@ -59,22 +66,22 @@ export function itemCard(record: LibraryItem, context: CardContext): ItemCardMod
             return context.selecting();
         },
         get selected() {
-            return context.selected(item.id);
+            return context.selected(itemKey(identity));
         },
         get available() {
-            return context.available(item.id);
+            return context.available(itemKey(identity));
         },
         toggleSelection: () => {
-            if (context.available(item.id)) context.toggle(item.id);
+            if (context.available(itemKey(identity))) context.toggle(itemKey(identity));
         },
         get loadingDetails() {
-            return context.details(item.id)?.loading ?? false;
+            return context.details(itemKey(identity))?.loading ?? false;
         },
         get detailError() {
-            return context.details(item.id)?.error ?? "";
+            return context.details(itemKey(identity))?.error ?? "";
         },
         get retry() {
-            return action("retry", "Retry details", () => context.retry(record), !context.details(item.id)?.loading);
+            return action("retry", "Retry details", () => context.retry(record), !context.details(itemKey(identity))?.loading);
         },
         visible: (value) => context.visible(record, value),
     };

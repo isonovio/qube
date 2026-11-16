@@ -113,7 +113,7 @@ function createRuntime(): IntegrationRuntime {
         },
         needsMetadata,
         async loadMetadata(storage, record) {
-            await saveVideoSnapshot(storage, await fetchVideoSnapshot(bilibiliRecord(record).item.bvid));
+            await saveVideoSnapshot(storage, await fetchVideoSnapshot(bilibiliRecord(record).identity.id));
         },
         start() {
             stopTimer = control.start();

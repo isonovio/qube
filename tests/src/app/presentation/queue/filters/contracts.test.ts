@@ -1,3 +1,4 @@
+import { itemKey } from "../../../../../../src/data/models/item.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { categoryFilter } from "../../../../../../src/app/presentation/queue/filters/category.ts";
@@ -49,27 +50,23 @@ test("unfollowing a selected feed invalidates its panel and falls back to all", 
 
 test("custom matching behavior works without registering another filter variant", () => {
     const items: LibraryItem[] = [null, 10, 20].map((time, index) => ({
-        item: {
-            id: String(index),
-            metadata: {
-                title: "Example",
-                url: "",
-                thumbnailUrl: null,
-                publishedAt: time,
-            },
-        },
-        status: { itemId: String(index), state: "unwatched" },
+        identity: { integration: "example", id: String(index) },
+        metadata: { title: "Example", url: "", thumbnailUrl: null, publishedAt: time, parts: [] },
+        status: { state: "unwatched", parts: [] },
+        feeds: [],
+        sortTime: time,
+        duration: () => null,
         summary: { feeds: [], sortTime: time, timeLabel: "", playback: null },
     }));
     const result = queryItems(items, {
-        matches: (item) => item.item.id !== "1",
+        matches: (item) => item.identity.id !== "1",
     });
     assert.deepEqual(
-        result.map((item) => item.item.id),
+        result.map((item) => item.identity.id),
         ["2", "0"],
     );
     assert.deepEqual(
-        items.map((item) => item.item.id),
+        items.map((item) => item.identity.id),
         ["0", "1", "2"],
     );
 });

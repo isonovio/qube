@@ -1,0 +1,36 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { deleteDB } from "idb";
+import { itemRecord } from "../fixtures.ts";
+import { itemKey } from "../../../../src/data/models/item.ts";
+import { openLibrary } from "../../../../src/data/storage/indexeddb/create.ts";
+import { createStorage } from "../../../../src/data/storage/indexeddb/transaction.ts";
+import { saveItem, setItemState } from "../../../../src/data/updates/item.ts";
+
+test("the same local ID in two integrations remains independent; a mismatched reconciliation cannot replace another identity", async () => {
+    const name = `identity-${crypto.randomUUID()}`;
+    const db = await openLibrary(name);
+    const storage = createStorage(db);
+    const first = itemRecord("same-id", "first");
+    const second = itemRecord("same-id", "second");
+    try {
+        await storage.write(async (access) => {
+            await access.saveItemRecord(first);
+            await access.saveItemRecord(second);
+        });
+        await setItemState(storage, itemKey(first.identity), "watched");
+        assert.equal((await storage.read((access) => access.loadItemRecord(itemKey(first.identity))))?.status.state, "watched");
+        assert.deepEqual(await storage.read((access) => access.loadItemRecord(itemKey(second.identity))), second);
+        await assert.rejects(
+            saveItem(storage, itemKey(first.identity), () => ({ ...second, feeds: [], fetchedAt: 100 })),
+            /identity/i,
+        );
+        assert.equal(await db.count("itemRecords"), 2);
+        assert.equal("itemId" in first.status, false);
+        assert.equal("id" in first.metadata, false);
+    } finally {
+        db.close();
+        await deleteDB(name);
+    }
+});

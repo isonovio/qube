@@ -1,3 +1,5 @@
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
+import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -31,7 +33,8 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
         storage,
         next,
         page.records.map((row) => ({
-            item: historyItem(row, fetchedAt),
+            identity: { integration: "bilibili", id: row.identifier },
+            metadata: historyItem(row, fetchedAt),
             status: historyStatus(row),
         })),
     );
@@ -83,10 +86,10 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
     const first = await applyPage(storage, "1", page(), null, true, 2000);
     let [record] = await loadSavedItems(storage);
     assert.equal(record!.status.state, "unwatched");
-    assert.equal(record!.item.metadata.publishedAt, null);
-    assert.equal(record!.item.partsComplete, false);
+    assert.equal(record!.metadata.publishedAt, null);
+    assert.equal(record!.metadata.partsComplete, false);
     assert.equal((await db.get("feedUserStates", "bilibili:up:10"))?.followed, false);
-    await setItemState(storage, record!.item.id, "ignored");
+    await setItemState(storage, itemKey(record!.identity), "ignored");
     const next = await applyPage(storage, "1", page(), first, true, 3000);
     assert.equal(next.revision, 2);
     db.close();
@@ -101,18 +104,18 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
 test("history preserves richer metadata and watch later; accounts share items but not cursors", async (context) => {
     const { db, storage } = await setup(context);
     const saved = await saveVideoSnapshot(storage, snapshot());
-    await setItemState(storage, saved.item.id, "watch_later");
+    await setItemState(storage, itemKey(saved.identity), "watch_later");
     const first = await applyPage(storage, "1", page(), null, true, 2000);
     await approveAccount(storage, { integration: "bilibili", accountId: "2" }, "Two");
     const otherPage = page();
     otherPage.nextCursor!.max = 8;
     await applyPage(storage, "2", otherPage, null, true, 3000);
     const [record] = await loadSavedItems(storage);
-    assert.deepEqual(record!.item, saved.item);
+    assert.deepEqual(record!.metadata, saved.metadata);
     assert.equal(record!.status.state, "watch_later");
     assert.equal(record!.status.parts["101"]!.reportedCompletedAt, 1000);
     assert.equal("history" in record!.status, false);
-    assert.equal(await db.count("items"), 1);
+    assert.equal(await db.count("itemRecords"), 1);
     assert.deepEqual(await db.get("accountStatuses", ["bilibili", "1"]), first);
 });
 
@@ -120,7 +123,7 @@ test("unknown accounts and stale checkpoints cannot write; failed pages roll bac
     const { db, storage } = await setup(context);
     await assert.rejects(applyPage(storage, "unknown", page(), null, true, 2000), /Confirm/);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
-    const stores = ["items", "itemStatuses", "feeds", "itemFeeds", "feedUserStates", "accountStatuses"] as const;
+    const stores = ["itemRecords", "feeds", "itemFeeds", "feedUserStates", "accountStatuses"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(applyPage(storage, "1", page(), null, true, 2000), /another tab/);
     const broken = page();
@@ -129,9 +132,13 @@ test("unknown accounts and stale checkpoints cannot write; failed pages roll bac
         { ...broken.records[0]!, authorId: "bad", identifier: "BVbad" },
     ];
     // A missing status is corrupt existing data, encountered after the first row has written.
-    await db.put("items", { id: "bilibili:video:BVbad" });
-    await assert.rejects(applyPage(storage, "1", broken, first, false, 3000), /inconsistent/);
-    await db.delete("items", "bilibili:video:BVbad");
+    await db.put(
+        "itemRecords",
+        { identity: { integration: "bilibili", id: "BVbad" }, metadata: historyItem(broken.records[1]!, 3000), status: { state: "unwatched" } },
+        videoId("BVbad"),
+    );
+    await assert.rejects(applyPage(storage, "1", broken, first, false, 3000), /Unsupported/);
+    await db.delete("itemRecords", videoId("BVbad"));
     assert.deepEqual(await Promise.all(stores.map((store) => db.getAll(store))), before);
 });
 
@@ -193,11 +200,11 @@ test("history fills a missing thumbnail without overwriting richer metadata or a
     source.records[0]!.thumbnailUrl = "https://i0.hdslb.com/history.jpg";
     const first = await applyPage(storage, "1", source, null, true, 2000);
     let [record] = await loadSavedItems(storage);
-    assert.equal(record!.item.metadata.thumbnailUrl, source.records[0]!.thumbnailUrl);
-    assert.equal(record!.item.metadata.title, saved.item.metadata.title);
-    assert.equal(record!.item.metadata.publishedAt, saved.item.metadata.publishedAt);
+    assert.equal(record!.metadata.thumbnailUrl, source.records[0]!.thumbnailUrl);
+    assert.equal(record!.metadata.title, saved.metadata.title);
+    assert.equal(record!.metadata.publishedAt, saved.metadata.publishedAt);
     source.records[0]!.thumbnailUrl = "https://i0.hdslb.com/older.jpg";
     await applyPage(storage, "1", source, first, true, 3000);
     [record] = await loadSavedItems(storage);
-    assert.equal(record!.item.metadata.thumbnailUrl, "https://i0.hdslb.com/history.jpg");
+    assert.equal(record!.metadata.thumbnailUrl, "https://i0.hdslb.com/history.jpg");
 });

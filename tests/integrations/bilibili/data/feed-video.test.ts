@@ -1,3 +1,5 @@
+import { bilibiliRecord } from "../../../../integrations/bilibili/data/provider.ts";
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import { loadFeedVideos } from "../../../../integrations/bilibili/adapters/feed-videos.ts";
 import { loadAllFeedVideos } from "../../../../integrations/bilibili/adapters/load-all-feed-videos.ts";
 import { refreshFeedVideos } from "../../../../integrations/bilibili/adapters/refresh-feed-videos.ts";
@@ -60,7 +62,7 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
         });
     });
     assert.equal(await loadFeedVideos(feedVideosAccess(storage), selectedFeed.id, true), 1);
-    const saved = await db.get("items", "bilibili:video:BVnew");
+    const saved = await db.get("itemRecords", videoId("BVnew"));
     assert.ok(saved);
     assert.doesNotThrow(() => structuredClone(saved));
     const status = (await db.get("feedUserStates", feed.id)) as BilibiliUpStatus;
@@ -101,8 +103,8 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     });
     const saved = await storage.read((access) => access.loadItemRecord(initial.id));
     assert.equal(saved?.status.state, "ignored");
-    assert.ok(saved && "partsComplete" in saved.item);
-    assert.equal(saved.item.partsComplete, true);
+    assert.ok(saved);
+    assert.equal(bilibiliRecord(saved).metadata.partsComplete, true);
     const status = (await db.get("feedUserStates", feedId)) as BilibiliUpStatus;
     assert.equal(status.priority, 3);
     assert.deepEqual(status.categoryId, "Test");
@@ -125,7 +127,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         }),
         /changed/,
     );
-    const fresh = { ...partial, id: "bilibili:video:BVnew", bvid: "BVnew" };
+    const fresh = { ...partial, id: videoId("BVnew"), bvid: "BVnew" };
     await assert.rejects(
         applyFeedVideos(storage, feedId, 1, {
             videos: [fresh, partial],
@@ -135,7 +137,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         }),
         /shifted/,
     );
-    assert.equal(await db.count("items"), 1);
+    assert.equal(await db.count("itemRecords"), 1);
     assert.deepEqual(await db.get("feedUserStates", feedId), status);
     await applyFeedVideos(storage, feedId, 1, {
         videos: [fresh],
@@ -143,9 +145,9 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         total: 31,
         hasMore: false,
     });
-    assert.equal(await db.count("items"), 2);
+    assert.equal(await db.count("itemRecords"), 2);
     assert.equal(((await db.get("feedUserStates", feedId)) as BilibiliUpStatus).videoCursor?.nextPage, null);
-    assert.equal((await db.get("itemStatuses", fresh.id))?.state, "unwatched");
+    assert.equal((await db.get("itemRecords", fresh.id))?.status?.state, "unwatched");
     await setFeedPreferences(storage, { feedId, priority: 7 });
     assert.equal(((await db.get("feedUserStates", feedId)) as BilibiliUpStatus).videosRevision, 2);
 });
@@ -222,10 +224,10 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
     );
     assert.deepEqual(requested, [1, 2]);
     assert.deepEqual(heads[0], before.videoHeadIds);
-    assert.equal(heads[1]?.[0], "bilibili:video:BVnew0");
+    assert.equal(heads[1]?.[0], videoId("BVnew0"));
     const after = (await db.get("feedUserStates", feedId)) as BilibiliUpStatus;
     assert.deepEqual(after.videoCursor, before.videoCursor);
-    assert.equal(await db.count("items"), 102);
+    assert.equal(await db.count("itemRecords"), 102);
     requested.length = 0;
     await refreshFeedVideos(
         feedVideosAccess(storage),
@@ -311,7 +313,7 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
         assert.deepEqual(current.videoCursor, old.videoCursor);
     }
     assert.equal(requests, 2);
-    assert.equal(await db.count("items"), 51);
+    assert.equal(await db.count("itemRecords"), 51);
 });
 
 test("older uploads retain the page size of an existing cursor", async (context) => {

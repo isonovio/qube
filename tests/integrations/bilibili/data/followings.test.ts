@@ -58,7 +58,7 @@ test("follow memberships combine across accounts and preserve local preferences"
         categoryId: "coding",
     });
     assert.equal(await db.count("feeds"), 2);
-    assert.equal(await db.count("items"), 0);
+    assert.equal(await db.count("itemRecords"), 0);
 });
 
 test("stale updates and failures roll back membership, metadata, and account status", async (context) => {

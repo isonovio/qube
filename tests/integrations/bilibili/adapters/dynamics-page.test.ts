@@ -1,3 +1,4 @@
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dynamicsVideos } from "../../../../integrations/bilibili/adapters/dynamics-page.ts";
@@ -31,7 +32,7 @@ test("repeated uploads merge collaborators and retain newest activity without in
         videos[0]?.creators.map((creator) => creator.mid),
         ["10", "20"],
     );
-    assert.equal(videos[0]?.id, "bilibili:video:BVexample");
+    assert.equal(videos[0]?.id, videoId("BVexample"));
     assert.equal(videos[0]?.activityAt, 200);
     assert.equal(videos[0]?.fetchedAt, 300);
     assert.equal(videos[0]?.metadata.publishedAt, null);

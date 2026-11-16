@@ -1,3 +1,4 @@
+import { summarizeItem } from "../../../../src/data/queries/item-summary.ts";
 import { queryItems } from "../../../../src/data/queries/filters.ts";
 import type { LibraryItem } from "../../../../src/data/models/library.ts";
 import type { QueueFilter } from "../../../../src/app/contracts/filters.ts";
@@ -15,16 +16,12 @@ function filterItems(items: LibraryItem[], feeds: AppFeedRecord[], filter: Queue
 function videoTime(record: LibraryItem): number | null {
     return record.summary.sortTime;
 }
-import { bilibiliData } from "../../../../integrations/bilibili/data/provider.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { groupFeeds, countStatuses, countUnwatched, priorities } from "../../../../src/data/queries/queue.ts";
-import type { AppItemRecord } from "../../../../integrations/bilibili/data/item.ts";
 import type { LibraryFeed } from "../../../../src/data/models/library.ts";
 type AppFeedRecord = LibraryFeed & { feed: ReturnType<typeof bilibiliUp> };
 import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
-import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
-import { snapshot, status } from "../../../integrations/bilibili/fixtures.ts";
 
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {
     const creator = bilibiliUp(id, name);
@@ -40,18 +37,16 @@ function feed(id: string, priority: number | null, name: string = id): AppFeedRe
     };
 }
 
-function item(id: string, creators: AppFeedRecord[], publishedAt: number | null = 100) {
-    const video = reconcileMetadata(null, snapshot());
-    video.id = id;
-    video.creators = creators.map((record) => record.feed);
-    video.metadata.publishedAt = publishedAt;
-    const record = { item: video, status: status(video) };
-    return {
-        ...record,
-        get summary() {
-            return bilibiliData.projectItem(record).summary;
-        },
+function item(id: string, creators: AppFeedRecord[], publishedAt: number | null = 100): LibraryItem {
+    const view = {
+        identity: { integration: "example", id },
+        metadata: { title: "Video", url: "https://example.com", thumbnailUrl: null, publishedAt, parts: [] },
+        status: { state: "unwatched" as const, parts: [] },
+        feeds: creators.map(({ feed }) => ({ id: feed.id, name: feed.metadata.name })),
+        sortTime: publishedAt,
+        duration: () => null,
     };
+    return summarizeItem(view);
 }
 
 test("priority filters match exactly and collaborations appear once", () => {
@@ -60,7 +55,7 @@ test("priority filters match exactly and collaborations appear once", () => {
     const collaboration = item("both", [first, second]);
     const items = [item("first", [first]), item("second", [second]), collaboration];
     assert.deepEqual(
-        filterItems(items, [first, second], priorityFilter(2), "all").map(({ item }) => item.id),
+        filterItems(items, [first, second], priorityFilter(2), "all").map(({ identity }) => identity.id),
         ["both", "second"],
     );
     assert.equal(filterItems(items, [first, second], feedFilter(first.feed.id), "all").length, 2);
@@ -73,12 +68,12 @@ test("unwatched includes only unlabeled items; all includes every state", () => 
     records[2]!.status.state = "ignored";
     records[3]!.status.state = "watch_later";
     assert.deepEqual(
-        filterItems(records, [creator], allFilter(), "unwatched").map(({ item }) => item.id),
+        filterItems(records, [creator], allFilter(), "unwatched").map(({ identity }) => identity.id),
         ["new"],
     );
     assert.equal(filterItems(records, [creator], allFilter(), "all").length, 4);
     assert.deepEqual(
-        filterItems(records, [creator], allFilter(), "watch_later").map(({ item }) => item.id),
+        filterItems(records, [creator], allFilter(), "watch_later").map(({ identity }) => identity.id),
         ["later"],
     );
     assert.equal(filterItems(records, [creator], allFilter(), "watched").length, 1);
@@ -99,16 +94,15 @@ test("sidebar groups followed feeds by priority and name, including unassigned",
     assert.equal(groups.flatMap((group) => group.feeds).length, 4);
 });
 
-test("publication/content updates sort newest first; fetch time is not publication", () => {
+test("items sort by their supplied ordering time with unknown times last", () => {
     const creator = feed("1", 1);
     const older = item("older", [creator], 100);
     const newer = item("newer", [creator], 200);
     const unknown = item("unknown", [creator], null);
-    older.item.metadataFetchedAt = 9999;
     assert.equal(videoTime(older), 100);
-    older.item.parts[0]!.contentChangedAt = 300;
+    older.summary.sortTime = 300;
     assert.deepEqual(
-        filterItems([unknown, newer, older], [creator], allFilter(), "all").map(({ item }) => item.id),
+        filterItems([unknown, newer, older], [creator], allFilter(), "all").map(({ identity }) => identity.id),
         ["older", "newer", "unknown"],
     );
 });
@@ -123,7 +117,7 @@ test("status counts include watch later and reflect the selected feed", () => {
     const filter = feedFilter(first.feed.id);
     assert.deepEqual(countStatuses(filterItems(records, [first, other], filter, "all")), { all: 4, unwatched: 1, watch_later: 1, watched: 1, ignored: 1 });
     assert.deepEqual(
-        filterItems(records, [first, other], filter, "ignored").map(({ item }) => item.id),
+        filterItems(records, [first, other], filter, "ignored").map(({ identity }) => identity.id),
         ["ignored"],
     );
 });
@@ -135,7 +129,7 @@ test("every sidebar selection forms a union of videos from matching followed fee
     const feeds = [followed, unfollowed];
     const records = [item("followed-only", [followed]), item("unfollowed-only", [unfollowed]), item("collaboration", [followed, unfollowed]), item("unattributed", [])];
     assert.deepEqual(
-        filterItems(records, feeds, allFilter(), "all").map(({ item }) => item.id),
+        filterItems(records, feeds, allFilter(), "all").map(({ identity }) => identity.id),
         ["collaboration", "followed-only"],
     );
     assert.equal(filterItems(records, feeds, priorityFilter(1), "all").length, 0);
@@ -200,21 +194,22 @@ test("category filters count the followed-feed union once and Unassigned matches
         assert.equal(counts.categories.get(categoryId) ?? 0, filterItems(records, feeds, categoryFilter(categoryId), "unwatched").length);
     }
     assert.deepEqual(
-        filterItems(records, feeds, categoryFilter(null), "all").map(({ item }) => item.id),
+        filterItems(records, feeds, categoryFilter(null), "all").map(({ identity }) => identity.id),
         ["mixed"],
     );
 });
 
-test("recent dynamic videos sort before older videos while waiting for full publication metadata", () => {
+test("supplied sort time can order items whose publication date is unknown", () => {
     const creator = feed("1", 1);
     const older = item("older", [creator], 100);
     const recent = item("recent", [creator], null);
-    recent.item.activityAt = 200;
+    recent.summary.sortTime = 200;
     assert.deepEqual(
-        filterItems([older, recent], [creator], allFilter(), "unwatched").map((record) => record.item.id),
+        filterItems([older, recent], [creator], allFilter(), "unwatched").map((record) => record.identity.id),
         ["recent", "older"],
     );
-    assert.equal(recent.item.metadata.publishedAt, null);
-    recent.item.metadata.publishedAt = 50;
+    assert.equal(recent.metadata.publishedAt, null);
+    recent.metadata.publishedAt = 50;
+    recent.summary.sortTime = 50;
     assert.equal(videoTime(recent), 50);
 });

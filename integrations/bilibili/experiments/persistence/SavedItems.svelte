@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { itemKey } from "../../../../src/data/models/item.ts";
+
     import ItemView from "../ItemView.svelte";
     import { loadSavedItems, type AppItemRecord } from "../../data/item";
     import { setItemState } from "../../../../src/data/updates/item.ts";
@@ -61,15 +63,15 @@
     <p class="mt-3 text-sm text-muted" role="status">{loading ? "Reading saved items…" : `${items.length} saved item(s).`}</p>
     {#if error}<p class="mt-3 text-sm text-red-800" role="alert">{error}</p>{/if}
     <ul class="mt-4 grid gap-4">
-        {#each items as entry (entry.item.id)}
+        {#each items as entry (itemKey(entry.identity))}
             <li class="rounded-xl border border-line bg-white p-5">
                 <div class="flex flex-wrap items-center gap-3 text-sm">
                     <span>{entry.status.state}</span>
                     {#each ["unwatched", "watched", "watch_later", "ignored"] as state}
-                        <button class="rounded border px-3 py-2" disabled={saving || loading} onclick={() => update(entry.item.id, state as ItemState)}>{state}</button>
+                        <button class="rounded border px-3 py-2" disabled={saving || loading} onclick={() => update(itemKey(entry.identity), state as ItemState)}>{state}</button>
                     {/each}
                 </div>
-                <ItemView item={entry.item} status={entry.status} />
+                <ItemView item={entry.metadata} status={entry.status} />
             </li>
         {/each}
     </ul>

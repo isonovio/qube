@@ -1,3 +1,4 @@
+import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -21,14 +22,19 @@ async function database(context: { after: (fn: () => Promise<void>) => void }) {
 
 function update() {
     return {
-        item: {
-            id: "example:item:1",
-            type: "example",
-            metadata: { publishedAt: 100 },
+        identity: { integration: "example", id: "1" },
+        metadata: {
+            url: "https://example.com/1",
+            title: "Example",
+            thumbnailUrl: null,
+            publishedAt: 100,
+            creators: [],
+            parts: [],
+            partsComplete: false,
             extra: { parts: [{ id: "part1", duration: 90 }] },
         },
         status: {
-            itemId: "example:item:1",
+            parts: {},
             state: "ignored" as const,
             type: "example",
             progress: { position: 45 },
@@ -49,7 +55,7 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
     const db = await database(context);
     const first = update();
     first.feeds.push(first.feeds[0]!);
-    await saveItem(createStorage(db), first.item.id, () => first);
+    await saveItem(createStorage(db), itemKey(first.identity), () => first);
     assert.equal(await db.count("itemFeeds"), 1);
     const feedId = first.feeds[0]!.id;
     assert.deepEqual(await db.get("feedUserStates", feedId), {
@@ -72,7 +78,7 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
         priority: 2,
         categoryId: "coding",
     });
-    await saveItem(createStorage(db), first.item.id, () => ({
+    await saveItem(createStorage(db), itemKey(first.identity), () => ({
         ...first,
         fetchedAt: 300,
     }));
@@ -82,7 +88,7 @@ test("repeated saves deduplicate relationships and preserve feed preferences", a
         priority: 2,
         categoryId: "coding",
     });
-    assert.equal(await db.count("items"), 1);
+    assert.equal(await db.count("itemRecords"), 1);
     assert.equal(await db.count("itemFeeds"), 1);
     await assert.rejects(
         setFeedPreferences(createStorage(db), {
@@ -99,13 +105,12 @@ test("older metadata for a shared feed cannot overwrite its newer name", async (
     const db = await database(context);
     const newer = update();
     newer.fetchedAt = 500;
-    await saveItem(createStorage(db), newer.item.id, () => newer);
+    await saveItem(createStorage(db), itemKey(newer.identity), () => newer);
     const older = update();
-    older.item.id = "example:item:2";
-    older.status.itemId = older.item.id;
+    older.identity.id = "2";
     older.feeds[0]!.metadata.name = "Old name";
-    await saveItem(createStorage(db), older.item.id, () => older);
-    assert.equal(await db.count("items"), 2);
+    await saveItem(createStorage(db), itemKey(older.identity), () => older);
+    assert.equal(await db.count("itemRecords"), 2);
     assert.deepEqual((await db.get("feeds", newer.feeds[0]!.id))?.data, newer.feeds[0]);
     assert.equal(await db.count("itemFeeds"), 2);
 });
@@ -114,7 +119,7 @@ test("partial preference edits preserve concurrent follow changes and preserve c
     const db = await database(context);
     const first = update();
     const storage = createStorage(db);
-    await saveItem(storage, first.item.id, () => first);
+    await saveItem(storage, itemKey(first.identity), () => first);
     const feedId = first.feeds[0]!.id;
     await Promise.all([
         setFeedPreferences(storage, { feedId, followed: true }),

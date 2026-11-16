@@ -1,9 +1,10 @@
 <script lang="ts">
-    import type { BilibiliVideo, BilibiliVideoStatus } from "../models/video";
-    import { videoProgress, formatDuration } from "../models/video-progress";
+    import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../models/video";
+    import { videoProgress } from "../models/video-progress";
+    import { formatDuration } from "../../../src/data/queries/playback";
 
     interface Props {
-        item: BilibiliVideo;
+        item: BilibiliVideoMetadata;
         status: BilibiliVideoStatus;
     }
     let { item, status }: Props = $props();

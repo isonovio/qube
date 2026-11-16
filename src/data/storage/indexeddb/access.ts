@@ -1,3 +1,4 @@
+import { itemKey } from "../../models/item.ts";
 import type { IDBPTransaction } from "idb";
 import type { ReadAccess, WriteAccess } from "../access.ts";
 import type { LibrarySchema, storeNames } from "./schema.ts";
@@ -28,19 +29,10 @@ export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof store
             return { account, status };
         },
         async loadItemRecord(itemId) {
-            const [item, status] = await Promise.all([tx.objectStore("items").get(itemId), tx.objectStore("itemStatuses").get(itemId)]);
-            if (!item && !status) return null;
-            if (!item || !status) throw new Error("Saved item and status are inconsistent.");
-            return { item, status };
+            return (await tx.objectStore("itemRecords").get(itemId)) ?? null;
         },
         async loadItemRecords() {
-            const [items, statuses] = await Promise.all([tx.objectStore("items").getAll(), tx.objectStore("itemStatuses").getAll()]);
-            const byId = new Map(statuses.map((status) => [status.itemId, status]));
-            return items.map((item) => {
-                const status = byId.get(item.id);
-                if (!status) throw new Error("A saved item is missing its status.");
-                return { item, status };
-            });
+            return tx.objectStore("itemRecords").getAll();
         },
         async loadFeeds() {
             return tx.objectStore("feeds").getAll();
@@ -68,10 +60,9 @@ export function createWriteAccess(tx: IDBPTransaction<LibrarySchema, typeof stor
             await tx.objectStore("accounts").put(account);
             await tx.objectStore("accountStatuses").put(status);
         },
-        async saveItemRecord({ item, status }) {
-            if (item.id !== status.itemId) throw new Error("Item and status identities must match.");
-            await tx.objectStore("items").put(item);
-            await tx.objectStore("itemStatuses").put(status);
+        async saveItemRecord(record) {
+            if (!record.identity.integration || !record.identity.id) throw new Error("Invalid item identity.");
+            await tx.objectStore("itemRecords").put(record, itemKey(record.identity));
         },
         async saveFeed(record) {
             await tx.objectStore("feeds").put(record);

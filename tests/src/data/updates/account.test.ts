@@ -1,3 +1,5 @@
+import { itemKey } from "../../../../src/data/models/item.ts";
+import { itemRecord } from "../fixtures.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -52,10 +54,7 @@ test("account-derived writes require known identity and roll back as one transac
     );
     assert.equal(called, false);
     await approveAccount(storage, identity, "Example");
-    const record = {
-        item: { id: "shared" },
-        status: { itemId: "shared", state: "watched" as const },
-    };
+    const record = itemRecord("shared");
     await assert.rejects(
         writeAccountUpdates(storage, identity, async (access) => {
             await access.saveItemRecord(record);
@@ -63,19 +62,19 @@ test("account-derived writes require known identity and roll back as one transac
         }),
         /Import failed/,
     );
-    assert.equal(await db.count("items"), 0);
+    assert.equal(await db.count("itemRecords"), 0);
     await writeAccountUpdates(storage, identity, (access) => access.saveItemRecord(record));
     await approveAccount(storage, { ...identity, accountId: "2" }, "Second");
     await writeAccountUpdates(storage, { ...identity, accountId: "2" }, async (access) => {
-        const existing = await access.loadItemRecord("shared");
+        const existing = await access.loadItemRecord(itemKey(record.identity));
         assert.deepEqual(existing, record);
         await access.saveItemRecord({
             ...existing!,
             status: { ...existing!.status, state: "ignored" },
         });
     });
-    assert.equal(await db.count("items"), 1);
-    assert.deepEqual(await db.get("itemStatuses", "shared"), {
+    assert.equal(await db.count("itemRecords"), 1);
+    assert.deepEqual((await db.get("itemRecords", itemKey(record.identity)))?.status, {
         ...record.status,
         state: "ignored",
     });

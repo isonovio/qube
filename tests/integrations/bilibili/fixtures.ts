@@ -1,5 +1,5 @@
 import { bilibiliUp } from "../../../integrations/bilibili/models/feed.ts";
-import { videoId, type BilibiliVideo, type BilibiliVideoStatus } from "../../../integrations/bilibili/models/video.ts";
+import { videoId, type BilibiliVideoMetadata, type BilibiliVideoStatus } from "../../../integrations/bilibili/models/video.ts";
 import type { VideoSnapshot } from "../../../integrations/bilibili/models/video-refresh.ts";
 
 export function snapshot(fetchedAt: number = 1000): VideoSnapshot {
@@ -34,10 +34,8 @@ export function snapshot(fetchedAt: number = 1000): VideoSnapshot {
     };
 }
 
-export function status(item: BilibiliVideo): BilibiliVideoStatus {
+export function status(item: BilibiliVideoMetadata): BilibiliVideoStatus {
     return {
-        itemId: item.id,
-        type: "bilibili_video",
         state: "unwatched",
         knownPartIds: item.parts.map((part) => part.identifier),
         parts: {},

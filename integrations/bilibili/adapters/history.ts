@@ -1,9 +1,11 @@
+import type { AppItemRecord } from "../../../src/data/models/item.ts";
+import { videoIdentity } from "../models/video.ts";
 import { fetchAccount, type BilibiliSession } from "../apis/account.ts";
 import { fetchAccountHistoryPage, UnknownAccountError } from "./account-history.ts";
 import { historyCursorKey, type HistoryPage } from "../apis/history.ts";
 import type { BilibiliAccountStatus } from "../models/account.ts";
 import { historyItem, historyStatus } from "./history-update.ts";
-import type { BilibiliVideo, BilibiliVideoStatus } from "../models/video.ts";
+import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../models/video.ts";
 
 export type HistoryLoadResult = {
     account: BilibiliSession;
@@ -15,7 +17,7 @@ export type HistoryLoadRequest = {
     accountStatus?: BilibiliAccountStatus;
 };
 
-export type VideoUpdate = { item: BilibiliVideo; status: BilibiliVideoStatus };
+export type VideoUpdate = AppItemRecord<BilibiliVideoMetadata, BilibiliVideoStatus>;
 
 export interface HistoryAccess {
     loadAccountStatus(account: BilibiliSession): Promise<BilibiliAccountStatus | null>;
@@ -60,7 +62,8 @@ export async function loadHistory(access: HistoryAccess, input: HistoryLoadReque
     const fetched = await fetchAccountHistoryPage(async (session) => (await access.loadAccountStatus(session)) !== null, restart ? null : previous.historyCursor, account.id);
     const status = nextAccountStatus(previous, fetched.page, restart);
     const updates = fetched.page.records.map((record) => ({
-        item: historyItem(record, fetchedAt),
+        identity: videoIdentity(record.identifier),
+        metadata: historyItem(record, fetchedAt),
         status: historyStatus(record),
     }));
     await access.applyUpdates(status, updates);

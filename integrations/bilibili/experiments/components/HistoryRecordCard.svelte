@@ -1,15 +1,15 @@
 <script lang="ts">
     import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
-    import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
+    import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../../models/video";
     import type { HistoryRecord } from "../../apis/history";
 
     import VideoDetails from "./VideoDetails.svelte";
 
     interface Props {
         record: HistoryRecord;
-        saveMetadata: (snapshot: VideoSnapshot) => Promise<{ item: BilibiliVideo; status: BilibiliVideoStatus }>;
-        renderItem: Snippet<[BilibiliVideo, BilibiliVideoStatus]>;
+        saveMetadata: (snapshot: VideoSnapshot) => Promise<import("../../data/item").AppItemRecord>;
+        renderItem: Snippet<[BilibiliVideoMetadata, BilibiliVideoStatus]>;
     }
     let { record, renderItem, saveMetadata }: Props = $props();
 </script>

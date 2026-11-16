@@ -1,3 +1,4 @@
+import { itemKey } from "../../../data/models/item.ts";
 import type { LibraryItem } from "../../../data/models/library.ts";
 import type { ItemState } from "../../../data/models/item.ts";
 import { action, type ControlGroup } from "../../contracts/controls.ts";
@@ -7,7 +8,7 @@ export function createSelection(records: () => readonly LibraryItem[], pending: 
     let ids = $state<string[]>([]);
     let saving = $state(false);
     let error = $state("");
-    const visible = $derived(new Set(records().map((record) => record.item.id)));
+    const visible = $derived(new Set(records().map((record) => itemKey(record.identity))));
     const selected = $derived(new Set(ids.filter((id) => visible.has(id))));
     function reset(): void {
         selecting = false;

@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { VideoSnapshot } from "../../models/video-refresh";
     import type { Snippet } from "svelte";
-    import type { BilibiliVideo, BilibiliVideoStatus } from "../../models/video";
+    import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "../../models/video";
     import { type HistoryPage } from "../../apis/history";
     import { UnknownAccountError } from "../../adapters/account-history";
     import type { BilibiliSession } from "../../apis/account";
@@ -14,8 +14,8 @@
     interface Props {
         loadHistorySource: (request: HistoryLoadRequest) => Promise<HistoryLoadResult>;
         approveAccount: (account: BilibiliSession) => Promise<void>;
-        renderItem: Snippet<[BilibiliVideo, BilibiliVideoStatus]>;
-        saveMetadata: (snapshot: VideoSnapshot) => Promise<{ item: BilibiliVideo; status: BilibiliVideoStatus }>;
+        renderItem: Snippet<[BilibiliVideoMetadata, BilibiliVideoStatus]>;
+        saveMetadata: (snapshot: VideoSnapshot) => Promise<import("../../data/item").AppItemRecord>;
     }
     let { renderItem, saveMetadata, loadHistorySource, approveAccount }: Props = $props();
 

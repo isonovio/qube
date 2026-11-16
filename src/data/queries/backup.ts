@@ -1,3 +1,4 @@
+import { itemKey } from "../models/item.ts";
 import type { Storage } from "../storage/access.ts";
 import type { BackupRecord } from "../backup/format.ts";
 
@@ -6,8 +7,8 @@ export function captureLibrary(storage: Storage): Promise<BackupRecord[]> {
         const [items, feeds, categories, accounts] = await Promise.all([access.loadItemRecords(), access.loadFeeds(), access.loadCategories(), access.loadAccountRecords()]);
         const preferences = await Promise.all(feeds.map((feed) => access.loadFeedPreferences(feed.id)));
         const records: BackupRecord[] = [];
-        for (const { item, status } of items) {
-            records.push({ collection: "items", id: item.id, value: item }, { collection: "itemStatuses", id: item.id, value: status });
+        for (const record of items) {
+            records.push({ collection: "itemRecords", id: itemKey(record.identity), value: record });
         }
         for (const [index, feed] of feeds.entries()) {
             const status = preferences[index];

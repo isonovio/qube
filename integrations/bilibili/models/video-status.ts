@@ -1,4 +1,6 @@
-import type { BilibiliPart, BilibiliVideo, BilibiliVideoStatus, PartProgress, PlaybackEvidence } from "./video.ts";
+import { isPartComplete } from "./video-progress.ts";
+export { isPartComplete } from "./video-progress.ts";
+import type { BilibiliPart, BilibiliVideoMetadata, BilibiliVideoStatus, PartProgress, PlaybackEvidence } from "./video.ts";
 
 function validTime(value: number | null): value is number {
     return value !== null && Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
@@ -19,14 +21,7 @@ function latestCompletion(...times: (number | null)[]): number | null {
     return valid.length > 0 ? Math.max(...valid) : null;
 }
 
-export function isPartComplete(part: BilibiliPart, progress: PartProgress | undefined): boolean {
-    return progress !== undefined && validTime(progress.completedAt) && (part.contentChangedAt === null || progress.completedAt >= part.contentChangedAt);
-}
-
-export function reconcileStatus(previous: BilibiliVideoStatus, incoming: BilibiliVideoStatus, item: BilibiliVideo): BilibiliVideoStatus {
-    if (previous.itemId !== item.id || incoming.itemId !== item.id) {
-        throw new Error("Status belongs to a different item.");
-    }
+export function reconcileStatus(previous: BilibiliVideoStatus, incoming: BilibiliVideoStatus, item: BilibiliVideoMetadata): BilibiliVideoStatus {
     const metadata = new Map(item.parts.map((part) => [part.identifier, part]));
     const parts = { ...previous.parts };
     let receivedCompletion = false;

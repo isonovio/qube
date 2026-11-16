@@ -1,3 +1,4 @@
+import { itemKey } from "../../../data/models/item.ts";
 import type { DataRegistry } from "../../../data/models/provider.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../contracts/integration.ts";
 import { createLibraryService } from "../../services/library/state.svelte.ts";
@@ -21,12 +22,12 @@ export function createLibraryControl(
     const ensureMetadata = createMetadataQueue(async (record) => {
         if (destroyed) return;
         const storage = await libraryStorage();
-        const current = await storage.read((access) => access.loadItemRecord(record.item.id));
+        const current = await storage.read((access) => access.loadItemRecord(itemKey(record.identity)));
         if (!current) return;
-        const integration = integrations.find(({ definition }) => definition.data.acceptsItem(current));
+        const integration = integrations.find(({ definition }) => definition.data.id === current.identity.integration);
         if (!integration || !integration.runtime.needsMetadata(current)) return;
         setJob("details", {
-            label: `Load details: ${registry.projectItem(current).item.metadata.title}`,
+            label: `Load details: ${registry.item(current).metadata.title}`,
         });
         try {
             await integration.runtime.loadMetadata(storage, current);
