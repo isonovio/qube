@@ -12,6 +12,7 @@
 
 ## Backlog
 
+- [ ] Audit the repository for third-party packages that could simplify code and improve maintainability, including a validation library for runtime schemas and backup validation.
 - [ ] Establish completed-part and replay semantics for multipart videos and implement automatic whole-video completion.
 - [ ] Investigate YouTube and Nebula integrations separately.
 - [ ] Investigate richer feed types and additional video formats.
