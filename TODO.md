@@ -1,3 +1,4 @@
+- [ ] Verify unified filters in Brave: All/followed feed scope, priority/category/feed pages and headers, category rename/remove/create, optional counts, exact search and status counts, multiselect targets, and sidebar collapse/show-all behavior.
 - [ ] Verify the app structure refactor in Brave: queue header/search/status filters, sidebar counts and ordering, category edits, feed selection and automatic loading, visible-item metadata, multiselect, backup controls, and refresh progress.
 - [ ] Verify the restructured backup flow in Brave: increments after edits, restart/daily snapshots, retry after reconnect, and clearing backups older than the latest snapshot.
 - [ ] Verify the version-12 storage cleanup after reloading: retained items, creator membership, feed preferences/cursors and accounts; itemFeeds and the publishedAt index removed.

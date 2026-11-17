@@ -5,7 +5,7 @@ import { itemView } from "./item-view.ts";
 
 export const bilibiliLibrary: LibraryProvider = {
     id: "bilibili",
-    item: (record) => itemView(bilibiliRecord(record)),
+    projectItem: (record) => itemView(bilibiliRecord(record)),
     projectFeed(record) {
         if (record.identity.integration !== "bilibili") throw new Error("Unsupported saved feed.");
         const cursor = (record.status as BilibiliUpStatus).videoCursor;

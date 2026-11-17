@@ -21,10 +21,11 @@ test("data, UI, and integration dependencies respect their architectural boundar
                 );
             if (file.startsWith("app/services/") || file.startsWith("app/controls/"))
                 assert.ok(!target.startsWith("src/app/presentation/") && !target.startsWith("src/app/composition/"), `${file} imports a higher app layer: ${target}`);
-            if (file.startsWith("app/services/library/queries/"))
+            if (file.startsWith("app/services/library/queries/") || file.startsWith("app/services/library/filters/"))
                 assert.ok(
                     target.startsWith("src/app/contracts/") ||
                         target.startsWith("src/app/services/library/queries/") ||
+                        target.startsWith("src/app/services/library/filters/") ||
                         target.startsWith("src/data/models/") ||
                         target.startsWith("src/data/library/queries/"),
                     `${file} imports a non-query dependency: ${target}`,

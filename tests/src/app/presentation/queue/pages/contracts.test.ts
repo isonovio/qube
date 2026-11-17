@@ -1,11 +1,11 @@
-import { feedKey } from "../../../../../src/data/models/feed.ts";
-import { itemKey } from "../../../../../src/data/models/item.ts";
+import { feedKey } from "../../../../../../src/data/models/feed.ts";
+import { itemKey } from "../../../../../../src/data/models/item.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { categoryFilter } from "../../../../../src/app/presentation/filters/category.ts";
-import { feedFilter } from "../../../../../src/app/presentation/filters/feed.ts";
-import { queryItems } from "../../../../../src/app/services/library/queries/items.ts";
-import type { FeedView, ItemView } from "../../../../../src/app/contracts/library.ts";
+import { categoryPage } from "../../../../../../src/app/presentation/queue/pages/category.ts";
+import { feedPage } from "../../../../../../src/app/presentation/queue/pages/feed.ts";
+import { filterItems as applyFilters, sortItems } from "../../../../../../src/app/services/library/queries/items.ts";
+import type { FeedView, ItemView } from "../../../../../../src/app/contracts/library.ts";
 
 function feed(id: string, categoryId: string | null): FeedView {
     return {
@@ -22,7 +22,7 @@ test("category scope and panel members refresh together when assignments change"
         feeds: [first, second],
         categories: [{ id: "category", name: "Example" }],
     };
-    const filter = categoryFilter("category");
+    const filter = categoryPage("category");
     assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first] }]);
     second.status.categoryId = "category";
     assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first, second] }]);
@@ -34,7 +34,7 @@ test("category scope and panel members refresh together when assignments change"
 test("unfollowing a selected feed invalidates its panel and falls back to all", () => {
     const selected = feed("a", null);
     const library = { feeds: [selected], categories: [] };
-    const filter = feedFilter(feedKey(selected.identity));
+    const filter = feedPage(feedKey(selected.identity));
     assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "feed", feed: selected }]);
     assert.equal(filter.resolve(library)?.thumbnailUrl, selected.metadata.thumbnailUrl);
     assert.equal(filter.resolve(library)?.title, selected.metadata.name);
@@ -52,9 +52,11 @@ test("custom matching behavior works without registering another filter variant"
         sortTime: time,
         duration: () => null,
     }));
-    const result = queryItems(items, {
-        matches: (item) => item.identity.id !== "1",
-    });
+    const result = sortItems(
+        applyFilters(items, {
+            matches: (item) => item.identity.id !== "1",
+        }),
+    );
     assert.deepEqual(
         result.map((item) => item.identity.id),
         ["2", "0"],
