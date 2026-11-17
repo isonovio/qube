@@ -9,7 +9,7 @@ import { needsMetadata } from "./data/metadata.ts";
 import { fetchVideoSnapshot } from "./adapters/video-details.ts";
 import { saveVideoSnapshot } from "./data/item.ts";
 import { createBilibiliControl } from "./presentation/bilibili.svelte.ts";
-import { createFeedVideoControl } from "./presentation/feed-videos.svelte.ts";
+import { createFeedVideoControl, type FeedVideoControl } from "./presentation/feed-videos.svelte.ts";
 import type { BilibiliUpStatus } from "./models/feed.ts";
 
 export const bilibiliIntegration: IntegrationDefinition = {
@@ -20,7 +20,7 @@ export const bilibiliIntegration: IntegrationDefinition = {
 function createRuntime(): IntegrationRuntime {
     let busy = $state(false);
     let feed = $state.raw<FeedView | null>(null);
-    let feedControl = $state.raw<ReturnType<typeof createFeedVideoControl> | null>(null);
+    let feedControl = $state.raw<FeedVideoControl | null>(null);
     let automaticStarted = false;
     let stopTimer: (() => void) | undefined;
     const control = createBilibiliControl(

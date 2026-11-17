@@ -5,7 +5,13 @@ import { loadFeedVideosControl, type FeedVideoMode } from "../controls/feed-vide
 import { libraryStorage } from "../../../src/app/services/storage/connection.ts";
 import { feedVideosAccess } from "../data/feed-video.ts";
 
-export function createFeedVideoControl(feed: BilibiliUp, isBusy: () => boolean, setBusy: (busy: boolean) => void) {
+export interface FeedVideoControl {
+    readonly error: string;
+    load(mode: FeedVideoMode): Promise<void>;
+    dispose(): void;
+}
+
+export function createFeedVideoControl(feed: BilibiliUp, isBusy: () => boolean, setBusy: (busy: boolean) => void): FeedVideoControl {
     const job = createJobControl(`feed:${feed.id}`, (message) => `${feed.metadata.name}: ${message}`);
     let error = $state("");
 

@@ -1,3 +1,4 @@
+import type { BackupPlanner } from "../../../data/backup/models/plan.ts";
 import { updateBackup } from "../../../data/backup/flows/update.ts";
 import { createBackupQueue } from "../../../data/backup/queue.ts";
 import { createBackupPlanner } from "../../../data/backup/worker/client.ts";
@@ -39,11 +40,13 @@ export async function clearOldBackups(): Promise<number> {
     });
 }
 
-export function startBackups(changed: (status: BackupStatus) => void): {
-    request: () => void;
-    stop: () => void;
-} {
-    let planner: ReturnType<typeof createBackupPlanner> | undefined;
+export interface BackupService {
+    request(): void;
+    stop(): void;
+}
+
+export function startBackups(changed: (status: BackupStatus) => void): BackupService {
+    let planner: (BackupPlanner & { stop(): void }) | undefined;
     let stopped = false;
     let running = false;
     let revision = 0;

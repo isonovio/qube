@@ -12,11 +12,23 @@ import { loadHistoryControl } from "../controls/history.ts";
 import { UnknownAccountError } from "../adapters/account-history";
 import type { BilibiliSession } from "../apis/account";
 
-export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boolean) => void) {
+export type LoadMode = "recent" | "resume" | "all" | "feeds" | "refresh";
+
+export interface BilibiliControl {
+    readonly pending: BilibiliSession | null;
+    readonly error: string;
+    load(mode: LoadMode, periodic?: boolean): Promise<void>;
+    confirm(): Promise<void>;
+    cancel(): void;
+    periodic(): void;
+    start(): () => void;
+    dispose(): void;
+}
+
+export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boolean) => void): BilibiliControl {
     let pending = $state<BilibiliSession | null>(null);
     let error = $state("");
 
-    type LoadMode = "recent" | "resume" | "all" | "feeds" | "refresh";
     let pendingMode: LoadMode = "recent";
     const job = createJobControl("bilibili");
     let automatic = false;

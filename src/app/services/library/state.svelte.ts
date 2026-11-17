@@ -1,5 +1,5 @@
 import { sortedCategories } from "../../../data/library/queries/categories.ts";
-import { createLibrary } from "../../../data/library/state.ts";
+import { createLibrary, type LibraryState } from "../../../data/library/state.ts";
 import { emptyLibrary } from "../../../data/library/collections.ts";
 import type { AppItemRecord } from "../../../data/models/item.ts";
 import type { AppFeedRecord } from "../../../data/models/feed.ts";
@@ -14,7 +14,7 @@ export function createLibraryService(registry: LibraryRegistry): LibraryView & {
     let loading = $state(true);
     let error = $state("");
     let destroyed = false;
-    let library: ReturnType<typeof createLibrary> | undefined;
+    let library: LibraryState | undefined;
     const itemViews = new WeakMap<AppItemRecord, ItemView>();
     const feedViews = new WeakMap<AppFeedRecord, FeedView>();
     const sourceItems = $derived(collections.items);

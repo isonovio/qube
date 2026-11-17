@@ -1,7 +1,15 @@
 import { itemKey } from "../../../data/models/item.ts";
 import type { ItemView } from "../../contracts/library.ts";
 
-export function createVisibleMetadata(items: () => readonly ItemView[], load: (record: ItemView, retry?: boolean) => Promise<void>) {
+export interface VisibleMetadata {
+    readonly states: Readonly<Record<string, { readonly loading: boolean; readonly error: string }>>;
+    refresh(record: ItemView, retry?: boolean): Promise<void>;
+    visible(record: ItemView, value: boolean): void;
+    start(): void;
+    dispose(): void;
+}
+
+export function createVisibleMetadata(items: () => readonly ItemView[], load: (record: ItemView, retry?: boolean) => Promise<void>): VisibleMetadata {
     const visible = new Set<string>();
     const states = $state<Record<string, { loading: boolean; error: string }>>({});
     let stopped = false;

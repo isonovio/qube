@@ -1,6 +1,6 @@
 import type { BackupActions } from "../../contracts/backup.ts";
 import { setJob } from "../../services/jobs/state.svelte.ts";
-import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus } from "../../services/backup/service";
+import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus, type BackupService } from "../../services/backup/service";
 import { chooseDirectory, folderPickerAvailable } from "../../../data/backup/filesystem/directory";
 
 export function createBackupControl(): BackupActions & { start(): void; dispose(): void } {
@@ -13,7 +13,7 @@ export function createBackupControl(): BackupActions & { start(): void; dispose(
     let working = $state(false);
     let error = $state("");
     let message = $state("");
-    let service: ReturnType<typeof startBackups> | undefined;
+    let service: BackupService | undefined;
     const cleanup = $effect.root(() => {
         $effect(() => {
             setJob("backup", working || status.busy ? { label: "Back up library" } : null);

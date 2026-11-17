@@ -2,12 +2,17 @@ import type { Storage } from "./access.ts";
 import type { CommittedUpdate } from "./changes.ts";
 import { applyCommittedUpdate, type LibraryCollections } from "./collections.ts";
 
+export interface LibraryState {
+    refresh(): Promise<void>;
+    dispose(): void;
+}
+
 export function createLibrary(
     storage: Storage,
     changed: (collections: LibraryCollections) => void,
     failed: (error: unknown) => void,
     subscribe: (listener: (update: CommittedUpdate | null) => void) => () => void = storage.subscribe,
-) {
+): LibraryState {
     let current: LibraryCollections | null = null;
     const pending = new Map<number, CommittedUpdate>();
     let loading: Promise<void> | undefined;
