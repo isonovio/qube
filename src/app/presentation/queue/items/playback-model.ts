@@ -1,8 +1,8 @@
 import type { ItemView } from "../../../contracts/library.ts";
-import type { ItemCardModel } from "../../../contracts/cards.ts";
+import type { PlaybackViewModel } from "../../../contracts/cards.ts";
 import { playbackParts, formatDuration } from "./playback.ts";
 
-export function playbackModel(view: ItemView): ItemCardModel["playback"] {
+export function createPlaybackViewModel(view: ItemView): PlaybackViewModel | null {
     const parts = playbackParts(view.metadata, view.status);
     if (!parts.length) return null;
     const metadataParts = view.metadata.parts();

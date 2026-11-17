@@ -1,6 +1,6 @@
 import type { ActionControl, InputControl } from "./controls.ts";
 
-export interface CategoryEntry {
+export interface CategoryEntryViewModel {
     id: string;
     name: string;
     count?: number;
@@ -8,9 +8,9 @@ export interface CategoryEntry {
     rename?: ActionControl;
     remove?: ActionControl;
 }
-export interface CategoryModel {
-    entries: readonly CategoryEntry[];
-    unassigned: CategoryEntry | null;
+export interface CategoryViewModel {
+    entries: readonly CategoryEntryViewModel[];
+    unassigned: CategoryEntryViewModel | null;
     create: InputControl;
     save: ActionControl;
     editing: {

@@ -1,18 +1,18 @@
 import type { FeedCategory } from "../../../data/models/feed-category.ts";
 import { createCategoryControl } from "../../controls/categories/control.svelte.ts";
 import { action } from "../../contracts/controls.ts";
-import type { CategoryModel, CategoryEntry } from "../../contracts/categories.ts";
+import type { CategoryViewModel, CategoryEntryViewModel } from "../../contracts/categories.ts";
 
-export function createCategoryModel(
+export function createCategoryViewModel(
     categories: () => readonly FeedCategory[],
     selected: () => string | null | undefined,
     select: (id: string | null) => void,
     busy: () => boolean,
     counts?: () => Map<string | null, number>,
     hideEmpty: () => boolean = () => false,
-): CategoryModel {
+): CategoryViewModel {
     const control = createCategoryControl(categories, busy);
-    function entry(id: string | null, name: string): CategoryEntry {
+    function entry(id: string | null, name: string): CategoryEntryViewModel {
         return {
             id: id ?? "unassigned",
             name,
@@ -33,7 +33,7 @@ export function createCategoryModel(
         get unassigned() {
             return !hideEmpty() || (counts?.().get(null) ?? 0) > 0 ? entry(null, "Unassigned") : null;
         },
-        get create(): CategoryModel["create"] {
+        get create(): CategoryViewModel["create"] {
             return {
                 kind: "input",
                 id: "new-category",
@@ -50,7 +50,7 @@ export function createCategoryModel(
         get save() {
             return action("save", "Save", () => control.save(), !busy() && !control.saving && !!control.newName.trim());
         },
-        get editing(): CategoryModel["editing"] {
+        get editing(): CategoryViewModel["editing"] {
             const editing = control.editing;
             return editing
                 ? {

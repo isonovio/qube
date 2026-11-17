@@ -5,7 +5,7 @@ import type { ItemView } from "../../contracts/library.ts";
 import type { ItemState } from "../../../data/models/item.ts";
 import { action, type ControlGroup } from "../../contracts/controls.ts";
 
-export interface QueueSelection {
+export interface SelectionController {
     readonly selecting: boolean;
     readonly selected: ReadonlySet<string>;
     readonly saving: boolean;
@@ -14,7 +14,11 @@ export interface QueueSelection {
     toggle(id: string): void;
 }
 
-export function createSelection(records: () => readonly ItemView[], pending: () => readonly string[], update: (ids: string[], state: ItemState) => Promise<void>): QueueSelection {
+export function createSelectionController(
+    records: () => readonly ItemView[],
+    pending: () => readonly string[],
+    update: (ids: string[], state: ItemState) => Promise<void>,
+): SelectionController {
     let selecting = $state(false);
     let ids = $state<string[]>([]);
     let saving = $state(false);

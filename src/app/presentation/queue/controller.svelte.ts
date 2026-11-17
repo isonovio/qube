@@ -7,20 +7,20 @@ import type { LibraryView, FeedView } from "../../contracts/library.ts";
 import type { ItemActions } from "../../contracts/item-actions.ts";
 import type { FeedPreferences } from "../../contracts/feed-preferences.ts";
 import type { MetadataControl } from "../../contracts/metadata.ts";
-import { createQueueHeader } from "./header.ts";
+import { createQueueHeaderViewModel } from "./header.ts";
 import type { IntegrationRuntime } from "../../contracts/integration.ts";
-import type { QueueModel } from "../../contracts/queue.ts";
+import type { QueueViewModel } from "../../contracts/queue.ts";
 import type { QueuePage } from "../../contracts/queue-page.ts";
 import { filterItems, sortItems } from "../../services/library/queries/items.ts";
 import { type StatusChoice } from "../filters/choices.ts";
 import { allPage } from "./pages/all.ts";
 import { feedPage } from "./pages/feed.ts";
-import { createSelection } from "./selection.svelte.ts";
+import { createSelectionController } from "./selection.svelte.ts";
 import { createVisibleMetadata } from "../../services/metadata/visible.svelte.ts";
-import { itemCard } from "./items/card.ts";
+import { createItemCardViewModel } from "./items/card.ts";
 
 export interface QueueController {
-    readonly model: QueueModel;
+    readonly model: QueueViewModel;
     readonly activeFeed: FeedView | null;
     readonly selected: QueuePage;
     select(page: QueuePage): void;
@@ -28,7 +28,7 @@ export interface QueueController {
     dispose(): void;
 }
 
-export function createQueueModel(
+export function createQueueController(
     library: LibraryView,
     items: ItemActions,
     feeds: FeedPreferences,
@@ -47,7 +47,7 @@ export function createQueueModel(
     const counts = $derived(countStatuses({ items: matches }));
     const visible = $derived(sortItems(filterItems(matches, byStatusFilter(status))));
     const followed = $derived(new Set(library.feeds.filter((feed) => feed.status.followed).map((feed) => feedKey(feed.identity))));
-    const selection = createSelection(
+    const selection = createSelectionController(
         () => visible,
         () => items.pending,
         items.updateStateMany,
@@ -67,7 +67,7 @@ export function createQueueModel(
         });
     });
     const error = $derived(items.error || feeds.error || library.error);
-    const header = createQueueHeader(library, feeds, integrations, {
+    const header = createQueueHeaderViewModel(library, feeds, integrations, {
         get resolved() {
             return resolved;
         },
@@ -90,7 +90,7 @@ export function createQueueModel(
             selection.reset();
         },
     });
-    const model: QueueModel = {
+    const model: QueueViewModel = {
         get title() {
             return header.title;
         },
@@ -133,7 +133,7 @@ export function createQueueModel(
         },
         recordKey: (record) => itemKey(record.identity),
         card: (record) =>
-            itemCard(record, {
+            createItemCardViewModel(record, {
                 now: () => now,
                 followed: (id) => followed.has(id),
                 selectFeed: (id) => select(feedPage(id)),

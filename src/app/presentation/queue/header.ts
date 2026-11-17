@@ -2,12 +2,12 @@ import { feedKey } from "../../../data/models/feed.ts";
 import type { LibraryView, FeedView } from "../../contracts/library.ts";
 import type { FeedPreferences } from "../../contracts/feed-preferences.ts";
 import type { IntegrationRuntime } from "../../contracts/integration.ts";
-import type { QueueModel, QueueSection } from "../../contracts/queue.ts";
+import type { QueueViewModel, QueueSection } from "../../contracts/queue.ts";
 import type { QueuePage, ResolvedPage } from "../../contracts/queue-page.ts";
 import { action } from "../../contracts/controls.ts";
 import { priorities, type StatusChoice } from "../filters/choices.ts";
 import { feedPage } from "./pages/feed.ts";
-import { createCategoryModel } from "../categories/model.svelte.ts";
+import { createCategoryViewModel } from "../categories/model.svelte.ts";
 
 interface HeaderContext {
     readonly resolved: ResolvedPage | null;
@@ -20,15 +20,15 @@ interface HeaderContext {
     selectStatus(status: StatusChoice): void;
 }
 
-export type QueueHeader = Pick<QueueModel, "title" | "url" | "thumbnailUrl" | "titleControls" | "sections" | "search" | "statuses">;
+export type QueueHeaderViewModel = Pick<QueueViewModel, "title" | "url" | "thumbnailUrl" | "titleControls" | "sections" | "search" | "statuses">;
 
-export function createQueueHeader(
+export function createQueueHeaderViewModel(
     library: Pick<LibraryView, "categories" | "loading">,
     feeds: FeedPreferences,
     integrations: readonly Pick<IntegrationRuntime, "feedControls">[],
     context: HeaderContext,
-): QueueHeader {
-    const categories = createCategoryModel(
+): QueueHeaderViewModel {
+    const categories = createCategoryViewModel(
         () => library.categories,
         () => context.activeFeed?.status.categoryId,
         (id) => {
@@ -46,7 +46,7 @@ export function createQueueHeader(
         get thumbnailUrl() {
             return context.resolved?.thumbnailUrl ?? null;
         },
-        get titleControls(): QueueModel["titleControls"] {
+        get titleControls(): QueueViewModel["titleControls"] {
             const feed = context.activeFeed;
             return feed
                 ? {
@@ -100,7 +100,7 @@ export function createQueueHeader(
             }
             return sections;
         },
-        get search(): QueueModel["search"] {
+        get search(): QueueViewModel["search"] {
             return {
                 id: "Queue search",
                 controls: [

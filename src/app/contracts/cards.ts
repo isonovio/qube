@@ -1,6 +1,6 @@
 import type { ActionControl } from "./controls.ts";
 
-export interface ItemCardModel {
+export interface ItemCardViewModel {
     id: string;
     title: string;
     url: string;
@@ -10,7 +10,7 @@ export interface ItemCardModel {
     tone: "normal" | "watched" | "later" | "ignored";
     feeds: readonly { id: string; name: string; select?: () => void }[];
     actions: readonly ActionControl[];
-    playback: { text: string; segments: PlaybackSegment[] } | null;
+    playback: PlaybackViewModel | null;
     selecting: boolean;
     selected: boolean;
     available: boolean;
@@ -21,7 +21,12 @@ export interface ItemCardModel {
     visible(value: boolean): void;
 }
 
-export interface PlaybackSegment {
+export interface PlaybackViewModel {
+    readonly text: string;
+    readonly segments: readonly PlaybackSegmentViewModel[];
+}
+
+export interface PlaybackSegmentViewModel {
     id: string;
     label: string;
     weight: number;

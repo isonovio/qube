@@ -4,6 +4,7 @@ export interface ActionControl {
     label: string;
     available: boolean;
     selected?: boolean;
+    actions?: readonly ActionControl[];
     icon?: "check" | "clock" | "ignore";
     title?: string;
     run(): void | Promise<void>;

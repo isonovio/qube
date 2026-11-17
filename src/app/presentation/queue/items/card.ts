@@ -1,8 +1,8 @@
-import { playbackModel } from "./playback-model.ts";
+import { createPlaybackViewModel } from "./playback-model.ts";
 import { itemKey } from "../../../../data/models/item.ts";
 import type { ItemView } from "../../../contracts/library.ts";
 import type { ItemState } from "../../../../data/models/item.ts";
-import type { ItemCardModel } from "../../../contracts/cards.ts";
+import type { ItemCardViewModel } from "../../../contracts/cards.ts";
 import { action } from "../../../contracts/controls.ts";
 import { formatDateTime } from "../../format/date.ts";
 
@@ -20,7 +20,7 @@ export interface CardContext {
     visible(record: ItemView, value: boolean): void;
 }
 
-export function itemCard(record: ItemView, context: CardContext): ItemCardModel {
+export function createItemCardViewModel(record: ItemView, context: CardContext): ItemCardViewModel {
     const { metadata: item, identity, status, sortTime, feeds } = record;
     return {
         id: itemKey(identity),
@@ -62,7 +62,7 @@ export function itemCard(record: ItemView, context: CardContext): ItemCardModel 
                 title: status.state === state ? `${label} — click to mark unwatched` : label,
             }));
         },
-        playback: playbackModel(record),
+        playback: createPlaybackViewModel(record),
         get selecting() {
             return context.selecting();
         },
