@@ -29,7 +29,7 @@ export function createFeedVideoControl(feed: BilibiliUp, isBusy: () => boolean, 
         try {
             const access = feedVideosAccess(await libraryStorage());
             await loadFeedVideosControl(access, feed.id, mode, {
-                stopped: job.stopped,
+                shouldStop: job.shouldStop,
                 progress: job.progress,
             });
         } catch (cause) {

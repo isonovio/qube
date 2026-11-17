@@ -59,7 +59,7 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
         try {
             const storage = await libraryStorage();
             const context = {
-                stopped: job.stopped,
+                shouldStop: job.shouldStop,
                 progress: job.progress,
                 failed: (value: string) => {
                     error = [error, value].filter(Boolean).join(" ");
@@ -84,7 +84,7 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
             job.finish();
             if (mode === "refresh") {
                 try {
-                    finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, job.stopped());
+                    finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, job.shouldStop());
                 } catch {
                     error = [error, "Could not save refresh status."].filter(Boolean).join(" ");
                 }

@@ -27,7 +27,7 @@ function setup() {
         },
     };
     const context: RefreshContext = {
-        stopped: () => false,
+        shouldStop: () => false,
         progress: (message) => {
             messages.push(message);
         },
@@ -68,7 +68,7 @@ test("stopping after a failed stage prevents subsequent refresh stages", async (
         throw new Error("offline");
     });
     const { access, context, messages, errors } = setup();
-    context.stopped = () => errors.length > 0;
+    context.shouldStop = () => errors.length > 0;
     await refreshUpdates(access, context, false);
     assert.equal(fetch.mock.callCount(), 1);
     assert.deepEqual(messages, ["Refreshing history…"]);

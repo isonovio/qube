@@ -7,6 +7,6 @@ export async function loadFollowingsControl(access: FollowingsAccess, context: C
         (loaded, total) => {
             context.progress(`Loading followed feeds: ${loaded} / ${total}`);
         },
-        context.stopped,
+        context.shouldStop,
     );
 }

@@ -6,6 +6,6 @@ export async function loadHistoryControl(access: HistoryAccess, mode: "recent" |
     async function progress(result: HistoryLoadResult): Promise<void> {
         context.progress(result.accountStatus.historyStopReason || `${result.accountStatus.historyPages} history page(s) loaded for ${result.account.name ?? result.account.id}.`);
     }
-    if (mode === "all") await loadAllHistory(access, progress, context.stopped);
+    if (mode === "all") await loadAllHistory(access, progress, context.shouldStop);
     else await progress(await loadHistory(access, { mode }));
 }

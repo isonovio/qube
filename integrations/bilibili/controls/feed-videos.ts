@@ -9,7 +9,7 @@ export async function loadFeedVideosControl(access: FeedVideosAccess, feedId: st
     async function progress(count: number): Promise<void> {
         context.progress(`${mode === "refresh" ? "Refreshed" : "Loaded"} ${count} videos.`);
     }
-    if (mode === "refresh") await refreshFeedVideos(access, feedId, progress, context.stopped);
-    else if (mode === "all") await loadAllFeedVideos(access, feedId, progress, context.stopped);
+    if (mode === "refresh") await refreshFeedVideos(access, feedId, progress, context.shouldStop);
+    else if (mode === "all") await loadAllFeedVideos(access, feedId, progress, context.shouldStop);
     else await progress(await loadFeedVideos(access, feedId, mode === "latest"));
 }
