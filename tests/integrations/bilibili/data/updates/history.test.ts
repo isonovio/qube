@@ -2,13 +2,14 @@ import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { historyItem, historyStatus } from "../../../../../integrations/bilibili/api/adapters/history/convert.ts";
-import { loadHistory, nextAccountStatus } from "../../../../../integrations/bilibili/app/sync/history/load.ts";
+import { historySnapshot, historyVideoUpdate } from "../../../../../integrations/bilibili/api/adapters/history/convert.ts";
 import type { HistoryPage } from "../../../../../integrations/bilibili/api/endpoints/history.ts";
-import { applyVideoUpdates, historyAccess } from "../../../../../integrations/bilibili/data/updates/history.ts";
-import { saveVideoSnapshot } from "../../../../../integrations/bilibili/data/updates/item.ts";
+import { loadHistory, nextAccountStatus } from "../../../../../integrations/bilibili/app/sync/history/load.ts";
+import { historyAccess } from "../../../../../integrations/bilibili/data/access/storage/history.ts";
 import type { BilibiliAccountStatus } from "../../../../../integrations/bilibili/data/models/account.ts";
 import { videoKey } from "../../../../../integrations/bilibili/data/models/video.ts";
+import { applyVideoUpdates } from "../../../../../integrations/bilibili/data/updates/history.ts";
+import { saveVideoSnapshot } from "../../../../../integrations/bilibili/data/updates/item.ts";
 import type { Storage } from "../../../../../src/data/library/access.ts";
 import { approveAccount } from "../../../../../src/data/library/updates/account.ts";
 import { setItemState } from "../../../../../src/data/library/updates/item.ts";
@@ -21,7 +22,7 @@ import { readItems } from "../../read-items.ts";
 async function applyPage(storage: Storage, accountId: string, page: HistoryPage, previous: BilibiliAccountStatus | null, restart: boolean, fetchedAt: number) {
     const stored = await historyAccess(storage).loadAccountStatus({
         id: accountId,
-        name: null,
+        integration: "bilibili",
     });
     const initial: BilibiliAccountStatus = {
         revision: 0,
@@ -35,11 +36,7 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
         storage,
         { integration: "bilibili", id: accountId },
         next,
-        page.records.map((row) => ({
-            identity: { integration: "bilibili", id: row.identifier },
-            metadata: historyItem(row, fetchedAt),
-            status: historyStatus(row),
-        })),
+        page.records.map((row) => historyVideoUpdate(row, fetchedAt)),
     );
     return next;
 }
@@ -133,7 +130,7 @@ test("unknown accounts and stale checkpoints cannot write; failed pages roll bac
     // A missing status is corrupt existing data, encountered after the first row has written.
     await db.put(
         "itemRecords",
-        { identity: { integration: "bilibili", id: "BVbad" }, metadata: historyItem(broken.records[1]!, 3000), status: { state: "unwatched" } },
+        { identity: { integration: "bilibili", id: "BVbad" }, metadata: historySnapshot(broken.records[1]!, 3000).metadata, status: { state: "unwatched" } },
         videoKey("BVbad"),
     );
     await assert.rejects(applyPage(storage, "1", broken, first, false, 3000), /Unsupported/);
@@ -206,4 +203,16 @@ test("history fills a missing thumbnail without overwriting richer metadata or a
     await applyPage(storage, "1", source, first, true, 3000);
     [record] = await readItems(storage);
     assert.equal(record!.metadata.thumbnailUrl, "https://i0.hdslb.com/history.jpg");
+});
+
+test("invalid incoming snapshots roll back earlier history writes and the account cursor", async (context) => {
+    const { db, storage } = await setup(context);
+    const before = await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.getAll("accountRecords")]);
+    const source = page();
+    const updates = source.records.map((row) => historyVideoUpdate(row, 2000));
+    const invalid = historyVideoUpdate({ ...source.records[0]!, identifier: "BVinvalid" }, 2000);
+    invalid.snapshot.id = videoKey("BVdifferent");
+    const next = nextAccountStatus({ revision: 0, historyCursor: null, historySeenCursors: [], historyPages: 0, historyStopReason: "" }, source, true);
+    await assert.rejects(applyVideoUpdates(storage, { integration: "bilibili", id: "1" }, next, [...updates, invalid]), /Invalid video snapshot/);
+    assert.deepEqual(await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.getAll("accountRecords")]), before);
 });

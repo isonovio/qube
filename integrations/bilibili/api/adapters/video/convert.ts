@@ -1,7 +1,7 @@
-import type { VideoMetadata } from "../../endpoints/video.ts";
 import { bilibiliUp } from "../../../data/models/feed.ts";
 import type { VideoSnapshot } from "../../../data/models/video-snapshot.ts";
 import { videoKey } from "../../../data/models/video.ts";
+import type { VideoMetadata } from "../../endpoints/video.ts";
 
 export function videoSnapshot(metadata: VideoMetadata, fetchedAt: number): VideoSnapshot {
     return {

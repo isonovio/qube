@@ -1,5 +1,5 @@
-import type { FeedVideosAccess } from "../../../data/access/feed-videos.ts";
 import { createFeedVideoLoader } from "../../../api/adapters/feed-videos/page.ts";
+import type { FeedVideosAccess } from "../../../data/access/feed-videos.ts";
 
 export async function refreshFeedVideos(access: FeedVideosAccess, feedId: string, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
     const record = await access.loadFeed(feedId);

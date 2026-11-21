@@ -1,6 +1,6 @@
 import { createJobControl } from "../../../../src/app/services/jobs/control.ts";
 import { libraryStorage } from "../../../../src/app/services/storage/connection.ts";
-import { feedVideosAccess } from "../../data/updates/feed-video.ts";
+import { feedVideosAccess } from "../../data/access/storage/feed-videos.ts";
 import type { BilibiliUp } from "../../data/models/feed.ts";
 import { runBilibiliLoad } from "../services/execution.ts";
 import { loadFeedVideosControl, type FeedVideoMode } from "./feed-videos.ts";

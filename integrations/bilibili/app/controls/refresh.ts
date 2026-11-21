@@ -1,11 +1,11 @@
 import type { ControlContext } from "../../../../src/app/contracts/context.ts";
+import { type DynamicsAccess } from "../../data/access/dynamics.ts";
+import { type FollowingsAccess } from "../../data/access/followings.ts";
+import { type HistoryAccess } from "../../data/access/history.ts";
 import { UnknownAccountError } from "../accounts/unknown-account.ts";
 import { refreshDynamics } from "../sync/dynamics/refresh.ts";
 import { loadFollowings } from "../sync/followings/load.ts";
 import { refreshHistory } from "../sync/history/refresh.ts";
-import { type DynamicsAccess } from "../../data/access/dynamics.ts";
-import { type FollowingsAccess } from "../../data/access/followings.ts";
-import { type HistoryAccess } from "../../data/access/history.ts";
 
 export interface RefreshAccess {
     history: HistoryAccess;

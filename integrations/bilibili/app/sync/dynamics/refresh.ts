@@ -1,16 +1,16 @@
+import { fetchDynamicsPage } from "../../../api/adapters/dynamics/page.ts";
 import { fetchAccount } from "../../../api/endpoints/account.ts";
 import type { DynamicsAccess } from "../../../data/access/dynamics.ts";
 import type { BilibiliAccountStatus } from "../../../data/models/account.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
 import { UnknownAccountError } from "../../accounts/unknown-account.ts";
-import { fetchDynamicsPage } from "../../../api/adapters/dynamics/page.ts";
 
 export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean, maxPages: number = 50): Promise<void> {
     if (shouldStop()) return;
     const now = Date.now();
     const since = now - 7 * 24 * 60 * 60000;
     const account = await fetchAccount();
-    let status = await access.loadAccountStatus(account);
+    let status = await access.loadAccountStatus(accountIdentity(account.id));
     if (!status) throw new UnknownAccountError(account);
     let loaded = 0;
     let pages = 0;
@@ -42,11 +42,11 @@ export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: n
         }
         const before = await fetchAccount();
         if (before.id !== account.id) throw new Error("The Bilibili account changed during dynamics refresh.");
-        if (!(await access.loadAccountStatus(before))) throw new UnknownAccountError(before);
+        if (!(await access.loadAccountStatus(accountIdentity(before.id)))) throw new UnknownAccountError(before);
         const page = await fetchDynamicsPage(update.offset);
         const after = await fetchAccount();
         if (after.id !== account.id) throw new Error("The Bilibili account changed. This dynamics page was not saved.");
-        if (!(await access.loadAccountStatus(after))) throw new UnknownAccountError(after);
+        if (!(await access.loadAccountStatus(accountIdentity(after.id)))) throw new UnknownAccountError(after);
         if (shouldStop()) return;
         if (page.ids.length && page.latestActivityAt === null) {
             throw new Error("Bilibili returned dynamics without usable dates. Coverage was not advanced; retry refresh.");

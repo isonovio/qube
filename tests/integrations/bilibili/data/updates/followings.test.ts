@@ -2,8 +2,9 @@ import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyFollowedFeeds, followingsAccess } from "../../../../../integrations/bilibili/data/updates/followings.ts";
+import { followingsAccess } from "../../../../../integrations/bilibili/data/access/storage/followings.ts";
 import { bilibiliUp } from "../../../../../integrations/bilibili/data/models/feed.ts";
+import { applyFollowedFeeds } from "../../../../../integrations/bilibili/data/updates/followings.ts";
 import { approveAccount } from "../../../../../src/data/library/updates/account.ts";
 import { setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
@@ -21,7 +22,7 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
     async function save(accountId: string, ids: string[]) {
         const previous = (await followingsAccess(storage).loadAccountStatus({
             id: accountId,
-            name: null,
+            integration: "bilibili",
         }))!;
         const feeds = ids.map((id) => bilibiliUp(id, `Creator ${id}`));
         await applyFollowedFeeds(
@@ -67,13 +68,13 @@ test("stale updates and failures roll back membership, metadata, and account sta
     const { db, storage, save } = await setup(context);
     const previous = (await followingsAccess(storage).loadAccountStatus({
         id: "1",
-        name: null,
+        integration: "bilibili",
     }))!;
     await save("1", ["10"]);
     await assert.rejects(applyFollowedFeeds(storage, { integration: "bilibili", id: "1" }, { ...previous, revision: 1, followedFeedIds: [] }, [], 1000), /changed/);
     const current = (await followingsAccess(storage).loadAccountStatus({
         id: "1",
-        name: null,
+        integration: "bilibili",
     }))!;
     const stores = ["feedRecords", "accountRecords"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));

@@ -1,13 +1,7 @@
 import type { Storage, WriteAccess } from "../../../../src/data/library/access.ts";
 import { writeAccountUpdates } from "../../../../src/data/library/updates/account.ts";
 import type { AccountIdentity, AppAccountRecord } from "../../../../src/data/models/account.ts";
-import { accountIdentity, normalizeAccountStatus, type BilibiliAccountStatus } from "../models/account.ts";
-
-export async function loadBilibiliAccountStatus(storage: Storage, accountId: string): Promise<BilibiliAccountStatus | null> {
-    const record = await storage.read((access) => access.loadAccountRecord(accountIdentity(accountId)));
-    if (!record) return null;
-    return normalizeAccountStatus(record.status);
-}
+import { normalizeAccountStatus, type BilibiliAccountStatus } from "../models/account.ts";
 
 export async function applyAccountUpdate(
     storage: Storage,

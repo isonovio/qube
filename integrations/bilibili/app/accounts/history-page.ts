@@ -1,6 +1,6 @@
 import { fetchAccount } from "../../api/endpoints/account.ts";
 import { fetchHistoryPage, type HistoryPage } from "../../api/endpoints/history.ts";
-import { type BilibiliSession } from "../../data/access/session.ts";
+import { type BilibiliSession } from "../../api/endpoints/session.ts";
 import { type HistoryCursor } from "../../data/models/history-cursor.ts";
 import { UnknownAccountError } from "./unknown-account.ts";
 

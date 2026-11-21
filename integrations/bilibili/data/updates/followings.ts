@@ -1,11 +1,10 @@
 import type { Storage } from "../../../../src/data/library/access.ts";
 import { saveFeedMetadata } from "../../../../src/data/library/updates/feed.ts";
 import type { AccountIdentity } from "../../../../src/data/models/account.ts";
-import type { FollowingsAccess } from "../access/followings.ts";
 import type { BilibiliAccountStatus } from "../models/account.ts";
 import type { BilibiliUp } from "../models/feed.ts";
 import { upFeed } from "../models/feed.ts";
-import { applyAccountUpdate, loadBilibiliAccountStatus } from "./account.ts";
+import { applyAccountUpdate } from "./account.ts";
 
 export async function applyFollowedFeeds(storage: Storage, identity: AccountIdentity, status: BilibiliAccountStatus, feeds: BilibiliUp[], fetchedAt: number): Promise<void> {
     await applyAccountUpdate(storage, identity, status, "Account data changed while loading. Please load followed feeds again.", async (access, record) => {
@@ -27,11 +26,4 @@ export async function applyFollowedFeeds(storage: Storage, identity: AccountIden
             await access.saveFeed({ ...feed, status: { ...feed.status, followed: ids.has(id) || followedElsewhere.has(id) } });
         }
     });
-}
-
-export function followingsAccess(storage: Storage): FollowingsAccess {
-    return {
-        loadAccountStatus: (session) => loadBilibiliAccountStatus(storage, session.id),
-        applyUpdates: (identity, status, feeds, fetchedAt) => applyFollowedFeeds(storage, identity, status, feeds, fetchedAt),
-    };
 }

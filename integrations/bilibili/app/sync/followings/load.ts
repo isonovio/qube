@@ -1,6 +1,6 @@
 import { fetchAccount } from "../../../api/endpoints/account.ts";
 import { fetchFollowings } from "../../../api/endpoints/followings.ts";
-import { type BilibiliSession } from "../../../data/access/session.ts";
+import { type BilibiliSession } from "../../../api/endpoints/session.ts";
 import type { FollowingsAccess } from "../../../data/access/followings.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
 import { bilibiliUp, type BilibiliUp } from "../../../data/models/feed.ts";
@@ -13,7 +13,7 @@ export async function loadFollowings(
     maxAge: number = 0,
 ): Promise<{ account: BilibiliSession; count: number } | null> {
     const account = await fetchAccount();
-    const previous = await access.loadAccountStatus(account);
+    const previous = await access.loadAccountStatus(accountIdentity(account.id));
     if (!previous) throw new UnknownAccountError(account);
     const fetchedAt = Date.now();
     if (previous.followingsFetchedAt !== undefined && fetchedAt - previous.followingsFetchedAt < maxAge) {

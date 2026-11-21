@@ -1,6 +1,6 @@
-import type { BilibiliSession } from "../../data/access/session.ts";
 import { request } from "../transport/request.ts";
 import { object } from "../transport/response.ts";
+import type { BilibiliSession } from "./session.ts";
 
 export function normalizeAccount(payload: unknown): BilibiliSession {
     const response = object(payload);

@@ -1,7 +1,7 @@
-import { fetchDynamics, type DynamicsPage } from "../../endpoints/dynamics.ts";
 import { bilibiliUp } from "../../../data/models/feed.ts";
 import type { VideoSnapshot } from "../../../data/models/video-snapshot.ts";
 import { videoKey } from "../../../data/models/video.ts";
+import { fetchDynamics, type DynamicsPage } from "../../endpoints/dynamics.ts";
 
 export function dynamicsVideos(page: DynamicsPage, fetchedAt: number): VideoSnapshot[] {
     const videos = new Map<string, VideoSnapshot>();

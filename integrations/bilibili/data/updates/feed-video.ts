@@ -1,11 +1,10 @@
 import type { Storage } from "../../../../src/data/library/access.ts";
 import { saveItemWithAccess } from "../../../../src/data/library/updates/item.ts";
-import type { FeedVideoPage, FeedVideosAccess } from "../access/feed-videos.ts";
+import type { FeedVideoBatch } from "../models/feed-video-batch.ts";
 import type { BilibiliUpStatus } from "../models/feed.ts";
-import { bilibiliUp } from "../models/feed.ts";
-import { reconcileVideoSnapshot } from "./item.ts";
+import { reconcileVideoSnapshot } from "../reconciliation/video/snapshot.ts";
 
-export async function applyFeedVideos(storage: Storage, feedId: string, revision: number, page: FeedVideoPage, refresh?: { headIds: string[] | null }): Promise<void> {
+export async function applyFeedVideos(storage: Storage, feedId: string, revision: number, page: FeedVideoBatch, refresh?: { headIds: string[] | null }): Promise<void> {
     await storage.write(async (access) => {
         const record = await access.loadFeed(feedId);
         const status = record?.status as BilibiliUpStatus | undefined;
@@ -42,17 +41,4 @@ export async function applyFeedVideos(storage: Storage, feedId: string, revision
         if (!latest) throw new Error("This feed is no longer saved.");
         await access.saveFeed({ ...latest, status: next });
     });
-}
-
-export function feedVideosAccess(storage: Storage): FeedVideosAccess {
-    return {
-        async loadFeed(feedId) {
-            return storage.read(async (access) => {
-                const record = await access.loadFeed(feedId);
-                if (!record || record.identity.integration !== "bilibili") return null;
-                return { feed: bilibiliUp(record.identity.id, record.metadata.name, record.metadata.thumbnailUrl), status: record.status as BilibiliUpStatus };
-            });
-        },
-        applyPage: (feedId, revision, page, refresh) => applyFeedVideos(storage, feedId, revision, page, refresh),
-    };
 }

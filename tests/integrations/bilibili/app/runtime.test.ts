@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -10,11 +10,12 @@ test("Bilibili dependencies preserve model, transport, persistence, and applicat
     const allowed: Record<string, readonly string[]> = {
         "data/models": ["data/models"],
         "data/access": ["data/access", "data/models"],
+        "data/access/storage": ["data/access", "data/models", "data/updates"],
         "data/reconciliation": ["data/reconciliation", "data/models"],
         "data/updates": ["data"],
         "api/transport": ["api/transport"],
-        "api/endpoints": ["api/endpoints", "api/transport", "data/models", "data/access"],
-        "api/adapters": ["api", "data/models", "data/access", "data/reconciliation"],
+        "api/endpoints": ["api/endpoints", "api/transport", "data/models"],
+        "api/adapters": ["api", "data/models"],
         "app/accounts": ["app/accounts", "api", "data/access", "data/models"],
         "app/sync": ["app/sync", "app/accounts", "api", "data/access", "data/models"],
         "app/metadata": ["app/metadata", "data/models"],
@@ -23,7 +24,7 @@ test("Bilibili dependencies preserve model, transport, persistence, and applicat
         "app/presentation": ["app/presentation", "app/controls", "data/models"],
     };
     for (const file of (await readdir(integration, { recursive: true })).filter((file) => file.endsWith(".ts"))) {
-        const layer = file.split(path.sep).slice(0, 2).join("/");
+        const layer = file.startsWith("data/access/storage/") ? "data/access/storage" : file.split(path.sep).slice(0, 2).join("/");
         if (!(layer in allowed)) continue;
         const source = await readFile(path.join(integration, file), "utf8");
         for (const match of source.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)) {

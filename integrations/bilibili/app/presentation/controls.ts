@@ -1,8 +1,8 @@
 import { action, type ControlGroup } from "../../../../src/app/contracts/controls.ts";
 import type { FeedView } from "../../../../src/app/contracts/library.ts";
+import type { BilibiliUpStatus } from "../../data/models/feed.ts";
 import type { BilibiliControl } from "../controls/bilibili.svelte.ts";
 import type { FeedVideoControl } from "../controls/feed-controller.svelte.ts";
-import type { BilibiliUpStatus } from "../../data/models/feed.ts";
 
 export function bilibiliGroups(control: BilibiliControl, available: boolean): readonly ControlGroup[] {
     const groups: ControlGroup[] = [

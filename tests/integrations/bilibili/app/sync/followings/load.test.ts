@@ -130,7 +130,7 @@ test("automatic follow refresh reuses recent coverage but manual refresh still f
     const state = access();
     const status = await state.store.loadAccountStatus({
         id: "1",
-        name: "One",
+        integration: "bilibili",
     });
     status!.followingsFetchedAt = Date.now();
     status!.followedFeedIds = ['["bilibili","10"]'];

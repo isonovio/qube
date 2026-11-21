@@ -1,4 +1,4 @@
-import type { BilibiliSession } from "../../data/access/session.ts";
+import type { BilibiliSession } from "../../api/endpoints/session.ts";
 
 export class UnknownAccountError extends Error {
     account: BilibiliSession;

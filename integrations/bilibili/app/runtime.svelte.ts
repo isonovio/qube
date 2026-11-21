@@ -1,11 +1,11 @@
 import type { IntegrationDefinition, IntegrationRuntime } from "../../../src/app/contracts/integration.ts";
 import type { FeedView } from "../../../src/app/contracts/library.ts";
 import { feedKey } from "../../../src/data/models/feed.ts";
+import { bilibiliUp } from "../data/models/feed.ts";
 import { createBilibiliControl } from "./controls/bilibili.svelte.ts";
 import { createFeedVideoControl, type FeedVideoControl } from "./controls/feed-controller.svelte.ts";
 import { loadMetadata } from "./controls/metadata.ts";
 import { needsMetadata } from "./metadata/policy.ts";
-import { bilibiliUp } from "../data/models/feed.ts";
 import { bilibiliGroups, feedVideoGroups } from "./presentation/controls.ts";
 import { bilibiliLibrary } from "./presentation/provider.ts";
 

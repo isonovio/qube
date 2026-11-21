@@ -1,10 +1,11 @@
-import type { HistoryRecord } from "../../endpoints/history.ts";
 import { bilibiliUp } from "../../../data/models/feed.ts";
-import { videoKey, type BilibiliVideoMetadata, type BilibiliVideoStatus } from "../../../data/models/video.ts";
-import { reconcileVideoMetadata } from "../../../data/reconciliation/video/metadata.ts";
+import type { HistoryVideoUpdate } from "../../../data/models/history-video-update.ts";
+import type { VideoSnapshot } from "../../../data/models/video-snapshot.ts";
+import { videoKey, type BilibiliVideoStatus } from "../../../data/models/video.ts";
+import type { HistoryRecord } from "../../endpoints/history.ts";
 
-export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliVideoMetadata {
-    return reconcileVideoMetadata(null, {
+export function historySnapshot(record: HistoryRecord, fetchedAt: number): VideoSnapshot {
+    return {
         id: videoKey(record.identifier),
         type: "bilibili_video",
         bvid: record.identifier,
@@ -19,7 +20,7 @@ export function historyItem(record: HistoryRecord, fetchedAt: number): BilibiliV
         creatorsComplete: false,
         parts: [],
         partsComplete: false,
-    });
+    };
 }
 
 export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
@@ -48,4 +49,8 @@ export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
         };
     } else status.unattributedPlayback = evidence;
     return status;
+}
+
+export function historyVideoUpdate(record: HistoryRecord, fetchedAt: number): HistoryVideoUpdate {
+    return { snapshot: historySnapshot(record, fetchedAt), status: historyStatus(record) };
 }

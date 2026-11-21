@@ -1,8 +1,8 @@
 import type { ControlContext } from "../../../../src/app/contracts/context.ts";
+import { type FeedVideosAccess } from "../../data/access/feed-videos.ts";
 import { loadAllFeedVideos } from "../sync/feed-videos/load-all.ts";
 import { loadFeedVideos } from "../sync/feed-videos/load.ts";
 import { refreshFeedVideos } from "../sync/feed-videos/refresh.ts";
-import { type FeedVideosAccess } from "../../data/access/feed-videos.ts";
 
 export type FeedVideoMode = "latest" | "older" | "all" | "refresh";
 

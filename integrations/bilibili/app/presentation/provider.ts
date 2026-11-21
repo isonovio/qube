@@ -1,6 +1,6 @@
 import type { LibraryProvider } from "../../../../src/app/contracts/library-provider.ts";
-import { asBilibiliVideoRecord } from "../../data/models/video-record.ts";
 import type { BilibiliUpStatus } from "../../data/models/feed.ts";
+import { asBilibiliVideoRecord } from "../../data/models/video-record.ts";
 import { itemView } from "./item-view.ts";
 
 export const bilibiliLibrary: LibraryProvider = {
