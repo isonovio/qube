@@ -1,5 +1,4 @@
-- [ ] Queue cleanup checkpoint 2: assemble reactive header sections from generic control groups; generalize category editing with secondary actions and remove its specialized view model; place priorities on a separate row.
-- [ ] Queue cleanup checkpoint 3: update shared/header renderers, remove obsolete forwarding fields and category renderer, and verify reactive header behavior, sticky layout, category actions, and selection resets.
+- [ ] Verify the generalized queue header in Brave: separate priority row, category secondary actions by hover/focus, creation/rename/removal, search/status/multiselect controls, sticky layout and virtualized scrolling.
 - [ ] Verify unified filters in Brave: All/followed feed scope, priority/category/feed pages and headers, category rename/remove/create, optional counts, exact search and status counts, multiselect targets, and sidebar collapse/show-all behavior.
 - [ ] Verify the app structure refactor in Brave: queue header/search/status filters, sidebar counts and ordering, category edits, feed selection and automatic loading, visible-item metadata, multiselect, backup controls, and refresh progress.
 - [ ] Verify the restructured backup flow in Brave: increments after edits, restart/daily snapshots, retry after reconnect, and clearing backups older than the latest snapshot.

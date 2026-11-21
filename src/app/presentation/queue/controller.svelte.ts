@@ -7,7 +7,7 @@ import type { LibraryView, FeedView } from "../../contracts/library.ts";
 import type { ItemActions } from "../../contracts/item-actions.ts";
 import type { FeedPreferences } from "../../contracts/feed-preferences.ts";
 import type { MetadataControl } from "../../contracts/metadata.ts";
-import { createQueueHeaderViewModel } from "./header.ts";
+import { createQueueHeaderViewModel } from "./header/model.ts";
 import type { IntegrationRuntime } from "../../contracts/integration.ts";
 import type { QueueViewModel } from "../../contracts/queue.ts";
 import type { QueuePage } from "../../contracts/queue-page.ts";
@@ -83,6 +83,9 @@ export function createQueueController(
         get counts() {
             return counts;
         },
+        get selection() {
+            return selection.controls;
+        },
         select,
         searchFor,
         selectStatus(value) {
@@ -91,30 +94,7 @@ export function createQueueController(
         },
     });
     const model: QueueViewModel = {
-        get title() {
-            return header.title;
-        },
-        get url() {
-            return header.url;
-        },
-        get thumbnailUrl() {
-            return header.thumbnailUrl;
-        },
-        get titleControls() {
-            return header.titleControls;
-        },
-        get sections() {
-            return header.sections;
-        },
-        get search() {
-            return header.search;
-        },
-        get statuses() {
-            return header.statuses;
-        },
-        get selection() {
-            return selection.controls;
-        },
+        header,
         get records() {
             return visible;
         },
