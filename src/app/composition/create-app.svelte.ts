@@ -1,0 +1,73 @@
+import { libraryStorage } from "../services/storage/connection.ts";
+import { integrationDefinitions } from "./integrations.ts";
+import { createLibraryRegistry } from "../services/library/registry.ts";
+import { createLibraryService } from "../services/library/state.svelte.ts";
+import { createItemControls } from "../controls/items/state.svelte.ts";
+import { createFeedControls } from "../controls/feeds/preferences.svelte.ts";
+import { createMetadataControl } from "../controls/metadata/control.ts";
+import { watchActiveFeed } from "../controls/feeds/active.svelte.ts";
+import { createBackupControl } from "../controls/backup/control.svelte.ts";
+import { startStorageNotifications } from "../services/storage/notifications.ts";
+import { jobs } from "../services/jobs/state.svelte.ts";
+import { createQueueController } from "../presentation/queue/controller.svelte.ts";
+import { createSidebarViewModel } from "../presentation/sidebar/model.svelte.ts";
+import { backupGroup } from "../presentation/header/backup.ts";
+import { action } from "../contracts/controls.ts";
+import type { DashboardController } from "../contracts/dashboard.ts";
+
+export function createApp(): DashboardController {
+    const integrations = integrationDefinitions.map((definition) => definition.create());
+    const registry = createLibraryRegistry(integrationDefinitions.map((definition) => definition.library));
+    const library = createLibraryService(registry);
+    const items = createItemControls();
+    const feeds = createFeedControls();
+    const metadata = createMetadataControl(registry, integrations);
+    const backup = createBackupControl();
+    const queue = createQueueController(library, items, feeds, metadata, integrations);
+    const stopActiveFeed = watchActiveFeed(() => queue.activeFeed, integrations);
+    const sidebar = createSidebarViewModel(library, () => queue.selected, queue.select);
+    let stopNotifications: (() => void) | undefined;
+    return {
+        get header() {
+            return [
+                {
+                    id: "library",
+                    title: "Library",
+                    controls: [
+                        action(
+                            "refresh",
+                            "Refresh",
+                            async () => {
+                                await library.refresh().catch(() => {});
+                            },
+                            !library.loading,
+                        ),
+                    ],
+                },
+                backupGroup(backup),
+                ...integrations.flatMap((runtime) => runtime.controls()),
+            ];
+        },
+        get jobs() {
+            return Object.entries(jobs).map(([id, job]) => ({ id, ...job }));
+        },
+        sidebar,
+        queue: queue.model,
+        start() {
+            stopNotifications = startStorageNotifications(libraryStorage);
+            void library.refresh().catch(() => {});
+            backup.start();
+            queue.start();
+            for (const runtime of integrations) runtime.start();
+        },
+        dispose() {
+            stopActiveFeed();
+            metadata.dispose();
+            for (const runtime of integrations) runtime.dispose();
+            queue.dispose();
+            backup.dispose();
+            library.dispose();
+            stopNotifications?.();
+        },
+    };
+}
