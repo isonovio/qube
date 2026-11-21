@@ -23,7 +23,7 @@ test("a fresh version-thirteen database creates current stores and reopens witho
 });
 
 test("legacy databases are rejected without modifying their version or data", async () => {
-    for (const version of [1, 2, 3, 4, 5]) {
+    for (const version of Array.from({ length: 12 }, (_, index) => index + 1)) {
         const name = `qube-legacy-${crypto.randomUUID()}`;
         const old = await openDB(name, version, {
             upgrade(db) {
@@ -44,30 +44,5 @@ test("legacy databases are rejected without modifying their version or data", as
             unchanged.close();
             await deleteDB(name);
         }
-    }
-});
-
-test("version nine gains revision tracking without changing any stored records", async () => {
-    const name = `qube-v9-${crypto.randomUUID()}`;
-    const old = await openDB(name, 9, {
-        upgrade(db) {
-            db.createObjectStore("itemRecords");
-            db.createObjectStore("feedRecords");
-            db.createObjectStore("accountRecords");
-            db.createObjectStore("categories", { keyPath: "id" });
-            db.createObjectStore("itemFeeds", { keyPath: ["itemId", "feedId"] });
-        },
-    });
-    const category = { id: "saved", name: "Saved category" };
-    await old.put("categories", category);
-    old.close();
-    const db = await openLibrary(name);
-    try {
-        assert.equal(db.version, 13);
-        assert.deepEqual(await db.getAll("categories"), [category]);
-        assert.deepEqual(await db.getAll("metadata"), []);
-    } finally {
-        db.close();
-        await deleteDB(name);
     }
 });

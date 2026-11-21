@@ -1,3 +1,4 @@
+import type { RecordMigration } from "../../../../src/data/library/record-migration.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { prepare } from "../../../../src/data/backup/planning/prepare.ts";
@@ -19,4 +20,19 @@ test("checksums and replay reject tampering, skipped increments, and unrelated c
     tampered.payload.records = [];
     await assert.rejects(decodeBackup(await encodeBackup(tampered)), /checksum/);
     assert.equal(filename(first.file.payload), first.checkpoint.filename);
+});
+
+test("registered migrations transform replayed aggregates after original checksum verification", async () => {
+    const { prepareSnapshot } = await import("../../../../src/data/backup/planning/snapshot.ts");
+    const record = { identity: { integration: "example", id: "one" }, metadata: {}, status: { state: "unwatched" as const } };
+    const file = prepareSnapshot([{ collection: "itemRecords", id: "one", value: record }], null, chain, today)!.file;
+    const original = structuredClone(file);
+    const migrations: RecordMigration[] = [
+        { integration: "example", version: 1, item: (value) => ({ ...value, metadata: { migrated: true } }), feed: (value) => value, account: (value) => value },
+    ];
+    const result = replayBackups([file], migrations);
+    assert.deepEqual(result[0]!.value, { ...record, metadata: { migrated: true } });
+    assert.deepEqual(file, original);
+    assert.deepEqual(replayBackups([file])[0]!.value, record);
+    assert.throws(() => replayBackups([{ ...file, checksum: "invalid" }], migrations), /checksum/);
 });

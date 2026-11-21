@@ -1,4 +1,3 @@
-import { bilibiliRecordMigration } from "../data/migrations/records.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../../src/app/contracts/integration.ts";
 import type { FeedView } from "../../../src/app/contracts/library.ts";
 import { feedKey } from "../../../src/data/models/feed.ts";
@@ -12,7 +11,6 @@ import { bilibiliLibrary } from "./presentation/provider.ts";
 
 export const bilibiliIntegration: IntegrationDefinition = {
     library: bilibiliLibrary,
-    recordMigration: bilibiliRecordMigration,
     create: createRuntime,
 };
 
