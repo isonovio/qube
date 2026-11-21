@@ -24,7 +24,7 @@
             aria-valuenow={segment.fraction === null ? undefined : segment.fraction * 100}
             aria-valuetext={segment.text}
         >
-            <div class="h-full bg-[var(--item-color)]" style:width={`${(segment.fraction ?? 0) * 100}%`}></div>
+            <div class="h-full bg-(--item-color)" style:width={`${(segment.fraction ?? 0) * 100}%`}></div>
         </div>
     {/each}
 </div>

@@ -10,7 +10,7 @@
     let failedImage = $state<string | null>(null);
 </script>
 
-<div class="relative aspect-video border-2 border-[var(--item-color)]" style:--item-color={itemColors[model.tone]}>
+<div class="relative aspect-video border-2 border-(--item-color)" style:--item-color={itemColors[model.tone]}>
     {#snippet image()}
         {#if model.thumbnailUrl && failedImage !== model.thumbnailUrl}
             <img class="h-full w-full object-cover" src={model.thumbnailUrl} alt="" loading="lazy" onerror={() => (failedImage = model.thumbnailUrl)} />
