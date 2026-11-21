@@ -9,7 +9,6 @@ import { itemKey } from "../../../../src/data/models/item.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "../../../integrations/bilibili/fixtures.ts";
-
 test("changes describe committed records and failed batches publish nothing", async (context) => {
     const name = `qube-changes-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -30,7 +29,6 @@ test("changes describe committed records and failed batches publish nothing", as
     assert.deepEqual(events[0]!.categories, { upserts: [], deleted: [] });
     assert.equal(events[0]!.revision, 1);
     assert.deepEqual((await db.get("itemRecords", itemKey(saved.identity)))?.identity, saved.identity);
-
     await assert.rejects(setItemStates(storage, [itemKey(saved.identity), "missing"], "watched"));
     assert.equal(events.length, 1);
     assert.equal((await db.get("itemRecords", itemKey(saved.identity)))?.status?.state, "unwatched");

@@ -26,7 +26,7 @@ export function historySnapshot(record: HistoryRecord, fetchedAt: number): Video
 export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
     const status: BilibiliVideoStatus = {
         state: "unwatched",
-        parts: {},
+        playback: { parts: {}, unattributed: null },
         knownPartIds: [],
     };
     if (record.viewedAt === null) return status;
@@ -39,7 +39,7 @@ export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
         reportedPart: record.part,
     };
     if (record.contentId) {
-        status.parts[record.contentId] = {
+        status.playback.parts[record.contentId] = {
             latestPlayback: evidence,
             completedAt: null,
             reportedCompletedAt:
@@ -47,7 +47,7 @@ export function historyStatus(record: HistoryRecord): BilibiliVideoStatus {
                     ? record.viewedAt
                     : null,
         };
-    } else status.unattributedPlayback = evidence;
+    } else status.playback.unattributed = evidence;
     return status;
 }
 

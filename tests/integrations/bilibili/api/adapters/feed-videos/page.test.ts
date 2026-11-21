@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { feedVideoPage } from "../../../../../../integrations/bilibili/api/adapters/feed-videos/page.ts";
 import { bilibiliUp } from "../../../../../../integrations/bilibili/data/models/feed.ts";
-
 test("upload adapter supplies feed identity and partial inventory while preserving pagination", () => {
     const feed = bilibiliUp("10", "Creator");
     const page = feedVideoPage(

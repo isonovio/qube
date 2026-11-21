@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
-
 const root = path.resolve(import.meta.dirname, "../../../..");
 const integration = path.join(root, "integrations/bilibili");
-
 test("Bilibili dependencies preserve model, transport, persistence, and application boundaries", async () => {
     const allowed: Record<string, readonly string[]> = {
         "data/models": ["data/models"],
+        "data/migrations": ["data/migrations", "data/models"],
         "data/access": ["data/access", "data/models"],
         "data/access/storage": ["data/access", "data/models", "data/updates"],
         "data/reconciliation": ["data/reconciliation", "data/models"],

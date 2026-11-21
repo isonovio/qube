@@ -23,9 +23,9 @@ async function legacyDatabase(name: string, corrupt = false) {
             db.createObjectStore("accountStatuses", { keyPath: ["integration", "accountId"] });
         },
     });
-    const metadata = reconcileVideoMetadata(null, snapshot());
+    const metadata = legacyMetadata();
     for (const creator of metadata.creators) creator.id = `bilibili:up:${creator.mid}`;
-    const userState = status(metadata);
+    const userState = legacyStatus();
     userState.state = "watch_later";
     userState.parts["101"] = { latestPlayback: { viewedAt: 2000, positionSeconds: 17, durationSeconds: 60, completionReported: false }, completedAt: null };
     const { url, title, thumbnailUrl, publishedAt, ...traits } = metadata;
@@ -53,7 +53,7 @@ test("version six migrates item traits, playback and relationships without dupli
     const expected = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 12);
+        assert.equal(db.version, 13);
         assert.deepEqual(await createStorage(db).read((access) => access.loadItemRecords()), [expected]);
         assert.equal(Array.from<string>(db.objectStoreNames).includes("itemFeeds"), false);
         assert.deepEqual(await db.get("categories", "keep"), { id: "keep", name: "Keep" });
@@ -90,3 +90,26 @@ test("failed migration rolls back stores, keys and database version", async () =
         await deleteDB(name);
     }
 });
+
+function legacyMetadata() {
+    return {
+        url: "https://www.bilibili.com/video/BVexample/",
+        title: "Video",
+        thumbnailUrl: null,
+        publishedAt: 500,
+        firstSeenAt: 1000,
+        metadataFetchedAt: 1000,
+        fullMetadataFetchedAt: 1000,
+        creators: [
+            { id: JSON.stringify(["bilibili", "10"]), type: "bilibili_up", mid: "10", metadata: { url: "https://space.bilibili.com/10", name: "Creator", thumbnailUrl: null } },
+        ],
+        partsComplete: true,
+        parts: [
+            { identifier: "101", position: 1, title: "First", durationSeconds: 60, active: true, firstSeenAt: 1000, lastSeenAt: 1000 },
+            { identifier: "202", position: 2, title: "Second", durationSeconds: 120, active: true, firstSeenAt: 1000, lastSeenAt: 1000 },
+        ],
+    };
+}
+function legacyStatus() {
+    return { state: "unwatched", knownPartIds: ["101", "202"], parts: {} as Record<string, unknown> };
+}

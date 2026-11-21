@@ -6,11 +6,11 @@ export async function refreshFeedVideos(access: FeedVideosAccess, feedId: string
     const status = record?.status;
     if (!record || !status?.followed) return;
     const fetchPage = createFeedVideoLoader();
-    const boundary = new Set(status.videoHeadIds ?? status.videoCursor?.seenIds ?? []);
+    const boundary = new Set(status.uploads.headIds ?? status.uploads.history?.seenIds ?? []);
     const seen = new Set<string>();
     let headIds: string[] = [];
     let total: number | undefined;
-    let revision = status.videosRevision ?? 0;
+    let revision = status.uploads.revision ?? 0;
     for (let page = 1; !shouldStop(); page++) {
         const result = await fetchPage(record.feed, page);
         if (shouldStop()) return;
@@ -21,7 +21,7 @@ export async function refreshFeedVideos(access: FeedVideosAccess, feedId: string
         for (const id of ids) seen.add(id);
         if (page === 1) headIds = ids;
         const done = boundary.size === 0 || ids.some((id) => boundary.has(id)) || !result.hasMore;
-        await access.applyPage(feedId, revision++, result, !status.videoCursor && page === 1 && boundary.size === 0 ? undefined : { headIds: done ? headIds : null });
+        await access.applyPage(feedId, revision++, result, !status.uploads.history && page === 1 && boundary.size === 0 ? undefined : { headIds: done ? headIds : null });
         await onPage(seen.size);
         if (done || shouldStop()) return;
         await new Promise((resolve) => setTimeout(resolve, 500));

@@ -12,11 +12,11 @@ export function reconcileVideoSnapshot(previousItem: unknown, previousStatus: Pi
     const identity = videoIdentity(snapshot.bvid);
     const previous = previousItem && previousStatus ? asBilibiliVideoRecord({ identity, metadata: previousItem, status: previousStatus }) : null;
     const metadata = reconcileVideoMetadata(previous?.metadata ?? null, snapshot);
-    const incoming: BilibiliVideoStatus = { state: "unwatched", parts: {}, knownPartIds: [] };
+    const incoming: BilibiliVideoStatus = { state: "unwatched", playback: { parts: {}, unattributed: null }, knownPartIds: [] };
     const reconciled = reconcileVideoStatus(previous?.status ?? incoming, incoming, metadata);
     const status =
-        previous && !previous.metadata.partsComplete && previous.status.state === "watched" && reconciled.state === "unwatched"
+        previous && !previous.metadata.parts.complete && previous.status.state === "watched" && reconciled.state === "unwatched"
             ? { ...reconciled, state: previous.status.state }
             : reconciled;
-    return { identity, metadata, status, feeds: metadata.creators.map(upFeed), fetchedAt: metadata.metadataFetchedAt };
+    return { identity, metadata, status, feeds: metadata.creators.map(upFeed), fetchedAt: metadata.observation.fetchedAt };
 }

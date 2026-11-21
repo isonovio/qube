@@ -9,7 +9,7 @@ export function reconcileHistoryVideo(previous: AppItemRecord | null, update: Hi
     const incoming = reconcileVideoMetadata(null, update.snapshot);
     const stored = previous ? asBilibiliVideoRecord(previous) : null;
     const metadata = stored ? { ...stored.metadata, thumbnailUrl: stored.metadata.thumbnailUrl ?? incoming.thumbnailUrl } : incoming;
-    const status = stored?.status ?? { state: "unwatched", parts: {}, knownPartIds: [] };
+    const status = stored?.status ?? { state: "unwatched", playback: { parts: {}, unattributed: null }, knownPartIds: [] };
     return {
         identity: videoIdentity(update.snapshot.bvid),
         metadata,

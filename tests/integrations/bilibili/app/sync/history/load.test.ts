@@ -4,14 +4,24 @@ import { loadAllHistory } from "../../../../../../integrations/bilibili/app/sync
 import { refreshHistory } from "../../../../../../integrations/bilibili/app/sync/history/refresh.ts";
 import { type HistoryAccess } from "../../../../../../integrations/bilibili/data/access/history.ts";
 import type { BilibiliAccountStatus } from "../../../../../../integrations/bilibili/data/models/account.ts";
-
 function access() {
     let status: BilibiliAccountStatus = {
         revision: 0,
-        historyCursor: null,
-        historySeenCursors: [],
-        historyStopReason: "",
-        historyPages: 0,
+        history: {
+            latestViewedAt: null,
+            cursor: null,
+            seenCursors: [],
+            pages: 0,
+            stopReason: "",
+        },
+        followings: {
+            feedIds: [],
+            fetchedAt: null,
+        },
+        dynamics: {
+            coverage: null,
+            pending: null,
+        },
     };
     const store: HistoryAccess = {
         async loadAccountStatus() {
@@ -24,7 +34,6 @@ function access() {
     };
     return { store, current: () => status };
 }
-
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
 const page = {
     code: 0,
@@ -33,7 +42,6 @@ const page = {
         cursor: { max: 5, view_at: 100, business: "live" },
     },
 };
-
 test("load all follows cursors through unsupported pages and stops at empty history", async (context) => {
     const state = access();
     const cursors: string[] = [];
@@ -47,15 +55,14 @@ test("load all follows cursors through unsupported pages and stops at empty hist
     await loadAllHistory(
         state.store,
         async (result) => {
-            progress.push(result.accountStatus.historyPages);
+            progress.push(result.accountStatus.history.pages);
         },
         () => false,
     );
     assert.deepEqual(cursors, ["0", "5"]);
     assert.deepEqual(progress, [1, 2]);
-    assert.equal(state.current().historyCursor, null);
+    assert.equal(state.current().history.cursor, null);
 });
-
 test("stopping after a saved page leaves its cursor available for resume", async (context) => {
     const state = access();
     let stopped = false;
@@ -73,9 +80,8 @@ test("stopping after a saved page leaves its cursor available for resume", async
         () => stopped,
     );
     assert.equal(requests, 1);
-    assert.equal(state.current().historyCursor?.max, 5);
+    assert.equal(state.current().history.cursor?.max, 5);
 });
-
 test("a later-page failure preserves the committed cursor and stops loading", async (context) => {
     const state = access();
     let requests = 0;
@@ -93,10 +99,9 @@ test("a later-page failure preserves the committed cursor and stops loading", as
         /-412/,
     );
     assert.equal(requests, 2);
-    assert.equal(state.current().historyPages, 1);
-    assert.equal(state.current().historyCursor?.max, 5);
+    assert.equal(state.current().history.pages, 1);
+    assert.equal(state.current().history.cursor?.max, 5);
 });
-
 function historyPage(viewedAt: number, max: number) {
     return {
         code: 0,
@@ -117,17 +122,26 @@ function historyPage(viewedAt: number, max: number) {
         },
     };
 }
-
 test("catch-up crosses its saved time including ties while retaining older-history progress", async (context) => {
     const state = access();
     await state.store.applyUpdates(
         { integration: "bilibili", id: "1" },
         {
             ...state.current(),
-            historyLatestViewedAt: 100000,
-            historyPages: 9,
-            historyCursor: { max: 99, viewAt: 10, business: "archive" },
-            historySeenCursors: ["saved"],
+            history: {
+                ...state.current().history,
+                latestViewedAt: 100000,
+                cursor: { max: 99, viewAt: 10, business: "archive" },
+                seenCursors: ["saved"],
+                pages: 9,
+            },
+            followings: {
+                ...state.current().followings,
+            },
+            dynamics: {
+                coverage: state.current().dynamics.coverage,
+                pending: state.current().dynamics.pending,
+            },
         },
         [],
     );
@@ -138,24 +152,41 @@ test("catch-up crosses its saved time including ties while retaining older-histo
         cursors.push(url.searchParams.get("max")!);
         return Response.json(historyPage([200, 100, 90][cursors.length - 1]!, cursors.length));
     });
-    const markers: (number | undefined)[] = [];
+    const markers: (number | null)[] = [];
     await refreshHistory(
         state.store,
         async () => {
-            markers.push(state.current().historyLatestViewedAt);
+            markers.push(state.current().history.latestViewedAt);
         },
         () => false,
     );
     assert.deepEqual(cursors, ["0", "1", "2"]);
     assert.deepEqual(markers, [100000, 100000, 200000]);
-    assert.equal(state.current().historyCursor?.max, 99);
-    assert.equal(state.current().historyPages, 9);
-    assert.deepEqual(state.current().historySeenCursors, ["saved"]);
+    assert.equal(state.current().history.cursor?.max, 99);
+    assert.equal(state.current().history.pages, 9);
+    assert.deepEqual(state.current().history.seenCursors, ["saved"]);
 });
-
 test("stopped catch-up keeps its old boundary so retry starts at the newest page", async (context) => {
     const state = access();
-    await state.store.applyUpdates({ integration: "bilibili", id: "1" }, { ...state.current(), historyLatestViewedAt: 100000, historyPages: 1 }, []);
+    await state.store.applyUpdates(
+        { integration: "bilibili", id: "1" },
+        {
+            ...state.current(),
+            history: {
+                ...state.current().history,
+                latestViewedAt: 100000,
+                pages: 1,
+            },
+            followings: {
+                ...state.current().followings,
+            },
+            dynamics: {
+                coverage: state.current().dynamics.coverage,
+                pending: state.current().dynamics.pending,
+            },
+        },
+        [],
+    );
     const cursors: string[] = [];
     context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
         const url = new URL(String(input));
@@ -171,7 +202,7 @@ test("stopped catch-up keeps its old boundary so retry starts at the newest page
         },
         () => stopped,
     );
-    assert.equal(state.current().historyLatestViewedAt, 100000);
+    assert.equal(state.current().history.latestViewedAt, 100000);
     stopped = false;
     await refreshHistory(
         state.store,
@@ -182,7 +213,6 @@ test("stopped catch-up keeps its old boundary so retry starts at the newest page
     );
     assert.deepEqual(cursors, ["0", "0"]);
 });
-
 test("first automatic history load establishes recent and older cursors with one page", async (context) => {
     const state = access();
     let requests = 0;
@@ -197,11 +227,10 @@ test("first automatic history load establishes recent and older cursors with one
         () => false,
     );
     assert.equal(requests, 1);
-    assert.equal(state.current().historyLatestViewedAt, 200000);
-    assert.equal(state.current().historyCursor?.max, 1);
-    assert.equal(state.current().historyPages, 1);
+    assert.equal(state.current().history.latestViewedAt, 200000);
+    assert.equal(state.current().history.cursor?.max, 1);
+    assert.equal(state.current().history.pages, 1);
 });
-
 test("automatic history never fetches history for an unknown account", async (context) => {
     context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
         assert.ok(String(input).includes("/nav"));
@@ -223,10 +252,27 @@ test("automatic history never fetches history for an unknown account", async (co
         /Confirm this account/,
     );
 });
-
 test("failed catch-up retains its boundary and rejects a repeated source cursor", async (context) => {
     const state = access();
-    await state.store.applyUpdates({ integration: "bilibili", id: "1" }, { ...state.current(), historyLatestViewedAt: 100000, historyPages: 2 }, []);
+    await state.store.applyUpdates(
+        { integration: "bilibili", id: "1" },
+        {
+            ...state.current(),
+            history: {
+                ...state.current().history,
+                latestViewedAt: 100000,
+                pages: 2,
+            },
+            followings: {
+                ...state.current().followings,
+            },
+            dynamics: {
+                coverage: state.current().dynamics.coverage,
+                pending: state.current().dynamics.pending,
+            },
+        },
+        [],
+    );
     let savedPages = 0;
     context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => Response.json(String(input).includes("/nav") ? nav : historyPage(200, 1)));
     await assert.rejects(
@@ -240,9 +286,8 @@ test("failed catch-up retains its boundary and rejects a repeated source cursor"
         /saved position/,
     );
     assert.equal(savedPages, 1);
-    assert.equal(state.current().historyLatestViewedAt, 100000);
+    assert.equal(state.current().history.latestViewedAt, 100000);
 });
-
 test("older-history requests reject another account's cursor before fetching history", async (context) => {
     const { loadHistory } = await import("../../../../../../integrations/bilibili/app/sync/history/load.ts");
     const state = access();

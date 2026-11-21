@@ -5,12 +5,10 @@ import { feedKey } from "../../../../../../src/data/models/feed.ts";
 import { filterItems as applyFilters, sortItems } from "../../../../../../src/app/services/library/queries/items.ts";
 import type { ItemView } from "../../../../../../src/app/contracts/library.ts";
 import type { QueuePage } from "../../../../../../src/app/contracts/queue-page.ts";
-
 import { allPage } from "../../../../../../src/app/presentation/queue/pages/all.ts";
 import { feedPage } from "../../../../../../src/app/presentation/queue/pages/feed.ts";
 import { priorityPage } from "../../../../../../src/app/presentation/queue/pages/priority.ts";
 import { categoryPage } from "../../../../../../src/app/presentation/queue/pages/category.ts";
-
 function filterItems(items: ItemView[], feeds: AppFeedRecord[], filter: QueuePage, status: StatusChoice): ItemView[] {
     const categories = [...new Set(feeds.map((feed) => feed.status.categoryId))].filter((id) => id !== null).map((id) => ({ id, name: id }));
     const scope = filter.resolve({ feeds, categories })?.filter;
@@ -27,7 +25,6 @@ import { priorities } from "../../../../../../src/app/presentation/filters/choic
 import type { FeedView } from "../../../../../../src/app/contracts/library.ts";
 type AppFeedRecord = FeedView;
 import { bilibiliUp } from "../../../../../../integrations/bilibili/data/models/feed.ts";
-
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {
     const creator = bilibiliUp(id, name);
     return {
@@ -42,7 +39,6 @@ function feed(id: string, priority: number | null, name: string = id): AppFeedRe
         },
     };
 }
-
 function item(id: string, creators: AppFeedRecord[], publishedAt: number | null = 100): ItemView {
     const view = {
         identity: { integration: "example", id },
@@ -54,7 +50,6 @@ function item(id: string, creators: AppFeedRecord[], publishedAt: number | null 
     };
     return view;
 }
-
 test("priority filters match exactly and collaborations appear once", () => {
     const first = feed("1", 1);
     const second = feed("2", 2);
@@ -66,7 +61,6 @@ test("priority filters match exactly and collaborations appear once", () => {
     );
     assert.equal(filterItems(items, [first, second], feedPage(feedKey(first.identity)), "all").length, 2);
 });
-
 test("unwatched includes only unlabeled items; all includes every state", () => {
     const creator = feed("1", 1);
     const records = [item("new", [creator]), item("watched", [creator]), item("ignored", [creator]), item("later", [creator])];
@@ -84,7 +78,6 @@ test("unwatched includes only unlabeled items; all includes every state", () => 
     );
     assert.equal(filterItems(records, [creator], allPage(), "watched").length, 1);
 });
-
 test("sidebar groups followed feeds by priority and name, including unassigned", () => {
     const feeds = [feed("b", 2, "Beta"), feed("a", 2, "Alpha"), feed("u", null), feed("one", 1), feed("unused", 1)];
     feeds[4]!.status.followed = false;
@@ -99,7 +92,6 @@ test("sidebar groups followed feeds by priority and name, including unassigned",
     );
     assert.equal(groups.flatMap((group) => group.feeds).length, 4);
 });
-
 test("items sort by their supplied ordering time with unknown times last", () => {
     const creator = feed("1", 1);
     const older = item("older", [creator], 100);
@@ -112,7 +104,6 @@ test("items sort by their supplied ordering time with unknown times last", () =>
         ["older", "newer", "unknown"],
     );
 });
-
 test("status counts include watch later and reflect the selected feed", () => {
     const first = feed("1", 1);
     const other = feed("2", 2);
@@ -127,7 +118,6 @@ test("status counts include watch later and reflect the selected feed", () => {
         ["ignored"],
     );
 });
-
 test("every sidebar selection forms a union of videos from matching followed feeds", () => {
     const followed = feed("yes", 2);
     const unfollowed = feed("no", 1);
@@ -145,7 +135,6 @@ test("every sidebar selection forms a union of videos from matching followed fee
     followed.status.followed = false;
     assert.equal(filterItems(records, feeds, allPage(), "all").length, 0);
 });
-
 test("sidebar unwatched counts match each selection, deduplicating collaborations within priority groups", () => {
     const first = feed("1", 1);
     const second = feed("2", 1);
@@ -180,7 +169,6 @@ test("sidebar unwatched counts match each selection, deduplicating collaboration
     records[0]!.status.state = "watched";
     assert.equal(countUnwatched(records, feeds).all, 1);
 });
-
 test("category filters count the followed-feed union once and Unassigned matches only absent categories", () => {
     const first = feed("1", 1);
     const second = feed("2", 2);
@@ -204,7 +192,6 @@ test("category filters count the followed-feed union once and Unassigned matches
         ["mixed"],
     );
 });
-
 test("supplied sort time can order items whose publication date is unknown", () => {
     const creator = feed("1", 1);
     const older = item("older", [creator], 100);

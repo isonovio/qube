@@ -1,5 +1,4 @@
 import { feedKey } from "../../../../../src/data/models/feed.ts";
-import { upIdentity } from "../../models/feed.ts";
 import type { VideoSnapshot } from "../../models/video-snapshot.ts";
 import { videoKey, type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "../../models/video.ts";
 
@@ -27,8 +26,8 @@ function validateSnapshot(snapshot: VideoSnapshot): void {
     const positions = new Set<number>();
     for (const part of snapshot.parts) {
         if (
-            !/^\d+$/.test(part.identifier) ||
-            partIds.has(part.identifier) ||
+            !/^\d+$/.test(part.cid) ||
+            partIds.has(part.cid) ||
             positions.has(part.position) ||
             !Number.isSafeInteger(part.position) ||
             part.position < 1 ||
@@ -36,67 +35,63 @@ function validateSnapshot(snapshot: VideoSnapshot): void {
         ) {
             throw new Error("Invalid or duplicate part in video snapshot.");
         }
-        partIds.add(part.identifier);
+        partIds.add(part.cid);
         positions.add(part.position);
     }
     if (snapshot.partsComplete && snapshot.parts.some((part) => part.position > snapshot.parts.length)) {
         throw new Error("Complete part positions must be consecutive.");
     }
-    if (snapshot.creators.some((creator) => !creator.mid || !creator.metadata.name.trim() || creator.id !== feedKey(upIdentity(creator.mid)))) {
+    if (snapshot.creators.some((creator) => !creator.identity.id || creator.identity.integration !== "bilibili" || !creator.metadata.name.trim())) {
         throw new Error("Invalid creator in video snapshot.");
     }
 }
 
 function refreshPart(previous: BilibiliPart | undefined, part: PartMetadata, fetchedAt: number): BilibiliPart {
-    if (!previous) {
-        return {
-            ...part,
-            active: true,
-            firstSeenAt: fetchedAt,
-            lastSeenAt: fetchedAt,
-            contentChangedAt: null,
-        };
-    }
-    const durationChanged = previous.durationSeconds !== null && part.durationSeconds !== null && previous.durationSeconds !== part.durationSeconds;
     return {
         ...previous,
         ...part,
-        durationSeconds: part.durationSeconds ?? previous.durationSeconds,
-        active: true,
-        lastSeenAt: fetchedAt,
-        contentChangedAt: durationChanged ? fetchedAt : previous.contentChangedAt,
+        durationSeconds: part.durationSeconds ?? previous?.durationSeconds ?? null,
+        observation: {
+            ...previous?.observation,
+            active: true,
+            firstSeenAt: previous?.observation.firstSeenAt ?? fetchedAt,
+            lastSeenAt: fetchedAt,
+            contentChangedAt:
+                previous && previous.durationSeconds !== null && part.durationSeconds !== null && previous.durationSeconds !== part.durationSeconds
+                    ? fetchedAt
+                    : (previous?.observation.contentChangedAt ?? null),
+        },
     };
 }
 
 export function reconcileVideoMetadata(previous: BilibiliVideoMetadata | null, snapshot: VideoSnapshot): BilibiliVideoMetadata {
     validateSnapshot(snapshot);
-    if (previous && snapshot.fetchedAt <= previous.metadataFetchedAt) return previous;
+    if (previous && snapshot.fetchedAt <= previous.observation.fetchedAt) return previous;
 
-    const parts = new Map((previous?.parts ?? []).map((part) => [part.identifier, part]));
-    const fetchedIds = new Set(snapshot.parts.map((part) => part.identifier));
+    const parts = new Map((previous?.parts.entries ?? []).map((part) => [part.cid, part]));
+    const fetchedIds = new Set(snapshot.parts.map((part) => part.cid));
     if (snapshot.partsComplete) {
         for (const [id, part] of parts) {
-            if (!fetchedIds.has(id)) parts.set(id, { ...part, active: false });
+            if (!fetchedIds.has(id)) parts.set(id, { ...part, observation: { ...part.observation, active: false } });
         }
     }
-    for (const part of snapshot.parts) parts.set(part.identifier, refreshPart(parts.get(part.identifier), part, snapshot.fetchedAt));
+    for (const part of snapshot.parts) parts.set(part.cid, refreshPart(parts.get(part.cid), part, snapshot.fetchedAt));
 
-    const creators = new Map((snapshot.creatorsComplete ? [] : (previous?.creators ?? [])).map((creator) => [creator.id, creator]));
-    for (const creator of snapshot.creators) creators.set(creator.id, structuredClone(creator));
+    const creators = new Map((snapshot.creatorsComplete ? [] : (previous?.creators ?? [])).map((creator) => [feedKey(creator.identity), creator]));
+    for (const creator of snapshot.creators) creators.set(feedKey(creator.identity), structuredClone(creator));
     return {
+        ...previous,
         ...snapshot.metadata,
         publishedAt: snapshot.metadata.publishedAt ?? previous?.publishedAt ?? null,
         thumbnailUrl: snapshot.metadata.thumbnailUrl ?? previous?.thumbnailUrl ?? null,
-        firstSeenAt: previous?.firstSeenAt ?? snapshot.fetchedAt,
-        metadataFetchedAt: snapshot.fetchedAt,
-        fullMetadataFetchedAt: snapshot.partsComplete && snapshot.creatorsComplete ? snapshot.fetchedAt : previous?.fullMetadataFetchedAt,
-        ...(snapshot.activityAt !== undefined || previous?.activityAt !== undefined
-            ? {
-                  activityAt: Math.max(snapshot.activityAt ?? 0, previous?.activityAt ?? 0),
-              }
-            : {}),
-        partsComplete: snapshot.partsComplete || (snapshot.parts.length === 0 && (previous?.partsComplete ?? false)),
+        observation: {
+            ...previous?.observation,
+            firstSeenAt: previous?.observation.firstSeenAt ?? snapshot.fetchedAt,
+            fetchedAt: snapshot.fetchedAt,
+            completeFetchedAt: snapshot.partsComplete && snapshot.creatorsComplete ? snapshot.fetchedAt : (previous?.observation.completeFetchedAt ?? null),
+        },
+        activityAt: snapshot.activityAt != null || previous?.activityAt != null ? Math.max(snapshot.activityAt ?? 0, previous?.activityAt ?? 0) : null,
         creators: [...creators.values()],
-        parts: [...parts.values()],
+        parts: { ...previous?.parts, complete: snapshot.partsComplete || (snapshot.parts.length === 0 && (previous?.parts.complete ?? false)), entries: [...parts.values()] },
     };
 }

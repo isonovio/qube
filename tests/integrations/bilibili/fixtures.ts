@@ -1,7 +1,6 @@
 import { bilibiliUp } from "../../../integrations/bilibili/data/models/feed.ts";
 import type { VideoSnapshot } from "../../../integrations/bilibili/data/models/video-snapshot.ts";
 import { videoKey, type BilibiliVideoMetadata, type BilibiliVideoStatus } from "../../../integrations/bilibili/data/models/video.ts";
-
 export function snapshot(fetchedAt: number = 1000): VideoSnapshot {
     return {
         id: videoKey("BVexample"),
@@ -18,26 +17,28 @@ export function snapshot(fetchedAt: number = 1000): VideoSnapshot {
         creatorsComplete: true,
         parts: [
             {
-                identifier: "101",
                 position: 1,
                 title: "First",
                 durationSeconds: 60,
+                cid: "101",
             },
             {
-                identifier: "202",
                 position: 2,
                 title: "Second",
                 durationSeconds: 120,
+                cid: "202",
             },
         ],
         partsComplete: true,
     };
 }
-
 export function status(item: BilibiliVideoMetadata): BilibiliVideoStatus {
     return {
         state: "unwatched",
-        knownPartIds: item.parts.map((part) => part.identifier),
-        parts: {},
+        knownPartIds: item.parts.entries.map((part) => part.cid),
+        playback: {
+            parts: {},
+            unattributed: null,
+        },
     };
 }

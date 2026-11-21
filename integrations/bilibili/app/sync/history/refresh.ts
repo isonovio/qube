@@ -13,7 +13,7 @@ export async function refreshHistory(access: HistoryAccess, onPage: (loaded: num
     const account = await fetchAccount();
     let current = await access.loadAccountStatus(accountIdentity(account.id));
     if (!current) throw new UnknownAccountError(account);
-    const boundary = current.historyLatestViewedAt || (current.historyCursor ? current.historyCursor.viewAt * 1000 : 0);
+    const boundary = current.history.latestViewedAt || (current.history.cursor ? current.history.cursor.viewAt * 1000 : 0);
     let newest = boundary;
     let cursor: HistoryPage["nextCursor"] = null;
     const seen = new Set<string>();
@@ -29,10 +29,14 @@ export async function refreshHistory(access: HistoryAccess, onPage: (loaded: num
         if (!done && (!page.nextCursor || seen.has(historyCursorKey(page.nextCursor)))) {
             throw new Error("History refresh could not reach its saved position. Retry refresh.");
         }
+        const base = current.history.pages === 0 ? nextAccountStatus(current, page, true) : current;
         const next: BilibiliAccountStatus = {
-            ...(current.historyPages === 0 ? nextAccountStatus(current, page, true) : current),
+            ...base,
             revision: current.revision + 1,
-            historyLatestViewedAt: done ? newest : current.historyLatestViewedAt,
+            history: {
+                ...base.history,
+                latestViewedAt: done ? newest : current.history.latestViewedAt,
+            },
         };
         await access.applyUpdates(
             accountIdentity(account.id),

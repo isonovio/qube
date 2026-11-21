@@ -38,7 +38,7 @@ test("version eleven removes unused structures without changing records or revis
     const records = await previousDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 12);
+        assert.equal(db.version, 13);
         assert.equal(Array.from<string>(db.objectStoreNames).includes("itemFeeds"), false);
         assert.equal(db.transaction("itemRecords").store.indexNames.length, 0);
         assert.deepEqual(await db.get("itemRecords", "item"), records.item);

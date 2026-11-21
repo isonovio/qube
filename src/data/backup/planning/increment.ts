@@ -31,7 +31,7 @@ export function prepareIncrement(records: BackupRecord[], deleted: string[], pre
     if (!changed.length && !removed.length) return null;
     const payload: BackupFile["payload"] = {
         format: "qube-backup",
-        version: 5,
+        version: 6,
         chainId,
         sequence: previous.sequence + 1,
         createdAt: now,

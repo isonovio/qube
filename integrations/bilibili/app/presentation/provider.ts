@@ -1,3 +1,4 @@
+import { createUploadsStatus } from "../../data/models/feed.ts";
 import type { LibraryProvider } from "../../../../src/app/contracts/library-provider.ts";
 import type { BilibiliUpStatus } from "../../data/models/feed.ts";
 import { asBilibiliVideoRecord } from "../../data/models/video-record.ts";
@@ -8,7 +9,7 @@ export const bilibiliLibrary: LibraryProvider = {
     projectItem: (record) => itemView(asBilibiliVideoRecord(record)),
     projectFeed(record) {
         if (record.identity.integration !== "bilibili") throw new Error("Unsupported saved feed.");
-        const cursor = (record.status as BilibiliUpStatus).videoCursor;
+        const cursor = ((record.status as Partial<BilibiliUpStatus>).uploads ?? createUploadsStatus()).history;
         return {
             identity: record.identity,
             metadata: record.metadata,

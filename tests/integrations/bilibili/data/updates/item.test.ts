@@ -11,7 +11,6 @@ import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "../../fixtures.ts";
 import { readItems } from "../../read-items.ts";
-
 test("metadata reconciliation preserves edits and status extensions, then reopens only for new parts", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -20,7 +19,7 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
         await deleteDB(name);
     });
     const initial = await saveVideoSnapshot(createStorage(db), snapshot());
-    initial.status.parts["101"] = {
+    initial.status.playback.parts["101"] = {
         latestPlayback: {
             positionSeconds: 12,
             durationSeconds: 60,
@@ -28,6 +27,7 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
             completionReported: false,
         },
         completedAt: null,
+        reportedCompletedAt: null,
     };
     await createStorage(db).write((access) => access.saveItemRecord(initial));
     await setItemState(createStorage(db), itemKey(initial.identity), "watched");
@@ -35,23 +35,22 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
     renamed.metadata.title = "Updated";
     const refreshed = await saveVideoSnapshot(createStorage(db), renamed);
     assert.equal(refreshed.status.state, "watched");
-    assert.deepEqual(refreshed.status.parts, initial.status.parts);
+    assert.deepEqual(refreshed.status.playback.parts, initial.status.playback.parts);
     assert.equal(refreshed.metadata.title, "Updated");
     const stale = await saveVideoSnapshot(createStorage(db), snapshot(500));
     assert.equal(stale.metadata.title, "Updated");
     assert.equal(stale.status.state, "watched");
     const added = snapshot(3000);
     added.parts.push({
-        identifier: "303",
         position: 3,
         title: "Added",
         durationSeconds: 30,
+        cid: "303",
     });
     const reopened = await saveVideoSnapshot(createStorage(db), added);
     assert.equal(reopened.status.state, "unwatched");
     assert.deepEqual((await createStorage(db).read((access) => access.loadItemRecords()))[0], reopened);
 });
-
 test("a delayed fetch reconciles against a newer user edit inside the transaction", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -68,7 +67,6 @@ test("a delayed fetch reconciles against a newer user edit inside the transactio
     const status = (await db.get("itemRecords", itemKey(saved.identity)))?.status;
     assert.equal(status?.state, "ignored");
 });
-
 test("partial and complete creator snapshots reconcile stored creator membership without deleting feed preferences", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -86,13 +84,14 @@ test("partial and complete creator snapshots reconcile stored creator membership
     next.creatorsComplete = true;
     next.creators = [
         {
-            id: '["bilibili","20"]',
-            type: "bilibili_up",
-            mid: "20",
             metadata: {
                 name: "Other",
                 url: "https://space.bilibili.com/20",
                 thumbnailUrl: null,
+            },
+            identity: {
+                integration: "bilibili",
+                id: "20",
             },
         },
     ];
@@ -100,7 +99,6 @@ test("partial and complete creator snapshots reconcile stored creator membership
     assert.deepEqual((await readItems(createStorage(db)))[0]!.metadata.creators, next.creators);
     assert.equal(await db.count("feedRecords"), 2);
 });
-
 async function database(context: { after: (fn: () => Promise<void>) => void }) {
     const name = `qube-test-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -110,7 +108,6 @@ async function database(context: { after: (fn: () => Promise<void>) => void }) {
     });
     return db;
 }
-
 function update() {
     return {
         identity: { integration: "example", id: "1" },
@@ -139,7 +136,6 @@ function update() {
         fetchedAt: 200,
     };
 }
-
 test("records retain flavor fields after closing and reopening the database", async (context) => {
     const db = await database(context);
     const expected = update();
@@ -153,7 +149,6 @@ test("records retain flavor fields after closing and reopening the database", as
     ]);
     assert.deepEqual((await reopened.get("feedRecords", feedKey(expected.feeds[0]!.identity)))?.metadata, expected.feeds[0]!.metadata);
 });
-
 test("failure after writes rolls back every store, including previous relationships", async (context) => {
     const db = await database(context);
     const first = update();
@@ -174,7 +169,6 @@ test("failure after writes rolls back every store, including previous relationsh
     );
     assert.deepEqual(await Promise.all(stores.map((store) => db.getAll(store))), before);
 });
-
 test("concurrent state changes are exclusive and preserve current status extensions", async (context) => {
     const db = await database(context);
     const first = update();
@@ -188,12 +182,11 @@ test("concurrent state changes are exclusive and preserve current status extensi
     });
     await assert.rejects(setItemState(createStorage(db), "missing", "watched"), /not saved/);
 });
-
 test("each state replaces the prior choice and persists without losing playback evidence", async (context) => {
     const db = await database(context);
     const storage = createStorage(db);
     const original = await saveVideoSnapshot(storage, snapshot());
-    original.status.parts["101"] = {
+    original.status.playback.parts["101"] = {
         latestPlayback: {
             viewedAt: 1500,
             positionSeconds: 20,
@@ -201,6 +194,7 @@ test("each state replaces the prior choice and persists without losing playback 
             completionReported: false,
         },
         completedAt: null,
+        reportedCompletedAt: null,
     };
     await createStorage(db).write((access) => access.saveItemRecord(original));
     for (const state of ["watch_later", "watched", "ignored", "unwatched"] as const) {
@@ -213,9 +207,8 @@ test("each state replaces the prior choice and persists without losing playback 
     await setItemState(storage, itemKey(original.identity), "watch_later");
     const updated = await saveVideoSnapshot(storage, snapshot(2000));
     assert.equal(updated.status.state, "watch_later");
-    assert.deepEqual(updated.status.parts, original.status.parts);
+    assert.deepEqual(updated.status.playback.parts, original.status.playback.parts);
 });
-
 test("bulk state changes are exclusive, deduplicated and preserve unselected records and playback", async (context) => {
     const db = await database(context);
     const storage = createStorage(db);
@@ -249,7 +242,6 @@ test("bulk state changes are exclusive, deduplicated and preserve unselected rec
     await setItemStates(storage, [], "watched");
     assert.deepEqual(await db.getAll("itemRecords"), before);
 });
-
 test("a missing item rolls back the entire bulk status change", async (context) => {
     const db = await database(context);
     const storage = createStorage(db);
@@ -258,7 +250,6 @@ test("a missing item rolls back the entire bulk status change", async (context) 
     await assert.rejects(setItemStates(storage, [itemKey(first.identity), "missing"], "watched"), /not saved/);
     assert.deepEqual((await db.get("itemRecords", itemKey(first.identity)))?.status, first.status);
 });
-
 test("first complete details preserve a watched choice made while metadata was incomplete", async (context) => {
     const db = await database(context);
     const storage = createStorage(db);
@@ -276,21 +267,20 @@ test("first complete details preserve a watched choice made while metadata was i
         };
         await setItemState(storage, partial.id, "watched");
         const loaded = await saveVideoSnapshot(storage, details);
-        assert.equal(loaded.metadata.partsComplete, true);
+        assert.equal(loaded.metadata.parts.complete, true);
         assert.equal(loaded.status.state, "watched");
         assert.equal((await db.get("itemRecords", partial.id))?.status?.state, "watched");
         assert.deepEqual(loaded.status.knownPartIds, ["101", "202"]);
-
         const added = {
             ...details,
             fetchedAt: details.fetchedAt + 1000,
             parts: [
                 ...details.parts,
                 {
-                    identifier: "303",
                     position: 3,
                     title: "Added later",
                     durationSeconds: 30,
+                    cid: "303",
                 },
             ],
         };

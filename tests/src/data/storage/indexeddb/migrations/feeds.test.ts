@@ -56,7 +56,7 @@ test("version seven preserves feed status, avatars, item creators and multi-acco
     const { item, ...expected } = await legacyDatabase(name);
     const db = await openLibrary(name);
     try {
-        assert.equal(db.version, 12);
+        assert.equal(db.version, 13);
         assert.deepEqual(await db.getAll("feedRecords"), [expected]);
         assert.equal(Array.from<string>(db.objectStoreNames).includes("itemFeeds"), false);
         assert.deepEqual(await db.get("itemRecords", itemKey(item.identity)), {

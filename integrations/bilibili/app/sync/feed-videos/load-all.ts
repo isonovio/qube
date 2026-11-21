@@ -11,7 +11,7 @@ export async function loadAllFeedVideos(access: FeedVideosAccess, feedId: string
         latest = false;
         await onPage(loaded);
         const status = (await access.loadFeed(feedId))?.status;
-        if (!status?.videoCursor?.nextPage || shouldStop()) break;
+        if (!status?.uploads.history?.nextPage || shouldStop()) break;
         await new Promise((resolve) => setTimeout(resolve, 500));
     }
 }

@@ -1,3 +1,4 @@
+import type { RecordMigration } from "../../data/library/record-migration.ts";
 import type { LibraryProvider } from "./library-provider.ts";
 import type { Storage } from "../../data/library/access.ts";
 import type { AppItemRecord } from "../../data/models/item.ts";
@@ -15,6 +16,7 @@ export interface IntegrationRuntime {
     dispose(): void;
 }
 export interface IntegrationDefinition {
+    recordMigration?: RecordMigration;
     library: LibraryProvider;
     create(): IntegrationRuntime;
 }

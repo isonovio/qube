@@ -96,7 +96,7 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
                 const access = historyAccess(storage);
                 async function progress(result: HistoryLoadResult): Promise<void> {
                     job.progress(
-                        result.accountStatus.historyStopReason || `${result.accountStatus.historyPages} history page(s) loaded for ${result.account.name ?? result.account.id}.`,
+                        result.accountStatus.history.stopReason || `${result.accountStatus.history.pages} history page(s) loaded for ${result.account.name ?? result.account.id}.`,
                     );
                 }
                 if (mode === "all") await loadAllHistory(access, progress, job.shouldStop);

@@ -8,7 +8,7 @@ export function validateBackup(value: unknown): BackupFile {
     if (
         !payload ||
         payload.format !== "qube-backup" ||
-        (payload.version !== 1 && payload.version !== 2 && payload.version !== 3 && payload.version !== 4 && payload.version !== 5) ||
+        (payload.version !== 1 && payload.version !== 2 && payload.version !== 3 && payload.version !== 4 && payload.version !== 5 && payload.version !== 6) ||
         !/^[a-f0-9-]{36}$/.test(payload.chainId) ||
         !Number.isSafeInteger(payload.sequence) ||
         payload.sequence < 1 ||

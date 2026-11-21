@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../src/data/models/feed.ts";
 import type { Storage } from "../../../../src/data/library/access.ts";
 import { saveFeedMetadata } from "../../../../src/data/library/updates/feed.ts";
 import type { AccountIdentity } from "../../../../src/data/models/account.ts";
@@ -16,7 +17,7 @@ export async function applyVideoUpdates(storage: Storage, identity: AccountIdent
             const item = record.metadata;
             if (!stored) {
                 for (const feed of item.creators) {
-                    if (!(await access.loadFeed(feed.id))) await saveFeedMetadata(access, upFeed(feed), item.metadataFetchedAt);
+                    if (!(await access.loadFeed(feedKey(feed.identity)))) await saveFeedMetadata(access, upFeed(feed), item.observation.fetchedAt);
                 }
             }
         }

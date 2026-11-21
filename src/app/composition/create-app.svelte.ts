@@ -1,4 +1,4 @@
-import { libraryStorage } from "../services/storage/connection.ts";
+import { libraryStorage, configureRecordMigrations } from "../services/storage/connection.ts";
 import { integrationDefinitions } from "./integrations.ts";
 import { createLibraryRegistry } from "../services/library/registry.ts";
 import { createLibraryService } from "../services/library/state.svelte.ts";
@@ -16,6 +16,7 @@ import { action } from "../contracts/controls.ts";
 import type { DashboardController } from "../contracts/dashboard.ts";
 
 export function createApp(): DashboardController {
+    configureRecordMigrations(integrationDefinitions.flatMap((definition) => (definition.recordMigration ? [definition.recordMigration] : [])));
     const integrations = integrationDefinitions.map((definition) => definition.create());
     const registry = createLibraryRegistry(integrationDefinitions.map((definition) => definition.library));
     const library = createLibraryService(registry);

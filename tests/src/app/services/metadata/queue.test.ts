@@ -5,12 +5,10 @@ import { createMetadataQueue } from "../../../../../src/app/services/metadata/qu
 import type { BilibiliVideoRecord } from "../../../../../integrations/bilibili/data/models/video-record.ts";
 import { reconcileVideoMetadata } from "../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { snapshot, status } from "../../../../integrations/bilibili/fixtures.ts";
-
 function record(id: string): BilibiliVideoRecord {
     const item = reconcileVideoMetadata(null, snapshot());
     return { identity: { integration: "bilibili", id }, metadata: item, status: status(item) };
 }
-
 test("automatic metadata requests are serialized and deduplicated", async () => {
     const calls: string[] = [];
     let release: () => void = () => {};
@@ -33,7 +31,6 @@ test("automatic metadata requests are serialized and deduplicated", async () => 
     await load(record("first"));
     assert.equal(calls.length, 3);
 });
-
 test("failed metadata requests do not loop or block other videos and can be retried", async () => {
     let failures = 0;
     const calls: string[] = [];
@@ -47,16 +44,15 @@ test("failed metadata requests do not loop or block other videos and can be retr
     await load(record("first"), true);
     assert.deepEqual(calls, ["first", "second", "first"]);
 });
-
 test("full details expire independently of partial metadata fetches", () => {
     const saved = record("test");
     saved.metadata.thumbnailUrl = "https://example.com/image.jpg";
     saved.metadata.publishedAt = 1;
-    saved.metadata.partsComplete = true;
-    saved.metadata.fullMetadataFetchedAt = 1000;
-    saved.metadata.metadataFetchedAt = 1000 + 86400000;
+    saved.metadata.parts.complete = true;
+    saved.metadata.observation.completeFetchedAt = 1000;
+    saved.metadata.observation.fetchedAt = 1000 + 86400000;
     assert.equal(needsMetadata(saved, 1001), false);
     assert.equal(needsMetadata(saved, 1000 + 86400000), true);
-    delete saved.metadata.fullMetadataFetchedAt;
+    saved.metadata.observation.completeFetchedAt = null;
     assert.equal(needsMetadata(saved, 1001), true);
 });

@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -16,7 +17,6 @@ import { setItemState } from "../../../../../src/data/library/updates/item.ts";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "../../fixtures.ts";
-
 test("loading by selected feed identity keeps UI proxies out of persisted snapshots", async (context) => {
     const name = `qube-feed-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -28,7 +28,7 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
     const initial = snapshot();
     await saveVideoSnapshot(storage, initial);
     const feed = initial.creators[0]!;
-    await setFeedPreferences(storage, { feedId: feed.id, followed: true });
+    await setFeedPreferences(storage, { feedId: feedKey(feed.identity), followed: true });
     const selectedFeed = new Proxy({ ...feed, metadata: new Proxy(feed.metadata, {}) }, {});
     assert.throws(() => structuredClone(selectedFeed), {
         name: "DataCloneError",
@@ -44,7 +44,7 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
                     },
                 },
             });
-        assert.equal(url.searchParams.get("mid"), feed.mid);
+        assert.equal(url.searchParams.get("mid"), feed.identity.id);
         return Response.json({
             code: 0,
             data: {
@@ -62,15 +62,14 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
             },
         });
     });
-    assert.equal(await loadFeedVideos(feedVideosAccess(storage), selectedFeed.id, true), 1);
+    assert.equal(await loadFeedVideos(feedVideosAccess(storage), feedKey(selectedFeed.identity), true), 1);
     const saved = await db.get("itemRecords", videoKey("BVnew"));
     assert.ok(saved);
     assert.doesNotThrow(() => structuredClone(saved));
-    const status = (await db.get("feedRecords", feed.id))?.status as BilibiliUpStatus;
-    assert.equal(status.videoCursor?.nextPage, null);
-    assert.equal(status.videosRevision, 1);
+    const status = (await db.get("feedRecords", feedKey(feed.identity)))?.status as BilibiliUpStatus;
+    assert.equal(status.uploads.history?.nextPage, null);
+    assert.equal(status.uploads.revision, 1);
 });
-
 test("feed pages preserve richer metadata and flags and atomically advance the cursor", async (context) => {
     const name = `qube-feed-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -81,7 +80,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     const storage = createStorage(db);
     const initial = snapshot();
     await saveVideoSnapshot(storage, initial);
-    const feedId = initial.creators[0]!.id;
+    const feedId = feedKey(initial.creators[0]!.identity);
     await db.put("categories", { id: "Test", name: "Test" });
     await setFeedPreferences(storage, {
         feedId,
@@ -105,11 +104,11 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     const saved = await storage.read((access) => access.loadItemRecord(initial.id));
     assert.equal(saved?.status.state, "ignored");
     assert.ok(saved);
-    assert.equal(asBilibiliVideoRecord(saved).metadata.partsComplete, true);
+    assert.equal(asBilibiliVideoRecord(saved).metadata.parts.complete, true);
     const status = (await db.get("feedRecords", feedId))?.status as BilibiliUpStatus;
     assert.equal(status.priority, 3);
     assert.deepEqual(status.categoryId, "Test");
-    assert.equal(status.videoCursor?.nextPage, 2);
+    assert.equal(status.uploads.history?.nextPage, 2);
     await assert.rejects(
         applyFeedVideos(storage, feedId, 0, {
             videos: [],
@@ -147,12 +146,11 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         hasMore: false,
     });
     assert.equal(await db.count("itemRecords"), 2);
-    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).videoCursor?.nextPage, null);
+    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.history?.nextPage, null);
     assert.equal((await db.get("itemRecords", fresh.id))?.status?.state, "unwatched");
     await setFeedPreferences(storage, { feedId, priority: 7 });
-    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).videosRevision, 2);
+    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.revision, 2);
 });
-
 test("load all feeds pages until the end and catch-up retains the older cursor", async (context) => {
     const name = `qube-feed-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -163,7 +161,7 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
     const storage = createStorage(db);
     const initial = snapshot();
     await saveVideoSnapshot(storage, initial);
-    const feedId = initial.creators[0]!.id;
+    const feedId = feedKey(initial.creators[0]!.identity);
     await setFeedPreferences(storage, { feedId, followed: true });
     let refresh = false;
     let keyRequests = 0;
@@ -211,23 +209,23 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
     assert.equal(keyRequests, 1);
     assert.deepEqual(requested, [1, 2]);
     const before = (await db.get("feedRecords", feedId))?.status as BilibiliUpStatus;
-    assert.equal(before.videoCursor?.nextPage, null);
+    assert.equal(before.uploads.history?.nextPage, null);
     refresh = true;
     requested.length = 0;
-    const heads: (string[] | undefined)[] = [];
+    const heads: (string[] | null)[] = [];
     await refreshFeedVideos(
         feedVideosAccess(storage),
         feedId,
         async () => {
-            heads.push(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).videoHeadIds);
+            heads.push(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.headIds);
         },
         () => false,
     );
     assert.deepEqual(requested, [1, 2]);
-    assert.deepEqual(heads[0], before.videoHeadIds);
+    assert.deepEqual(heads[0], before.uploads.headIds);
     assert.equal(heads[1]?.[0], videoKey("BVnew0"));
     const after = (await db.get("feedRecords", feedId))?.status as BilibiliUpStatus;
-    assert.deepEqual(after.videoCursor, before.videoCursor);
+    assert.deepEqual(after.uploads.history, before.uploads.history);
     assert.equal(await db.count("itemRecords"), 102);
     requested.length = 0;
     await refreshFeedVideos(
@@ -248,9 +246,8 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
         () => stopped,
     );
     assert.deepEqual(requested, [1]);
-    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).videoCursor?.nextPage, 2);
+    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.history?.nextPage, 2);
 });
-
 test("interrupted automatic feed refresh retries the gap without advancing its head marker", async (context) => {
     const name = `qube-feed-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -261,7 +258,7 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
     const storage = createStorage(db);
     const initial = snapshot();
     await saveVideoSnapshot(storage, initial);
-    const feedId = initial.creators[0]!.id;
+    const feedId = feedKey(initial.creators[0]!.identity);
     await setFeedPreferences(storage, { feedId, followed: true });
     await applyFeedVideos(storage, feedId, 0, {
         videos: [initial],
@@ -310,13 +307,12 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
             () => stopped,
         );
         const current = (await db.get("feedRecords", feedId))?.status as BilibiliUpStatus;
-        assert.deepEqual(current.videoHeadIds, old.videoHeadIds);
-        assert.deepEqual(current.videoCursor, old.videoCursor);
+        assert.deepEqual(current.uploads.headIds, old.uploads.headIds);
+        assert.deepEqual(current.uploads.history, old.uploads.history);
     }
     assert.equal(requests, 2);
     assert.equal(await db.count("itemRecords"), 51);
 });
-
 test("older uploads retain the page size of an existing cursor", async (context) => {
     const db = await openLibrary(`qube-feed-${crypto.randomUUID()}`);
     context.after(async () => {
@@ -327,7 +323,7 @@ test("older uploads retain the page size of an existing cursor", async (context)
     const storage = createStorage(db);
     const initial = snapshot();
     await saveVideoSnapshot(storage, initial);
-    const feedId = initial.creators[0]!.id;
+    const feedId = feedKey(initial.creators[0]!.identity);
     await setFeedPreferences(storage, { feedId, followed: true });
     await applyFeedVideos(storage, feedId, 0, {
         videos: [initial],
@@ -336,12 +332,12 @@ test("older uploads retain the page size of an existing cursor", async (context)
         hasMore: true,
     });
     const status = (await db.get("feedRecords", feedId))?.status as BilibiliUpStatus;
-    delete status.videoCursor!.pageSize;
+    Reflect.deleteProperty(status.uploads.history!, "pageSize");
     await db.put("feedRecords", { ...(await db.get("feedRecords", feedId))!, status }, feedId);
     await loadFeedVideos(feedVideosAccess(storage), feedId, false, async (feed, page, pageSize) => {
         assert.equal(page, 2);
         assert.equal(pageSize, 30);
         return { videos: [], page, pageSize, total: 31, hasMore: false };
     });
-    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).videoCursor?.nextPage, null);
+    assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.history?.nextPage, null);
 });

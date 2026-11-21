@@ -1,10 +1,10 @@
 import type { FeedVideoBatch } from "../../../data/models/feed-video-batch.ts";
-import type { BilibiliUp } from "../../../data/models/feed.ts";
+import type { BilibiliCreator } from "../../../data/models/feed.ts";
 import { videoKey } from "../../../data/models/video.ts";
 import { fetchFeedUploads, type FeedUploadPage } from "../../endpoints/feed-videos.ts";
 import { fetchWbiKeys } from "../../transport/wbi.ts";
 
-export function feedVideoPage(page: FeedUploadPage, feed: BilibiliUp, fetchedAt: number): FeedVideoBatch {
+export function feedVideoPage(page: FeedUploadPage, feed: BilibiliCreator, fetchedAt: number): FeedVideoBatch {
     return {
         ...page,
         videos: page.videos.map((video) => ({
@@ -26,10 +26,10 @@ export function feedVideoPage(page: FeedUploadPage, feed: BilibiliUp, fetchedAt:
     };
 }
 
-export async function fetchFeedVideos(feed: BilibiliUp, page: number, pageSize: number = 50, signingKeys?: string): Promise<FeedVideoBatch> {
+export async function fetchFeedVideos(feed: BilibiliCreator, page: number, pageSize: number = 50, signingKeys?: string): Promise<FeedVideoBatch> {
     const keys = signingKeys ?? (await fetchWbiKeys());
     const fetchedAt = Date.now();
-    return feedVideoPage(await fetchFeedUploads(feed.mid, page, pageSize, keys), feed, fetchedAt);
+    return feedVideoPage(await fetchFeedUploads(feed.identity.id, page, pageSize, keys), feed, fetchedAt);
 }
 
 export function createFeedVideoLoader(): typeof fetchFeedVideos {

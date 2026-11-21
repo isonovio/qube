@@ -14,7 +14,7 @@ export function prepareSnapshot(records: BackupRecord[], previous: Checkpoint | 
     }
     const payload: BackupFile["payload"] = {
         format: "qube-backup",
-        version: 5,
+        version: 6,
         chainId,
         sequence: (previous?.sequence ?? 0) + 1,
         createdAt: now,

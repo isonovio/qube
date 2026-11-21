@@ -6,6 +6,6 @@ export function isPartComplete(part: BilibiliPart, progress: PartProgress | unde
         Number.isSafeInteger(progress.completedAt) &&
         progress.completedAt >= 0 &&
         progress.completedAt <= 8.64e15 &&
-        (part.contentChangedAt === null || progress.completedAt >= part.contentChangedAt)
+        (part.observation.contentChangedAt === null || progress.completedAt >= part.observation.contentChangedAt)
     );
 }

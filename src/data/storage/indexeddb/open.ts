@@ -1,9 +1,11 @@
+import type { RecordMigration } from "../../library/record-migration.ts";
+import { migrateIntegrationRecords } from "./migrations/integration-records.ts";
 import { openDB } from "idb";
 import { createSchema } from "./create.ts";
 import { supportsVersion, upgradeLibrary } from "./migrations/upgrade.ts";
 import { databaseVersion, type LibraryDatabase, type LibrarySchema } from "./schema.ts";
 
-export async function openLibrary(name: string = "qube"): Promise<LibraryDatabase> {
+export async function openLibrary(name: string = "qube", migrations: readonly RecordMigration[] = []): Promise<LibraryDatabase> {
     let unsupportedVersion: number | undefined;
     let migrationError: unknown;
     const db = await openDB<LibrarySchema>(name, databaseVersion, {
@@ -36,5 +38,11 @@ export async function openLibrary(name: string = "qube"): Promise<LibraryDatabas
         throw error;
     });
     db.addEventListener("versionchange", () => db.close());
+    try {
+        await migrateIntegrationRecords(db, migrations);
+    } catch (cause) {
+        db.close();
+        throw cause;
+    }
     return db;
 }

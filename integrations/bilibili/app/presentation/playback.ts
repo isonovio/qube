@@ -37,30 +37,30 @@ function segment(id: string, label: string, total: number | null, evidence: Play
 }
 
 export function videoProgress(item: BilibiliVideoMetadata, status: BilibiliVideoStatus): VideoProgress {
-    const active = item.parts.filter((part) => part.active).toSorted((a, b) => a.position - b.position);
+    const active = item.parts.entries.filter((part) => part.observation.active).toSorted((a, b) => a.position - b.position);
     let segments = active.map((part) => {
-        const progress = status.parts[part.identifier];
+        const progress = status.playback.parts[part.cid];
         const evidence = progress?.latestPlayback ?? null;
         const total = duration(part.durationSeconds) ?? duration(evidence?.durationSeconds);
         const stale =
             evidence !== null &&
-            ((part.contentChangedAt !== null && evidence.viewedAt < part.contentChangedAt) ||
+            ((part.observation.contentChangedAt !== null && evidence.viewedAt < part.observation.contentChangedAt) ||
                 (duration(part.durationSeconds) !== null && duration(evidence.durationSeconds) !== null && part.durationSeconds !== evidence.durationSeconds));
         const completed = isPartComplete(part, progress);
-        return segment(part.identifier, `Part ${part.position}`, total, evidence, completed, stale && !completed);
+        return segment(part.cid, `Part ${part.position}`, total, evidence, completed, stale && !completed);
     });
     if (active.length === 0) {
-        segments = Object.entries(status.parts)
+        segments = Object.entries(status.playback.parts)
             .filter(([, progress]) => progress.latestPlayback)
             .map(([id, progress]) => segment(id, `CID ${id}`, duration(progress.latestPlayback!.durationSeconds), progress.latestPlayback, false, false));
-        if (!segments.length && status.unattributedPlayback) {
-            segments = [segment("unknown", "Unidentified part", duration(status.unattributedPlayback.durationSeconds), status.unattributedPlayback, false, false)];
+        if (!segments.length && status.playback.unattributed) {
+            segments = [segment("unknown", "Unidentified part", duration(status.playback.unattributed.durationSeconds), status.playback.unattributed, false, false)];
         }
     }
     return {
         segments,
         watched: segments.length && segments.every((part) => part.watched !== null) ? segments.reduce((sum, part) => sum + part.watched!, 0) : null,
         total: segments.length && segments.every((part) => part.total !== null) ? segments.reduce((sum, part) => sum + part.total!, 0) : null,
-        completeInventory: item.partsComplete && active.length > 0,
+        completeInventory: item.parts.complete && active.length > 0,
     };
 }

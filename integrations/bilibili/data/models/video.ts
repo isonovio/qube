@@ -1,32 +1,25 @@
 import { itemKey, type ItemIdentity, type ItemState } from "../../../../src/data/models/item.ts";
-import type { BilibiliUp } from "./feed.ts";
+import type { BilibiliCreator } from "./feed.ts";
 
 export interface PartMetadata {
-    identifier: string;
+    cid: string;
     title: string;
     position: number;
     durationSeconds: number | null;
 }
 
 export interface BilibiliPart extends PartMetadata {
-    active: boolean;
-    firstSeenAt: number;
-    lastSeenAt: number;
-    contentChangedAt: number | null;
+    observation: { active: boolean; firstSeenAt: number; lastSeenAt: number; contentChangedAt: number | null };
 }
-
 export interface BilibiliVideoMetadata {
     url: string;
     title: string;
     thumbnailUrl: string | null;
     publishedAt: number | null;
-    creators: BilibiliUp[];
-    parts: BilibiliPart[];
-    partsComplete: boolean;
-    activityAt?: number;
-    firstSeenAt: number;
-    metadataFetchedAt: number;
-    fullMetadataFetchedAt?: number;
+    activityAt: number | null;
+    creators: BilibiliCreator[];
+    parts: { complete: boolean; entries: BilibiliPart[] };
+    observation: { firstSeenAt: number; fetchedAt: number; completeFetchedAt: number | null };
 }
 
 export interface PlaybackEvidence {
@@ -41,13 +34,12 @@ export interface PlaybackEvidence {
 export interface PartProgress {
     latestPlayback: PlaybackEvidence | null;
     completedAt: number | null;
-    reportedCompletedAt?: number | null;
+    reportedCompletedAt: number | null;
 }
 
 export interface BilibiliVideoStatus {
     state: ItemState;
-    parts: Record<string, PartProgress>;
-    unattributedPlayback?: PlaybackEvidence;
+    playback: { parts: Record<string, PartProgress>; unattributed: PlaybackEvidence | null };
     knownPartIds: string[];
 }
 

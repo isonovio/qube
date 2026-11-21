@@ -3,7 +3,6 @@ import { registerHooks, stripTypeScriptTypes } from "node:module";
 import { test } from "node:test";
 import { compileModule } from "svelte/compiler";
 import { bilibiliUp } from "../../../../../integrations/bilibili/data/models/feed.ts";
-
 const hooks = registerHooks({
     load(url, context, nextLoad) {
         const result = nextLoad(url, context);
@@ -18,7 +17,6 @@ const hooks = registerHooks({
 const { createBilibiliControl } = await import("../../../../../integrations/bilibili/app/controls/bilibili.svelte.ts");
 const { createFeedVideoControl } = await import("../../../../../integrations/bilibili/app/controls/feed-controller.svelte.ts");
 hooks.deregister();
-
 test("control owns one timer and cannot restart after disposal", (context) => {
     context.mock.timers.enable({ apis: ["setInterval"] });
     const start = context.mock.method(globalThis, "setInterval");
@@ -38,7 +36,6 @@ test("control owns one timer and cannot restart after disposal", (context) => {
     assert.equal(start.mock.callCount(), 1);
     context.mock.timers.tick(5 * 60000);
 });
-
 test("disposed controls do not begin work when a pending lock callback arrives", async (context) => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     let grant: () => Promise<void> = async () => {};

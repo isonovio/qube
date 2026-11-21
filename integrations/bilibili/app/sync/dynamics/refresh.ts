@@ -16,23 +16,23 @@ export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: n
     let pages = 0;
     while (!shouldStop()) {
         const update =
-            status.dynamicsUpdate ??
-            (status.dynamicsEndAt === undefined || status.dynamicsEndAt < now
+            status.dynamics.pending ??
+            (status.dynamics.coverage?.endAt === undefined || status.dynamics.coverage?.endAt < now
                 ? {
                       mode: "recent" as const,
                       endAt: now,
-                      targetAt: status.dynamicsEndAt ?? since,
+                      targetAt: status.dynamics.coverage?.endAt ?? since,
                       oldestAt: now,
                       offset: null,
                       seenOffsets: [],
                   }
-                : (status.dynamicsStartAt ?? now) > since && status.dynamicsOlderOffset !== null
+                : (status.dynamics.coverage?.startAt ?? now) > since && status.dynamics.coverage?.olderOffset !== null
                   ? {
                         mode: "older" as const,
-                        endAt: status.dynamicsEndAt,
+                        endAt: status.dynamics.coverage?.endAt,
                         targetAt: since,
-                        oldestAt: status.dynamicsStartAt ?? now,
-                        offset: status.dynamicsOlderOffset ?? null,
+                        oldestAt: status.dynamics.coverage?.startAt ?? now,
+                        offset: status.dynamics.coverage?.olderOffset ?? null,
                         seenOffsets: [],
                     }
                   : null);
@@ -56,25 +56,22 @@ export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: n
         if (!done && (page.nextOffset === update.offset || update.seenOffsets.includes(page.nextOffset!))) {
             throw new Error("Bilibili repeated dynamics pagination. Coverage was not advanced.");
         }
-        const expandsStart = update.mode === "older" || status.dynamicsStartAt === undefined;
+        const expandsStart = update.mode === "older" || status.dynamics.coverage?.startAt === undefined;
         const next: BilibiliAccountStatus = {
             ...status,
             revision: status.revision + 1,
-            dynamicsUpdate: done
-                ? undefined
-                : {
-                      ...update,
-                      oldestAt,
-                      offset: page.nextOffset,
-                      seenOffsets: [...update.seenOffsets, page.nextOffset!],
-                  },
-            ...(done
-                ? {
-                      dynamicsEndAt: update.mode === "recent" ? update.endAt : status.dynamicsEndAt,
-                      dynamicsStartAt: expandsStart ? Math.min(oldestAt, update.targetAt) : status.dynamicsStartAt,
-                      dynamicsOlderOffset: expandsStart ? page.nextOffset : status.dynamicsOlderOffset,
-                  }
-                : {}),
+            dynamics: {
+                ...status.dynamics,
+                pending: done ? null : { ...update, oldestAt, offset: page.nextOffset, seenOffsets: [...update.seenOffsets, page.nextOffset!] },
+                coverage: done
+                    ? {
+                          ...status.dynamics.coverage,
+                          endAt: update.mode === "recent" ? update.endAt : status.dynamics.coverage!.endAt,
+                          startAt: expandsStart ? Math.min(oldestAt, update.targetAt) : status.dynamics.coverage!.startAt,
+                          olderOffset: expandsStart ? page.nextOffset : status.dynamics.coverage!.olderOffset,
+                      }
+                    : status.dynamics.coverage,
+            },
         };
         await access.applyUpdates(accountIdentity(account.id), next, page.videos);
         status = next;

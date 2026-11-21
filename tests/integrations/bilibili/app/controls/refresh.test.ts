@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { UnknownAccountError } from "../../../../../integrations/bilibili/app/accounts/unknown-account.ts";
 import { refreshUpdates, type RefreshAccess, type RefreshContext } from "../../../../../integrations/bilibili/app/controls/refresh.ts";
-
 function setup() {
     const messages: string[] = [];
     const errors: string[] = [];
@@ -37,7 +36,6 @@ function setup() {
     };
     return { access, context, messages, errors };
 }
-
 test("unknown accounts stop the combined refresh before history or later stages can write", async (t) => {
     const fetch = t.mock.method(globalThis, "fetch", async () =>
         Response.json({
@@ -51,7 +49,6 @@ test("unknown accounts stop the combined refresh before history or later stages 
     assert.deepEqual(messages, ["Refreshing history…"]);
     assert.deepEqual(errors, []);
 });
-
 test("ordinary failures are reported and later refresh stages still run", async (t) => {
     const fetch = t.mock.method(globalThis, "fetch", async () => {
         throw new Error("offline");
@@ -62,7 +59,6 @@ test("ordinary failures are reported and later refresh stages still run", async 
     assert.deepEqual(messages, ["Refreshing history…", "Refreshing followed feeds…", "Refreshing dynamics…"]);
     assert.equal(errors.length, 3);
 });
-
 test("stopping after a failed stage prevents subsequent refresh stages", async (t) => {
     const fetch = t.mock.method(globalThis, "fetch", async () => {
         throw new Error("offline");

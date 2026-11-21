@@ -18,7 +18,6 @@ import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "../../fixtures.ts";
 import { readItems } from "../../read-items.ts";
-
 async function applyPage(storage: Storage, accountId: string, page: HistoryPage, previous: BilibiliAccountStatus | null, restart: boolean, fetchedAt: number) {
     const stored = await historyAccess(storage).loadAccountStatus({
         id: accountId,
@@ -26,10 +25,21 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     });
     const initial: BilibiliAccountStatus = {
         revision: 0,
-        historyCursor: null,
-        historySeenCursors: [],
-        historyPages: 0,
-        historyStopReason: "",
+        history: {
+            latestViewedAt: null,
+            cursor: null,
+            seenCursors: [],
+            pages: 0,
+            stopReason: "",
+        },
+        followings: {
+            feedIds: [],
+            fetchedAt: null,
+        },
+        dynamics: {
+            coverage: null,
+            pending: null,
+        },
     };
     const next = nextAccountStatus(previous ?? initial, page, restart);
     await applyVideoUpdates(
@@ -40,7 +50,6 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     );
     return next;
 }
-
 function page(): HistoryPage {
     return {
         received: 1,
@@ -65,7 +74,6 @@ function page(): HistoryPage {
         ],
     };
 }
-
 async function setup(context: { after: (fn: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-history-${crypto.randomUUID()}`);
     context.after(async () => {
@@ -76,14 +84,13 @@ async function setup(context: { after: (fn: () => Promise<void>) => void }) {
     await approveAccount(storage, { integration: "bilibili", id: "1" }, "One");
     return { db, storage };
 }
-
 test("history, account checkpoint and flags survive reopening; repeated imports deduplicate", async (context) => {
     const { db, storage } = await setup(context);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
     let [record] = await readItems(storage);
     assert.equal(record!.status.state, "unwatched");
     assert.equal(record!.metadata.publishedAt, null);
-    assert.equal(record!.metadata.partsComplete, false);
+    assert.equal(record!.metadata.parts.complete, false);
     assert.equal((await db.get("feedRecords", '["bilibili","10"]'))?.status?.followed, false);
     await setItemState(storage, itemKey(record!.identity), "ignored");
     const next = await applyPage(storage, "1", page(), first, true, 3000);
@@ -93,10 +100,9 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
     context.after(() => reopened.close());
     [record] = await readItems(createStorage(reopened));
     assert.equal(record!.status.state, "ignored");
-    assert.equal(Object.keys(record!.status.parts).length, 1);
+    assert.equal(Object.keys(record!.status.playback.parts).length, 1);
     assert.deepEqual((await reopened.get("accountRecords", '["bilibili","1"]'))?.status, next);
 });
-
 test("history preserves richer metadata and watch later; accounts share items but not cursors", async (context) => {
     const { db, storage } = await setup(context);
     const saved = await saveVideoSnapshot(storage, snapshot());
@@ -109,12 +115,11 @@ test("history preserves richer metadata and watch later; accounts share items bu
     const [record] = await readItems(storage);
     assert.deepEqual(record!.metadata, saved.metadata);
     assert.equal(record!.status.state, "watch_later");
-    assert.equal(record!.status.parts["101"]!.reportedCompletedAt, 1000);
+    assert.equal(record!.status.playback.parts["101"]!.reportedCompletedAt, 1000);
     assert.equal("history" in record!.status, false);
     assert.equal(await db.count("itemRecords"), 1);
     assert.deepEqual((await db.get("accountRecords", '["bilibili","1"]'))?.status, first);
 });
-
 test("unknown accounts and stale checkpoints cannot write; failed pages roll back items and checkpoint", async (context) => {
     const { db, storage } = await setup(context);
     await assert.rejects(applyPage(storage, "unknown", page(), null, true, 2000), /Confirm/);
@@ -137,13 +142,12 @@ test("unknown accounts and stale checkpoints cannot write; failed pages roll bac
     await db.delete("itemRecords", videoKey("BVbad"));
     assert.deepEqual(await Promise.all(stores.map((store) => db.getAll(store))), before);
 });
-
 test("repeated and empty pages stop without deleting retained history", async (context) => {
     const { storage } = await setup(context);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
     const repeated = await applyPage(storage, "1", page(), first, false, 3000);
-    assert.equal(repeated.historyCursor, null);
-    assert.match(repeated.historyStopReason, /repeated/);
+    assert.equal(repeated.history.cursor, null);
+    assert.match(repeated.history.stopReason, /repeated/);
     const empty = await applyPage(
         storage,
         "1",
@@ -158,17 +162,15 @@ test("repeated and empty pages stop without deleting retained history", async (c
         true,
         4000,
     );
-    assert.equal(empty.historyCursor, null);
+    assert.equal(empty.history.cursor, null);
     assert.equal((await readItems(storage)).length, 1);
 });
-
 test("concurrent page imports accept one checkpoint advance", async (context) => {
     const { storage } = await setup(context);
     const outcomes = await Promise.allSettled([applyPage(storage, "1", page(), null, true, 2000), applyPage(storage, "1", page(), null, true, 2000)]);
     assert.equal(outcomes.filter((outcome) => outcome.status === "fulfilled").length, 1);
     assert.equal(outcomes.filter((outcome) => outcome.status === "rejected").length, 1);
 });
-
 test("resume sends the saved account cursor and commits only after final account verification", async (context) => {
     const { db, storage } = await setup(context);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
@@ -186,9 +188,8 @@ test("resume sends the saved account cursor and commits only after final account
         mode: "resume",
     });
     assert.equal(new URL(urls[2]!).searchParams.get("max"), "5");
-    assert.equal(resumed.accountStatus.historyCursor, null);
+    assert.equal(resumed.accountStatus.history.cursor, null);
 });
-
 test("history fills a missing thumbnail without overwriting richer metadata or an existing cover", async (context) => {
     const { storage } = await setup(context);
     const saved = await saveVideoSnapshot(storage, snapshot());
@@ -204,7 +205,6 @@ test("history fills a missing thumbnail without overwriting richer metadata or a
     [record] = await readItems(storage);
     assert.equal(record!.metadata.thumbnailUrl, "https://i0.hdslb.com/history.jpg");
 });
-
 test("invalid incoming snapshots roll back earlier history writes and the account cursor", async (context) => {
     const { db, storage } = await setup(context);
     const before = await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.getAll("accountRecords")]);
@@ -212,7 +212,28 @@ test("invalid incoming snapshots roll back earlier history writes and the accoun
     const updates = source.records.map((row) => historyVideoUpdate(row, 2000));
     const invalid = historyVideoUpdate({ ...source.records[0]!, identifier: "BVinvalid" }, 2000);
     invalid.snapshot.id = videoKey("BVdifferent");
-    const next = nextAccountStatus({ revision: 0, historyCursor: null, historySeenCursors: [], historyPages: 0, historyStopReason: "" }, source, true);
+    const next = nextAccountStatus(
+        {
+            revision: 0,
+            history: {
+                latestViewedAt: null,
+                cursor: null,
+                seenCursors: [],
+                pages: 0,
+                stopReason: "",
+            },
+            followings: {
+                feedIds: [],
+                fetchedAt: null,
+            },
+            dynamics: {
+                coverage: null,
+                pending: null,
+            },
+        },
+        source,
+        true,
+    );
     await assert.rejects(applyVideoUpdates(storage, { integration: "bilibili", id: "1" }, next, [...updates, invalid]), /Invalid video snapshot/);
     assert.deepEqual(await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.getAll("accountRecords")]), before);
 });

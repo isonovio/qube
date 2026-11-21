@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../../../src/data/models/feed.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { videoSnapshot } from "../../../../../../integrations/bilibili/api/adapters/video/convert.ts";
@@ -7,23 +8,21 @@ import { videoKey } from "../../../../../../integrations/bilibili/data/models/vi
 import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { createFeedStatus } from "../../../../../../src/data/models/feed.ts";
 import { snapshot } from "../../../fixtures.ts";
-
 test("new parts retain the video's publication and original discovery times", () => {
     const first = reconcileVideoMetadata(null, snapshot());
     const next = snapshot(2000);
     next.parts.push({
-        identifier: "303",
         position: 3,
         title: "Added",
         durationSeconds: 30,
+        cid: "303",
     });
     const result = reconcileVideoMetadata(first, next);
     assert.equal(result.publishedAt, 500);
-    assert.equal(result.firstSeenAt, 1000);
-    assert.equal(result.parts[2]?.firstSeenAt, 2000);
-    assert.equal(first.parts.length, 2);
+    assert.equal(result.observation.firstSeenAt, 1000);
+    assert.equal(result.parts.entries[2]!.observation.firstSeenAt, 2000);
+    assert.equal(first.parts.entries.length, 2);
 });
-
 test("renaming and reordering keep CID identity; replacement retains the old part inactive", () => {
     const first = reconcileVideoMetadata(null, snapshot());
     const next = snapshot(2000);
@@ -32,47 +31,44 @@ test("renaming and reordering keep CID identity; replacement retains the old par
         { ...next.parts[0]!, position: 2 },
     ];
     const reordered = reconcileVideoMetadata(first, next);
-    assert.equal(reordered.parts.find((part) => part.identifier === "101")?.position, 2);
-    assert.equal(reordered.parts.find((part) => part.identifier === "202")?.title, "Renamed");
-    next.parts[0]!.identifier = "303";
+    assert.equal(reordered.parts.entries.find((part) => part.cid === "101")?.position, 2);
+    assert.equal(reordered.parts.entries.find((part) => part.cid === "202")?.title, "Renamed");
+    next.parts[0]!.cid = "303";
     next.fetchedAt = 3000;
     const replaced = reconcileVideoMetadata(reordered, next);
-    assert.equal(replaced.parts.find((part) => part.identifier === "202")?.active, false);
-    assert.equal(replaced.parts.find((part) => part.identifier === "303")?.firstSeenAt, 3000);
+    assert.equal(replaced.parts.entries.find((part) => part.cid === "202")?.observation.active, false);
+    assert.equal(replaced.parts.entries.find((part) => part.cid === "303")?.observation.firstSeenAt, 3000);
 });
-
 test("only complete snapshots retire missing parts; returning CIDs retain their lifecycle", () => {
     const first = reconcileVideoMetadata(null, snapshot());
     const next = snapshot(2000);
     next.parts = [next.parts[0]!];
     next.partsComplete = false;
-    assert.equal(reconcileVideoMetadata(first, next).parts.filter((part) => part.active).length, 2);
+    assert.equal(reconcileVideoMetadata(first, next).parts.entries.filter((part) => part.observation.active).length, 2);
     next.partsComplete = true;
     const retired = reconcileVideoMetadata(first, next);
-    assert.equal(retired.parts[1]?.active, false);
-    assert.equal(retired.parts[1]?.lastSeenAt, 1000);
+    assert.equal(retired.parts.entries[1]!.observation.active, false);
+    assert.equal(retired.parts.entries[1]!.observation.lastSeenAt, 1000);
     const restored = reconcileVideoMetadata(retired, snapshot(3000));
-    assert.equal(restored.parts[1]?.firstSeenAt, 1000);
-    assert.equal(restored.parts[1]?.active, true);
+    assert.equal(restored.parts.entries[1]!.observation.firstSeenAt, 1000);
+    assert.equal(restored.parts.entries[1]!.observation.active, true);
 });
-
 test("duration changes retain a stable edit marker and unknown values do not erase known metadata", () => {
     const first = reconcileVideoMetadata(null, snapshot());
     const before = structuredClone(first);
     const next = snapshot(2000);
     next.parts[0]!.durationSeconds = 80;
     const changed = reconcileVideoMetadata(first, next);
-    assert.equal(changed.parts[0]?.contentChangedAt, 2000);
+    assert.equal(changed.parts.entries[0]!.observation.contentChangedAt, 2000);
     const repeated = reconcileVideoMetadata(changed, { ...next, fetchedAt: 3000 });
-    assert.equal(repeated.parts[0]?.contentChangedAt, 2000);
+    assert.equal(repeated.parts.entries[0]!.observation.contentChangedAt, 2000);
     next.parts[0]!.durationSeconds = null;
     next.metadata.publishedAt = null;
     const unknown = reconcileVideoMetadata(repeated, { ...next, fetchedAt: 4000 });
-    assert.equal(unknown.parts[0]?.durationSeconds, 80);
+    assert.equal(unknown.parts.entries[0]?.durationSeconds, 80);
     assert.equal(unknown.publishedAt, 500);
     assert.deepEqual(first, before);
 });
-
 test("creator refresh deduplicates relationships without modifying feed preferences", () => {
     const first = reconcileVideoMetadata(null, snapshot());
     const feedState = createFeedStatus();
@@ -89,12 +85,11 @@ test("creator refresh deduplicates relationships without modifying feed preferen
     const result = reconcileVideoMetadata(first, next);
     assert.equal(result.title, "Updated title");
     assert.deepEqual(
-        result.creators.map((creator) => creator.id),
+        result.creators.map((creator) => feedKey(creator.identity)),
         ['["bilibili","20"]'],
     );
     assert.deepEqual(feedState, before);
 });
-
 test("stale or malformed snapshots cannot roll back or retire metadata", () => {
     const first = reconcileVideoMetadata(null, snapshot(2000));
     const before = structuredClone(first);
@@ -111,7 +106,7 @@ test("stale or malformed snapshots cannot roll back or retire metadata", () => {
     assert.throws(() => reconcileVideoMetadata(first, { ...snapshot(3000), parts: [] }), /at least one part/);
     assert.throws(() => reconcileVideoMetadata(first, { ...snapshot(3000), creators: [] }), /at least one creator/);
     const duplicate = snapshot(3000);
-    duplicate.parts[1]!.identifier = "101";
+    duplicate.parts[1]!.cid = "101";
     assert.throws(() => reconcileVideoMetadata(first, duplicate), /duplicate part/);
     const invalid = snapshot(3000);
     invalid.parts[0]!.position = 3;
@@ -119,7 +114,6 @@ test("stale or malformed snapshots cannot roll back or retire metadata", () => {
     assert.throws(() => reconcileVideoMetadata(first, { ...snapshot(3000), fetchedAt: NaN }), /timestamp/);
     assert.deepEqual(first, before);
 });
-
 test("tagged item metadata retains integration fields through serialization", () => {
     const metadata = normalizeVideo(
         {
@@ -145,9 +139,8 @@ test("tagged item metadata retains integration fields through serialization", ()
     assert.equal(item.creators[0]?.metadata.thumbnailUrl, "https://images.example/avatar.jpg");
     assert.deepEqual(JSON.parse(JSON.stringify(item)), item);
     assert.equal("watched" in item, false);
-    assert.equal(bilibiliUp("10", "Creator").id, JSON.stringify(["bilibili", "10"]));
+    assert.equal(feedKey(bilibiliUp("10", "Creator").identity), JSON.stringify(["bilibili", "10"]));
 });
-
 test("dynamic activity time survives full details without replacing publication time", () => {
     const partial = {
         ...snapshot(),
@@ -163,7 +156,6 @@ test("dynamic activity time survives full details without replacing publication 
     assert.equal(detailed.activityAt, 3000);
     assert.equal(detailed.publishedAt, 500);
 });
-
 test("partial metadata does not renew the full-detail freshness timestamp", () => {
     const original = reconcileVideoMetadata(null, snapshot(1000));
     const partial = reconcileVideoMetadata(original, {
@@ -172,7 +164,7 @@ test("partial metadata does not renew the full-detail freshness timestamp", () =
         partsComplete: false,
         creatorsComplete: false,
     });
-    assert.equal(partial.fullMetadataFetchedAt, 1000);
-    assert.equal(partial.metadataFetchedAt, 2000);
-    assert.equal(reconcileVideoMetadata(partial, snapshot(3000)).fullMetadataFetchedAt, 3000);
+    assert.equal(partial.observation.completeFetchedAt, 1000);
+    assert.equal(partial.observation.fetchedAt, 2000);
+    assert.equal(reconcileVideoMetadata(partial, snapshot(3000)).observation.completeFetchedAt, 3000);
 });

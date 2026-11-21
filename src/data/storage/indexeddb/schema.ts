@@ -13,5 +13,5 @@ export interface LibrarySchema extends DBSchema {
 }
 
 export type LibraryDatabase = IDBPDatabase<LibrarySchema>;
-export const databaseVersion = 12;
+export const databaseVersion = 13;
 export const storeNames = ["metadata", "itemRecords", "feedRecords", "accountRecords", "categories"] as const;

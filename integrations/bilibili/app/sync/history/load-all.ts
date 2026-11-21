@@ -10,7 +10,7 @@ export async function loadAllHistory(access: HistoryAccess, onPage: (result: His
             result ? { mode: "older", previous: { identity: accountIdentity(result.account.id), status: result.accountStatus } } : { mode: "recent" },
         );
         await onPage(result);
-        if (!result.accountStatus.historyCursor || shouldStop()) break;
+        if (!result.accountStatus.history.cursor || shouldStop()) break;
         await new Promise((resolve) => setTimeout(resolve, 500));
     }
     return result;

@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -9,7 +10,6 @@ import { approveAccount } from "../../../../../src/data/library/updates/account.
 import { setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
-
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-followings-${crypto.randomUUID()}`);
     context.after(async () => {
@@ -31,7 +31,17 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
             {
                 ...previous,
                 revision: previous.revision + 1,
-                followedFeedIds: feeds.map((feed) => feed.id),
+                history: {
+                    ...previous.history,
+                },
+                followings: {
+                    ...previous.followings,
+                    feedIds: feeds.map((feed) => feedKey(feed.identity)),
+                },
+                dynamics: {
+                    coverage: previous.dynamics.coverage,
+                    pending: previous.dynamics.pending,
+                },
             },
             feeds,
             Date.now(),
@@ -39,7 +49,6 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
     }
     return { db, storage, save };
 }
-
 test("follow memberships combine across accounts and preserve local preferences", async (context) => {
     const { db, storage, save } = await setup(context);
     await save("1", ["10", "20"]);
@@ -63,7 +72,6 @@ test("follow memberships combine across accounts and preserve local preferences"
     assert.equal(await db.count("feedRecords"), 2);
     assert.equal(await db.count("itemRecords"), 0);
 });
-
 test("stale updates and failures roll back membership, metadata, and account status", async (context) => {
     const { db, storage, save } = await setup(context);
     const previous = (await followingsAccess(storage).loadAccountStatus({
@@ -71,14 +79,37 @@ test("stale updates and failures roll back membership, metadata, and account sta
         integration: "bilibili",
     }))!;
     await save("1", ["10"]);
-    await assert.rejects(applyFollowedFeeds(storage, { integration: "bilibili", id: "1" }, { ...previous, revision: 1, followedFeedIds: [] }, [], 1000), /changed/);
+    await assert.rejects(
+        applyFollowedFeeds(
+            storage,
+            { integration: "bilibili", id: "1" },
+            {
+                ...previous,
+                revision: 1,
+                history: {
+                    ...previous.history,
+                },
+                followings: {
+                    ...previous.followings,
+                    feedIds: [],
+                },
+                dynamics: {
+                    coverage: previous.dynamics.coverage,
+                    pending: previous.dynamics.pending,
+                },
+            },
+            [],
+            1000,
+        ),
+        /changed/,
+    );
     const current = (await followingsAccess(storage).loadAccountStatus({
         id: "1",
         integration: "bilibili",
     }))!;
     const stores = ["feedRecords", "accountRecords"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
-    const feeds = [bilibiliUp("20", "New"), { ...bilibiliUp("30", "Invalid"), id: "" }];
+    const feeds = [bilibiliUp("20", "New"), { ...bilibiliUp("30", "Invalid"), identity: { integration: "bilibili", id: "" } }];
     await assert.rejects(
         applyFollowedFeeds(
             storage,
@@ -86,7 +117,17 @@ test("stale updates and failures roll back membership, metadata, and account sta
             {
                 ...current,
                 revision: current.revision + 1,
-                followedFeedIds: feeds.map((feed) => feed.id),
+                history: {
+                    ...current.history,
+                },
+                followings: {
+                    ...current.followings,
+                    feedIds: feeds.map((feed) => feedKey(feed.identity)),
+                },
+                dynamics: {
+                    coverage: current.dynamics.coverage,
+                    pending: current.dynamics.pending,
+                },
             },
             feeds,
             2000,

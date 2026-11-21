@@ -1,9 +1,10 @@
+import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { fetchAccount } from "../../../api/endpoints/account.ts";
 import { fetchFollowings } from "../../../api/endpoints/followings.ts";
 import { type BilibiliSession } from "../../../api/endpoints/session.ts";
 import type { FollowingsAccess } from "../../../data/access/followings.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
-import { bilibiliUp, type BilibiliUp } from "../../../data/models/feed.ts";
+import { bilibiliUp, type BilibiliCreator } from "../../../data/models/feed.ts";
 import { UnknownAccountError } from "../../accounts/unknown-account.ts";
 
 export async function loadFollowings(
@@ -16,10 +17,10 @@ export async function loadFollowings(
     const previous = await access.loadAccountStatus(accountIdentity(account.id));
     if (!previous) throw new UnknownAccountError(account);
     const fetchedAt = Date.now();
-    if (previous.followingsFetchedAt !== undefined && fetchedAt - previous.followingsFetchedAt < maxAge) {
-        return { account, count: previous.followedFeedIds?.length ?? 0 };
+    if (previous.followings.fetchedAt !== null && fetchedAt - previous.followings.fetchedAt < maxAge) {
+        return { account, count: previous.followings.feedIds?.length ?? 0 };
     }
-    const feeds = new Map<string, BilibiliUp>();
+    const feeds = new Map<string, BilibiliCreator>();
     let total: number | undefined;
     for (let page = 1; ; page++) {
         if (shouldStop()) return null;
@@ -28,8 +29,8 @@ export async function loadFollowings(
         total = result.total;
         for (const creator of result.feeds) {
             const feed = bilibiliUp(creator.mid, creator.name, creator.thumbnailUrl);
-            if (feeds.has(feed.id)) throw new Error("Bilibili repeated a followed creator. Please retry; saved follows were not changed.");
-            feeds.set(feed.id, feed);
+            if (feeds.has(feedKey(feed.identity))) throw new Error("Bilibili repeated a followed creator. Please retry; saved follows were not changed.");
+            feeds.set(feedKey(feed.identity), feed);
         }
         if (feeds.size > total || (!result.feeds.length && feeds.size < total)) {
             throw new Error("Bilibili returned an incomplete follow list. Saved follows were not changed.");
@@ -46,8 +47,7 @@ export async function loadFollowings(
         {
             ...previous,
             revision: previous.revision + 1,
-            followedFeedIds: [...feeds.keys()],
-            followingsFetchedAt: fetchedAt,
+            followings: { ...previous.followings, feedIds: [...feeds.keys()], fetchedAt },
         },
         [...feeds.values()],
         fetchedAt,

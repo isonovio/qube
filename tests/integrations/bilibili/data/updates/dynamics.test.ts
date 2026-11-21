@@ -1,3 +1,4 @@
+import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -12,7 +13,6 @@ import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "../../fixtures.ts";
 import { readItems } from "../../read-items.ts";
-
 test("dynamic snapshots and account cursor commit together, preserve state, and reject stale or unknown accounts", async (context) => {
     const name = `qube-dynamics-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -29,7 +29,7 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     const next = {
         ...previous,
         revision: previous.revision + 1,
-        dynamicsEndAt: 100,
+        dynamics: { coverage: { startAt: 0, endAt: 100, olderOffset: null }, pending: null },
     };
     const partial = {
         ...snapshot(2000),
@@ -47,13 +47,21 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     assert.equal(saved?.status.state, "watch_later");
     assert.equal(saved?.metadata.title, "New title");
     assert.equal(saved?.metadata.publishedAt, original.metadata.publishedAt);
-    assert.equal(saved?.metadata.partsComplete, true);
-    assert.deepEqual((await loadBilibiliAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamicsEndAt, 100);
+    assert.equal((saved?.metadata).parts.complete, true);
+    assert.deepEqual((await loadBilibiliAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
     await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "1" }, next, []), /changed/);
     await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "unknown" }, next, []), /Confirm/);
     const fresh = { ...partial, id: videoKey("BVnew"), bvid: "BVnew" };
-    await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "1" }, { ...next, revision: 2, dynamicsEndAt: 200 }, [fresh, { ...fresh, id: "bad" }]), /identity/);
+    await assert.rejects(
+        applyDynamics(
+            storage,
+            { integration: "bilibili", id: "1" },
+            { ...next, revision: 2, dynamics: { coverage: { startAt: 0, endAt: 200, olderOffset: null }, pending: null } },
+            [fresh, { ...fresh, id: "bad" }],
+        ),
+        /identity/,
+    );
     assert.equal(await db.count("itemRecords"), 1);
-    assert.deepEqual((await loadBilibiliAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamicsEndAt, 100);
-    assert.equal((await db.get("feedRecords", original.creators[0]!.id))?.status?.followed, false);
+    assert.deepEqual((await loadBilibiliAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
+    assert.equal((await db.get("feedRecords", feedKey(original.creators[0]!.identity)))?.status?.followed, false);
 });

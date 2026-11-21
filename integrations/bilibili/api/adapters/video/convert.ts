@@ -18,7 +18,7 @@ export function videoSnapshot(metadata: VideoMetadata, fetchedAt: number): Video
         creators: metadata.creators.map((creator) => bilibiliUp(creator.identifier, creator.name, creator.thumbnailUrl)),
         creatorsComplete: true,
         parts: metadata.parts.map((part) => ({
-            identifier: part.identifier,
+            cid: part.identifier,
             title: part.title,
             position: part.page,
             durationSeconds: part.durationSeconds,

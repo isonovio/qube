@@ -31,7 +31,7 @@ for (const version of [9, 10]) {
         const db = await openLibrary(name);
         try {
             const { fetchedAt, ...metadata } = original.metadata;
-            assert.equal(db.version, 12);
+            assert.equal(db.version, 13);
             assert.deepEqual(await db.get("feedRecords", feedKey(original.identity)), { ...original, metadata, status: { ...original.status, metadataFetchedAt: fetchedAt } });
             assert.equal(await db.get("metadata", "revision"), version === 10 ? 42 : undefined);
         } finally {

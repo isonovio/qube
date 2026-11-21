@@ -15,7 +15,6 @@ import { replayBackups } from "../../../../src/data/backup/replay.ts";
 import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/updates/item.ts";
 import { setItemState } from "../../../../src/data/library/updates/item.ts";
 import { snapshot } from "../../../integrations/bilibili/fixtures.ts";
-
 test("consistent capture retains all domain collections and integration fields through compressed replay", async (context) => {
     const name = `qube-capture-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -28,7 +27,7 @@ test("consistent capture retains all domain collections and integration fields t
     await setItemState(storage, itemKey(video.identity), "watch_later");
     await storage.write(async (access) => {
         await access.saveCategory({ id: "category", name: "Category" });
-        const feed = (await access.loadFeed(video.metadata.creators[0]!.id))!;
+        const feed = (await access.loadFeed(feedKey(video.metadata.creators[0]!.identity)))!;
         await access.saveFeed({
             ...feed,
             status: {
@@ -44,7 +43,16 @@ test("consistent capture retains all domain collections and integration fields t
             metadata: { name: "Account" },
             status: {
                 revision: 9,
-                ...{ historyCursor: { max: 123 }, custom: ["retained"] },
+                ...{
+                    custom: ["retained"],
+                    history: {
+                        latestViewedAt: null,
+                        cursor: { max: 123 },
+                        seenCursors: [],
+                        pages: 0,
+                        stopReason: "",
+                    },
+                },
             },
         });
     });
@@ -73,7 +81,6 @@ test("consistent capture retains all domain collections and integration fields t
         false,
     );
 });
-
 test("a version-one backup chain can continue with aggregate item records and replay without duplicate legacy records", async () => {
     const { checksum } = await import("../../../../src/data/backup/format/checksum.ts");
     const chain = crypto.randomUUID();
@@ -98,11 +105,10 @@ test("a version-one backup chain can continue with aggregate item records and re
         chainId: chain,
         now: 1001,
     })!;
-    assert.equal(next.file.payload.version, 5);
+    assert.equal(next.file.payload.version, 6);
     assert.equal(next.file.payload.kind, "increment");
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });
-
 test("version-two feed backups continue with aggregate feed records and no legacy duplicates", async () => {
     const { checksum } = await import("../../../../src/data/backup/format/checksum.ts");
     const chain = crypto.randomUUID();
@@ -133,16 +139,32 @@ test("version-two feed backups continue with aggregate feed records and no legac
         chainId: chain,
         now: 1001,
     })!;
-    assert.equal(next.file.payload.version, 5);
+    assert.equal(next.file.payload.version, 6);
     assert.equal(next.file.payload.deleted.length, 2);
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });
-
 test("version-three backup chains continue with aggregate accounts without legacy duplicates", async () => {
     const { checksum } = await import("../../../../src/data/backup/format/checksum.ts");
     const chain = crypto.randomUUID();
     const id = '["bilibili","1"]';
-    const status = { revision: 4, historyCursor: { max: 10 } };
+    const status = {
+        revision: 4,
+        history: {
+            latestViewedAt: null,
+            cursor: { max: 10 },
+            seenCursors: [],
+            pages: 0,
+            stopReason: "",
+        },
+        followings: {
+            feedIds: [],
+            fetchedAt: null,
+        },
+        dynamics: {
+            coverage: null,
+            pending: null,
+        },
+    };
     const old = prepareSnapshot(
         [
             { collection: "accounts", id, value: { integration: "bilibili", accountId: "1", metadata: { name: "One" } } },
@@ -164,11 +186,10 @@ test("version-three backup chains continue with aggregate accounts without legac
         chainId: chain,
         now: 1001,
     })!;
-    assert.equal(next.file.payload.version, 5);
+    assert.equal(next.file.payload.version, 6);
     assert.equal(next.file.payload.deleted.length, 2);
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });
-
 test("version-four feed backups can continue after freshness moves into status", async () => {
     const { checksum } = await import("../../../../src/data/backup/format/checksum.ts");
     const chain = crypto.randomUUID();
@@ -188,6 +209,6 @@ test("version-four feed backups can continue after freshness moves into status",
         chainId: chain,
         now: 1001,
     })!;
-    assert.equal(next.file.payload.version, 5);
+    assert.equal(next.file.payload.version, 6);
     assert.deepEqual(replayBackups([await decodeBackup(await encodeBackup(old.file)), await decodeBackup(await encodeBackup(next.file))]), records);
 });

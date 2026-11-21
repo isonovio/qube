@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dynamicsVideos } from "../../../../../../integrations/bilibili/api/adapters/dynamics/page.ts";
 import { videoKey } from "../../../../../../integrations/bilibili/data/models/video.ts";
-
 test("repeated uploads merge collaborators and retain newest activity without inventing publication", () => {
     const upload = {
         bvid: "BVexample",
@@ -29,7 +28,7 @@ test("repeated uploads merge collaborators and retain newest activity without in
     );
     assert.equal(videos.length, 1);
     assert.deepEqual(
-        videos[0]?.creators.map((creator) => creator.mid),
+        videos[0]?.creators.map((creator) => creator.identity.id),
         ["10", "20"],
     );
     assert.equal(videos[0]?.id, videoKey("BVexample"));
