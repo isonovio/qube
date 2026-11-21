@@ -3,7 +3,11 @@ import { libraryStorage } from "../../../../src/app/services/storage/connection.
 import { feedVideosAccess } from "../../data/access/storage/feed-videos.ts";
 import type { BilibiliUp } from "../../data/models/feed.ts";
 import { runBilibiliLoad } from "../services/execution.ts";
-import { loadFeedVideosControl, type FeedVideoMode } from "./feed-videos.ts";
+import { loadFeedVideos } from "../sync/feed-videos/load.ts";
+import { loadAllFeedVideos } from "../sync/feed-videos/load-all.ts";
+import { refreshFeedVideos } from "../sync/feed-videos/refresh.ts";
+
+export type FeedVideoMode = "latest" | "older" | "all" | "refresh";
 
 export interface FeedVideoControl {
     readonly error: string;
@@ -20,7 +24,7 @@ export function createFeedVideoControl(feed: BilibiliUp, isBusy: () => boolean, 
         setBusy(true);
         try {
             await runBilibiliLoad(async () => {
-                await runLoad(mode);
+                if (!job.disposed()) await runLoad(mode);
             });
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not start loading videos.";
@@ -34,10 +38,13 @@ export function createFeedVideoControl(feed: BilibiliUp, isBusy: () => boolean, 
         error = "";
         try {
             const access = feedVideosAccess(await libraryStorage());
-            await loadFeedVideosControl(access, feed.id, mode, {
-                shouldStop: job.shouldStop,
-                progress: job.progress,
-            });
+            if (job.shouldStop()) return;
+            async function progress(count: number): Promise<void> {
+                job.progress(`${mode === "refresh" ? "Refreshed" : "Loaded"} ${count} videos.`);
+            }
+            if (mode === "refresh") await refreshFeedVideos(access, feed.id, progress, job.shouldStop);
+            else if (mode === "all") await loadAllFeedVideos(access, feed.id, progress, job.shouldStop);
+            else await progress(await loadFeedVideos(access, feed.id, mode === "latest"));
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not load feed videos.";
         } finally {

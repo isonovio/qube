@@ -19,7 +19,6 @@ function createRuntime(): IntegrationRuntime {
     let feed = $state.raw<FeedView | null>(null);
     let feedControl = $state.raw<FeedVideoControl | null>(null);
     let automaticStarted = false;
-    let stopTimer: (() => void) | undefined;
     const control = createBilibiliControl(
         () => busy,
         (value) => {
@@ -62,11 +61,10 @@ function createRuntime(): IntegrationRuntime {
         needsMetadata,
         loadMetadata,
         start() {
-            stopTimer = control.start();
+            control.start();
         },
         dispose() {
             cleanup();
-            stopTimer?.();
             control.dispose();
             feedControl?.dispose();
         },

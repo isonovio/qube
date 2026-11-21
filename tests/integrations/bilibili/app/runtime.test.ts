@@ -19,7 +19,8 @@ test("Bilibili dependencies preserve model, transport, persistence, and applicat
         "app/accounts": ["app/accounts", "api", "data/access", "data/models"],
         "app/sync": ["app/sync", "app/accounts", "api", "data/access", "data/models"],
         "app/metadata": ["app/metadata", "data/models"],
-        "app/services": ["app/services"],
+        "app/services": ["app/services", "data/models"],
+        "data/storage": ["data/storage", "data/models"],
         "app/controls": ["app/controls", "app/services", "app/sync", "app/accounts", "api", "data"],
         "app/presentation": ["app/presentation", "app/controls", "data/models"],
     };

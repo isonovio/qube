@@ -7,9 +7,11 @@ import { followingsAccess } from "../../data/access/storage/followings.ts";
 import { historyAccess } from "../../data/access/storage/history.ts";
 import { UnknownAccountError } from "../accounts/unknown-account.ts";
 import { runBilibiliLoad } from "../services/execution.ts";
-import { finishRefresh, readRefreshSchedule, refreshDue, refreshIntervalMs } from "../services/scheduling.ts";
-import { loadFollowingsControl } from "./followings.ts";
-import { loadHistoryControl } from "./history.ts";
+import { refreshDue, refreshOutcome, refreshIntervalMs } from "../services/scheduling.ts";
+import { readRefreshState, saveRefreshState } from "../../data/storage/refresh-state.ts";
+import { loadFollowings } from "../sync/followings/load.ts";
+import { loadHistory, type HistoryLoadResult } from "../sync/history/load.ts";
+import { loadAllHistory } from "../sync/history/load-all.ts";
 import { refreshUpdates } from "./refresh.ts";
 
 export type LoadMode = "recent" | "resume" | "all" | "feeds" | "refresh";
@@ -20,7 +22,7 @@ export interface BilibiliControl {
     load(mode: LoadMode, periodic?: boolean): Promise<void>;
     confirm(): Promise<void>;
     cancel(): void;
-    start(): () => void;
+    start(): void;
     dispose(): void;
 }
 
@@ -30,25 +32,31 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
 
     let pendingMode: LoadMode = "recent";
     const job = createJobControl("bilibili");
-    let automatic = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
 
     function periodic(): void {
-        if (!isBusy() && !pending && !job.disposed() && refreshDue(readRefreshSchedule(localStorage), Date.now())) void load("refresh", true);
+        if (!isBusy() && !pending && !job.disposed() && refreshDue(readRefreshState(localStorage), Date.now())) void load("refresh", true);
     }
 
-    function start(): () => void {
-        const timer = setInterval(periodic, refreshIntervalMs);
-        return () => clearInterval(timer);
+    function start(): void {
+        if (timer !== undefined || job.disposed()) return;
+        timer = setInterval(periodic, refreshIntervalMs);
+    }
+
+    function dispose(): void {
+        if (timer !== undefined) clearInterval(timer);
+        timer = undefined;
+        job.dispose();
     }
 
     async function load(mode: LoadMode, periodic = false): Promise<void> {
         if (isBusy() || job.disposed()) return;
-        automatic = periodic;
         setBusy(true);
         try {
             await runBilibiliLoad(async () => {
-                if (periodic && !refreshDue(readRefreshSchedule(localStorage), Date.now())) return;
-                await runLoad(mode);
+                if (job.disposed()) return;
+                if (periodic && !refreshDue(readRefreshState(localStorage), Date.now())) return;
+                await runLoad(mode, periodic);
             }, periodic);
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not start refresh.";
@@ -57,13 +65,14 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
         }
     }
 
-    async function runLoad(mode: LoadMode): Promise<void> {
+    async function runLoad(mode: LoadMode, automatic: boolean): Promise<void> {
         pending = null;
         pendingMode = mode;
         job.start("Loading Bilibili…", mode === "all" || mode === "feeds" || mode === "refresh");
         error = "";
         try {
             const storage = await libraryStorage();
+            if (job.shouldStop()) return;
             const context = {
                 shouldStop: job.shouldStop,
                 progress: job.progress,
@@ -81,8 +90,18 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
                     context,
                     automatic,
                 );
-            } else if (mode === "feeds") await loadFollowingsControl(followingsAccess(storage), context);
-            else await loadHistoryControl(historyAccess(storage), mode, context);
+            } else if (mode === "feeds") {
+                await loadFollowings(followingsAccess(storage), (loaded, total) => job.progress(`Loading followed feeds: ${loaded} / ${total}`), job.shouldStop);
+            } else {
+                const access = historyAccess(storage);
+                async function progress(result: HistoryLoadResult): Promise<void> {
+                    job.progress(
+                        result.accountStatus.historyStopReason || `${result.accountStatus.historyPages} history page(s) loaded for ${result.account.name ?? result.account.id}.`,
+                    );
+                }
+                if (mode === "all") await loadAllHistory(access, progress, job.shouldStop);
+                else await progress(await loadHistory(access, { mode }));
+            }
         } catch (cause) {
             if (cause instanceof UnknownAccountError) pending = cause.account;
             else error = [error, cause instanceof Error ? cause.message : "Could not load updates."].filter(Boolean).join(" ");
@@ -90,7 +109,7 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
             job.finish();
             if (mode === "refresh") {
                 try {
-                    finishRefresh(localStorage, Date.now(), pending ? "Account confirmation required." : error, job.shouldStop());
+                    saveRefreshState(localStorage, refreshOutcome(Date.now(), pending ? "Account confirmation required." : error, job.shouldStop()));
                 } catch {
                     error = [error, "Could not save refresh status."].filter(Boolean).join(" ");
                 }
@@ -99,12 +118,13 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
     }
 
     async function confirm(): Promise<void> {
-        if (!pending || isBusy()) return;
-        automatic = false;
+        if (!pending || isBusy() || job.disposed()) return;
         setBusy(true);
         error = "";
         try {
-            await approveAccount(await libraryStorage(), { integration: "bilibili", id: pending.id }, pending.name);
+            const storage = await libraryStorage();
+            if (job.disposed()) return;
+            await approveAccount(storage, { integration: "bilibili", id: pending.id }, pending.name);
             pending = null;
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not save account.";
@@ -118,7 +138,7 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
         load,
         confirm,
         start,
-        dispose: job.dispose,
+        dispose,
         cancel: () => {
             pending = null;
         },

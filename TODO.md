@@ -1,4 +1,3 @@
-- [ ] Bilibili plan step 3 — clarify app ownership: consolidate thin control wrappers with their owning controls, separate persisted refresh state from scheduling policy, and give timers and cancellation one lifecycle owner.
 - [ ] Bilibili plan step 4 — review structured persisted models: account followings/history/dynamics state, feed upload synchronization state, coherent video field groups, and creator identity alignment with the Identity/Metadata/Status/Record pattern.
 - [ ] Bilibili plan step 5 — implement the agreed model shapes with database migration and older-backup handling; test preservation of cursors, playback evidence, user choices, and integration-specific fields.
 - [ ] Bilibili plan step 6 — verify the complete refactor and migrations in Brave; remove migration compatibility only after explicit reload/behavior confirmation.
