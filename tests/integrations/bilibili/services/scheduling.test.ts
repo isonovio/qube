@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readRefreshSchedule, finishRefresh, refreshDue } from "../../../integrations/bilibili/scheduling.ts";
+import { finishRefresh, readRefreshSchedule, refreshDue } from "../../../../integrations/bilibili/services/scheduling.ts";
 
 function memory(initial: string | null = null) {
     let value = initial;

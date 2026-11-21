@@ -1,13 +1,13 @@
 import "fake-indexeddb/auto";
+import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deleteDB } from "idb";
+import { applyFollowedFeeds, followingsAccess } from "../../../../integrations/bilibili/data/followings.ts";
+import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
+import { approveAccount } from "../../../../src/data/library/updates/account.ts";
+import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { approveAccount } from "../../../../src/data/library/updates/account.ts";
-import { applyFollowedFeeds, followingsAccess } from "../../../../integrations/bilibili/data/followings.ts";
-import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
-import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
 
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-followings-${crypto.randomUUID()}`);

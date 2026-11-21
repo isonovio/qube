@@ -5,7 +5,7 @@ import { openDB, deleteDB } from "idb";
 import { openLibrary } from "../../../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../../../src/data/storage/indexeddb/storage.ts";
 import { itemKey } from "../../../../../../src/data/models/item.ts";
-import { reconcileMetadata } from "../../../../../../integrations/bilibili/models/video-refresh.ts";
+import { reconcileMetadata } from "../../../../../../integrations/bilibili/reconciliation/metadata.ts";
 import { snapshot, status } from "../../../../../integrations/bilibili/fixtures.ts";
 
 async function legacyDatabase(name: string, corrupt = false) {

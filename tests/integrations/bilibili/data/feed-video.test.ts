@@ -1,19 +1,19 @@
-import { bilibiliRecord } from "../../../../integrations/bilibili/data/record.ts";
-import { videoId } from "../../../../integrations/bilibili/models/video.ts";
-import { loadFeedVideos } from "../../../../integrations/bilibili/adapters/feed-videos.ts";
-import { loadAllFeedVideos } from "../../../../integrations/bilibili/adapters/load-all-feed-videos.ts";
-import { refreshFeedVideos } from "../../../../integrations/bilibili/adapters/refresh-feed-videos.ts";
 import "fake-indexeddb/auto";
+import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deleteDB } from "idb";
+import { loadAllFeedVideos } from "../../../../integrations/bilibili/adapters/feed-videos/load-all.ts";
+import { loadFeedVideos } from "../../../../integrations/bilibili/adapters/feed-videos/load.ts";
+import { refreshFeedVideos } from "../../../../integrations/bilibili/adapters/feed-videos/refresh.ts";
+import { applyFeedVideos, feedVideosAccess } from "../../../../integrations/bilibili/data/feed-video.ts";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import { bilibiliRecord } from "../../../../integrations/bilibili/data/record.ts";
+import type { BilibiliUpStatus } from "../../../../integrations/bilibili/models/feed.ts";
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
+import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
+import { setItemState } from "../../../../src/data/library/updates/item.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
-import { setItemState } from "../../../../src/data/library/updates/item.ts";
-import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
-import { applyFeedVideos, feedVideosAccess } from "../../../../integrations/bilibili/data/feed-video.ts";
-import type { BilibiliUpStatus } from "../../../../integrations/bilibili/models/feed.ts";
 import { snapshot } from "../fixtures.ts";
 
 test("loading by selected feed identity keeps UI proxies out of persisted snapshots", async (context) => {

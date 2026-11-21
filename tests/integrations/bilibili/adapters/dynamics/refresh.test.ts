@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { refreshDynamics, type DynamicsAccess } from "../../../../integrations/bilibili/adapters/dynamics.ts";
-import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
+import { refreshDynamics } from "../../../../../integrations/bilibili/adapters/dynamics/refresh.ts";
+import { type DynamicsAccess } from "../../../../../integrations/bilibili/contracts/dynamics.ts";
+import type { BilibiliAccountStatus } from "../../../../../integrations/bilibili/models/account.ts";
 
 const now = 1800000000000;
 const day = 86400000;

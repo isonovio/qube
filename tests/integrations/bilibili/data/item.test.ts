@@ -1,15 +1,16 @@
-import { feedKey } from "../../../../src/data/models/feed.ts";
-import { itemKey } from "../../../../src/data/models/item.ts";
-import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import "fake-indexeddb/auto";
+import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deleteDB } from "idb";
-import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import { saveItem, setItemState, setItemStates } from "../../../../src/data/library/updates/item.ts";
-import { saveVideoSnapshot, loadSavedItems } from "../../../../integrations/bilibili/data/item.ts";
+import { feedKey } from "../../../../src/data/models/feed.ts";
+import { itemKey } from "../../../../src/data/models/item.ts";
+import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
+import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "../fixtures.ts";
+import { readItems } from "../read-items.ts";
 
 test("metadata reconciliation preserves edits and status extensions, then reopens only for new parts", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
@@ -80,7 +81,7 @@ test("partial and complete creator snapshots reconcile stored creator membership
     next.creators = [];
     next.creatorsComplete = false;
     await saveVideoSnapshot(createStorage(db), next);
-    assert.deepEqual((await loadSavedItems(createStorage(db)))[0]!.metadata.creators, saved.metadata.creators);
+    assert.deepEqual((await readItems(createStorage(db)))[0]!.metadata.creators, saved.metadata.creators);
     next.fetchedAt = 3000;
     next.creatorsComplete = true;
     next.creators = [
@@ -96,7 +97,7 @@ test("partial and complete creator snapshots reconcile stored creator membership
         },
     ];
     await saveVideoSnapshot(createStorage(db), next);
-    assert.deepEqual((await loadSavedItems(createStorage(db)))[0]!.metadata.creators, next.creators);
+    assert.deepEqual((await readItems(createStorage(db)))[0]!.metadata.creators, next.creators);
     assert.equal(await db.count("feedRecords"), 2);
 });
 

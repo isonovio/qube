@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fetchAccountHistoryPage } from "../../../../integrations/bilibili/adapters/account-history.ts";
+import { fetchAccountHistoryPage } from "../../../../../integrations/bilibili/adapters/history/account-page.ts";
 
 const cursor = { max: 123, viewAt: 1700000000, business: "archive" };
 const page = { code: 0, data: { list: [], cursor: {} } };

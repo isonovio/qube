@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
-import { reconcileStatus } from "../../../../integrations/bilibili/models/video-status.ts";
 import type { BilibiliVideoStatus, PartProgress } from "../../../../integrations/bilibili/models/video.ts";
+import { reconcileMetadata } from "../../../../integrations/bilibili/reconciliation/metadata.ts";
+import { reconcileStatus } from "../../../../integrations/bilibili/reconciliation/status.ts";
 import { snapshot, status } from "../fixtures.ts";
 
 function progress(positionSeconds: number | null, durationSeconds: number | null, viewedAt: number = 1500, completionReported: boolean = false): PartProgress {

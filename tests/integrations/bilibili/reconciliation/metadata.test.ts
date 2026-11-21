@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
-import { videoId } from "../../../../integrations/bilibili/models/video.ts";
-import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
+import { videoSnapshot } from "../../../../integrations/bilibili/adapters/video/convert.ts";
 import { normalizeVideo } from "../../../../integrations/bilibili/apis/video.ts";
-import { videoSnapshot } from "../../../../integrations/bilibili/adapters/video-snapshot.ts";
+import { bilibiliUp } from "../../../../integrations/bilibili/models/feed.ts";
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
+import { reconcileMetadata } from "../../../../integrations/bilibili/reconciliation/metadata.ts";
 import { createFeedStatus } from "../../../../src/data/models/feed.ts";
 import { snapshot } from "../fixtures.ts";
 

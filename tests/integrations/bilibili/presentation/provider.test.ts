@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bilibiliLibrary } from "../../../../integrations/bilibili/presentation/provider.ts";
 import type { BilibiliUpStatus } from "../../../../integrations/bilibili/models/feed.ts";
+import { bilibiliLibrary } from "../../../../integrations/bilibili/presentation/provider.ts";
 
 test("feed loading state is projected into status without duplicating it in persisted data", () => {
     for (const [cursor, expected] of [

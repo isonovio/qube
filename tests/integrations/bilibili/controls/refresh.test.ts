@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { UnknownAccountError } from "../../../../integrations/bilibili/adapters/account/unknown-account.ts";
 import { refreshUpdates, type RefreshAccess, type RefreshContext } from "../../../../integrations/bilibili/controls/refresh.ts";
-import { UnknownAccountError } from "../../../../integrations/bilibili/adapters/account-history.ts";
 
 function setup() {
     const messages: string[] = [];

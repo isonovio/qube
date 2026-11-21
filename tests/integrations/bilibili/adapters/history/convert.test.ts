@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { historyStatus } from "../../../../integrations/bilibili/adapters/history-update.ts";
-import { reconcileStatus } from "../../../../integrations/bilibili/models/video-status.ts";
-import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
-import { snapshot, status } from "../fixtures.ts";
-import type { HistoryRecord } from "../../../../integrations/bilibili/apis/history.ts";
+import { historyStatus } from "../../../../../integrations/bilibili/adapters/history/convert.ts";
+import type { HistoryRecord } from "../../../../../integrations/bilibili/apis/history.ts";
+import { reconcileMetadata } from "../../../../../integrations/bilibili/reconciliation/metadata.ts";
+import { reconcileStatus } from "../../../../../integrations/bilibili/reconciliation/status.ts";
+import { snapshot, status } from "../../fixtures.ts";
 
 const row: HistoryRecord = {
     identifier: "BVexample",

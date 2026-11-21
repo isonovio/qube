@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadFollowings, type FollowingsAccess } from "../../../../integrations/bilibili/adapters/followings.ts";
-import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
+import { loadFollowings } from "../../../../../integrations/bilibili/adapters/followings/load.ts";
+import { type FollowingsAccess } from "../../../../../integrations/bilibili/contracts/followings.ts";
+import type { BilibiliAccountStatus } from "../../../../../integrations/bilibili/models/account.ts";
 
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
 function page(ids: number[], total: number) {

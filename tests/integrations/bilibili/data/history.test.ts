@@ -1,17 +1,22 @@
-import { videoId } from "../../../../integrations/bilibili/models/video.ts";
-import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
+import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deleteDB } from "idb";
+import { historyItem, historyStatus } from "../../../../integrations/bilibili/adapters/history/convert.ts";
+import { loadHistory, nextAccountStatus } from "../../../../integrations/bilibili/adapters/history/load.ts";
+import type { HistoryPage } from "../../../../integrations/bilibili/apis/history.ts";
+import { applyVideoUpdates, historyAccess } from "../../../../integrations/bilibili/data/history.ts";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
+import type { Storage } from "../../../../src/data/library/access.ts";
+import { approveAccount } from "../../../../src/data/library/updates/account.ts";
+import { setItemState } from "../../../../src/data/library/updates/item.ts";
+import { itemKey } from "../../../../src/data/models/item.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { approveAccount } from "../../../../src/data/library/updates/account.ts";
-import { applyVideoUpdates, historyAccess } from "../../../../integrations/bilibili/data/source.ts";
-import { loadHistory, nextAccountStatus } from "../../../../integrations/bilibili/adapters/history.ts";
-import { historyItem, historyStatus } from "../../../../integrations/bilibili/adapters/history-update.ts";
-import type { Storage } from "../../../../src/data/library/access.ts";
-import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
+import { snapshot } from "../fixtures.ts";
+import { readItems } from "../read-items.ts";
 
 async function applyPage(storage: Storage, accountId: string, page: HistoryPage, previous: BilibiliAccountStatus | null, restart: boolean, fetchedAt: number) {
     const stored = await historyAccess(storage).loadAccountStatus({
@@ -38,10 +43,6 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     );
     return next;
 }
-import { loadSavedItems, saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
-import { setItemState } from "../../../../src/data/library/updates/item.ts";
-import type { HistoryPage } from "../../../../integrations/bilibili/apis/history.ts";
-import { snapshot } from "../fixtures.ts";
 
 function page(): HistoryPage {
     return {
@@ -82,7 +83,7 @@ async function setup(context: { after: (fn: () => Promise<void>) => void }) {
 test("history, account checkpoint and flags survive reopening; repeated imports deduplicate", async (context) => {
     const { db, storage } = await setup(context);
     const first = await applyPage(storage, "1", page(), null, true, 2000);
-    let [record] = await loadSavedItems(storage);
+    let [record] = await readItems(storage);
     assert.equal(record!.status.state, "unwatched");
     assert.equal(record!.metadata.publishedAt, null);
     assert.equal(record!.metadata.partsComplete, false);
@@ -93,7 +94,7 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
     db.close();
     const reopened = await openLibrary(db.name);
     context.after(() => reopened.close());
-    [record] = await loadSavedItems(createStorage(reopened));
+    [record] = await readItems(createStorage(reopened));
     assert.equal(record!.status.state, "ignored");
     assert.equal(Object.keys(record!.status.parts).length, 1);
     assert.deepEqual((await reopened.get("accountRecords", '["bilibili","1"]'))?.status, next);
@@ -108,7 +109,7 @@ test("history preserves richer metadata and watch later; accounts share items bu
     const otherPage = page();
     otherPage.nextCursor!.max = 8;
     await applyPage(storage, "2", otherPage, null, true, 3000);
-    const [record] = await loadSavedItems(storage);
+    const [record] = await readItems(storage);
     assert.deepEqual(record!.metadata, saved.metadata);
     assert.equal(record!.status.state, "watch_later");
     assert.equal(record!.status.parts["101"]!.reportedCompletedAt, 1000);
@@ -161,7 +162,7 @@ test("repeated and empty pages stop without deleting retained history", async (c
         4000,
     );
     assert.equal(empty.historyCursor, null);
-    assert.equal((await loadSavedItems(storage)).length, 1);
+    assert.equal((await readItems(storage)).length, 1);
 });
 
 test("concurrent page imports accept one checkpoint advance", async (context) => {
@@ -197,12 +198,12 @@ test("history fills a missing thumbnail without overwriting richer metadata or a
     const source = page();
     source.records[0]!.thumbnailUrl = "https://i0.hdslb.com/history.jpg";
     const first = await applyPage(storage, "1", source, null, true, 2000);
-    let [record] = await loadSavedItems(storage);
+    let [record] = await readItems(storage);
     assert.equal(record!.metadata.thumbnailUrl, source.records[0]!.thumbnailUrl);
     assert.equal(record!.metadata.title, saved.metadata.title);
     assert.equal(record!.metadata.publishedAt, saved.metadata.publishedAt);
     source.records[0]!.thumbnailUrl = "https://i0.hdslb.com/older.jpg";
     await applyPage(storage, "1", source, first, true, 3000);
-    [record] = await loadSavedItems(storage);
+    [record] = await readItems(storage);
     assert.equal(record!.metadata.thumbnailUrl, "https://i0.hdslb.com/history.jpg");
 });

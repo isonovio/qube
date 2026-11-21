@@ -1,16 +1,17 @@
-import { videoId } from "../../../../integrations/bilibili/models/video.ts";
 import "fake-indexeddb/auto";
+import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deleteDB } from "idb";
+import { loadBilibiliAccountStatus } from "../../../../integrations/bilibili/data/account.ts";
+import { applyDynamics } from "../../../../integrations/bilibili/data/dynamics.ts";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import { videoId } from "../../../../integrations/bilibili/models/video.ts";
+import { approveAccount } from "../../../../src/data/library/updates/account.ts";
+import { setItemState } from "../../../../src/data/library/updates/item.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { approveAccount } from "../../../../src/data/library/updates/account.ts";
-import { loadBilibiliAccountStatus } from "../../../../integrations/bilibili/data/source.ts";
-import { applyDynamics } from "../../../../integrations/bilibili/data/dynamics.ts";
-import { saveVideoSnapshot, loadSavedItems } from "../../../../integrations/bilibili/data/item.ts";
-import { setItemState } from "../../../../src/data/library/updates/item.ts";
 import { snapshot } from "../fixtures.ts";
+import { readItems } from "../read-items.ts";
 
 test("dynamic snapshots and account cursor commit together, preserve state, and reject stale or unknown accounts", async (context) => {
     const name = `qube-dynamics-${crypto.randomUUID()}`;
@@ -42,7 +43,7 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
         },
     };
     await applyDynamics(storage, { integration: "bilibili", id: "1" }, next, [partial]);
-    const [saved] = await loadSavedItems(storage);
+    const [saved] = await readItems(storage);
     assert.equal(saved?.status.state, "watch_later");
     assert.equal(saved?.metadata.title, "New title");
     assert.equal(saved?.metadata.publishedAt, original.metadata.publishedAt);

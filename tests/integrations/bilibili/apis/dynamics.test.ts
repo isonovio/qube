@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeDynamics, fetchDynamics } from "../../../../integrations/bilibili/apis/dynamics.ts";
+import { fetchDynamics, normalizeDynamics } from "../../../../integrations/bilibili/apis/dynamics.ts";
 
 function entry(id: string, bvid: string = "BVexample") {
     return {

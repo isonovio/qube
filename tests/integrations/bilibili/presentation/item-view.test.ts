@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { itemView } from "../../../../integrations/bilibili/presentation/item-view.ts";
-import { reconcileMetadata } from "../../../../integrations/bilibili/models/video-refresh.ts";
 import { videoIdentity } from "../../../../integrations/bilibili/models/video.ts";
+import { itemView } from "../../../../integrations/bilibili/presentation/item-view.ts";
+import { reconcileMetadata } from "../../../../integrations/bilibili/reconciliation/metadata.ts";
 import { snapshot, status } from "../fixtures.ts";
 
 function record() {

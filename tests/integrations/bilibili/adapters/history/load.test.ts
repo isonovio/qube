@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type HistoryAccess } from "../../../../integrations/bilibili/adapters/history.ts";
-import { loadAllHistory } from "../../../../integrations/bilibili/adapters/load-all-history.ts";
-import { refreshHistory } from "../../../../integrations/bilibili/adapters/refresh-history.ts";
-import type { BilibiliAccountStatus } from "../../../../integrations/bilibili/models/account.ts";
+import { loadAllHistory } from "../../../../../integrations/bilibili/adapters/history/load-all.ts";
+import { refreshHistory } from "../../../../../integrations/bilibili/adapters/history/refresh.ts";
+import { type HistoryAccess } from "../../../../../integrations/bilibili/contracts/history.ts";
+import type { BilibiliAccountStatus } from "../../../../../integrations/bilibili/models/account.ts";
 
 function access() {
     let status: BilibiliAccountStatus = {
@@ -244,7 +244,7 @@ test("failed catch-up retains its boundary and rejects a repeated source cursor"
 });
 
 test("older-history requests reject another account's cursor before fetching history", async (context) => {
-    const { loadHistory } = await import("../../../../integrations/bilibili/adapters/history.ts");
+    const { loadHistory } = await import("../../../../../integrations/bilibili/adapters/history/load.ts");
     const state = access();
     const requested: string[] = [];
     context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {

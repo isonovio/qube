@@ -1,3 +1,4 @@
+- [ ] Verify the Bilibili restructuring in Brave: account confirmation, manual/periodic refresh, history/followings/dynamics loading, per-feed loading, metadata enrichment, and stop/error reporting.
 - [ ] Verify the UI cleanup in Brave: Chinese input confirmation does not submit, secondary-action popovers stay visible near sidebar edges and support keyboard/Escape dismissal, card selection and status colors remain correct, and virtualized scrolling/resizing and header spacing are preserved.
 - [ ] Verify the generalized queue header in Brave: separate priority row, category secondary actions through the disclosure popover, creation/rename/removal, search/status/multiselect controls, sticky layout and virtualized scrolling.
 - [ ] Verify unified filters in Brave: All/followed feed scope, priority/category/feed pages and headers, category rename/remove/create, optional counts, exact search and status counts, multiselect targets, and sidebar collapse/show-all behavior.

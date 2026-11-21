@@ -1,13 +1,13 @@
-import { itemKey } from "../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
+import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deleteDB } from "idb";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
 import { type CommittedUpdate } from "../../../../src/data/library/changes.ts";
-import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
-import { loadSavedItems, saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
 import { setItemStates } from "../../../../src/data/library/updates/item.ts";
+import { itemKey } from "../../../../src/data/models/item.ts";
+import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
+import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "../../../integrations/bilibili/fixtures.ts";
 
 test("changes describe committed records and failed batches publish nothing", async (context) => {
@@ -44,39 +44,4 @@ test("changes describe committed records and failed batches publish nothing", as
     assert.equal(events[1]!.revision, 2);
     assert.equal(events[1]!.items.upserts[0]!.status.state, "watch_later");
     assert.equal(await storage.revision(), 2);
-});
-
-test("targeted reload reads only requested IDs and returns persisted state", async (context) => {
-    const name = `qube-targeted-${crypto.randomUUID()}`;
-    const db = await openLibrary(name);
-    context.after(async () => {
-        db.close();
-        await deleteDB(name);
-    });
-    const storage = createStorage(db);
-    const saved = await saveVideoSnapshot(storage, snapshot());
-    await setItemStates(storage, [itemKey(saved.identity)], "ignored");
-    const reads: string[] = [];
-    const records = await loadSavedItems(
-        {
-            ...storage,
-            read: (operation) =>
-                storage.read((access) =>
-                    operation({
-                        ...access,
-                        async loadItemRecords() {
-                            throw new Error("Full library read");
-                        },
-                        async loadItemRecord(id) {
-                            reads.push(id);
-                            return access.loadItemRecord(id);
-                        },
-                    }),
-                ),
-        },
-        new Set([itemKey(saved.identity), "missing"]),
-    );
-    assert.deepEqual(reads, [itemKey(saved.identity), "missing"]);
-    assert.equal(records.length, 1);
-    assert.equal(records[0]!.status.state, "ignored");
 });

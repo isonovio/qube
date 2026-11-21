@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createMetadataQueue } from "../../../../../src/app/services/metadata/queue.ts";
 import type { AppItemRecord } from "../../../../../integrations/bilibili/data/item.ts";
-import { reconcileMetadata } from "../../../../../integrations/bilibili/models/video-refresh.ts";
+import { reconcileMetadata } from "../../../../../integrations/bilibili/reconciliation/metadata.ts";
 import { snapshot, status } from "../../../../integrations/bilibili/fixtures.ts";
 
 function record(id: string): AppItemRecord {
