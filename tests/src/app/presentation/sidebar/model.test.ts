@@ -17,7 +17,7 @@ const hooks = registerHooks({
         };
     },
 });
-const { createSidebarModel } = await import("../../../../../src/app/presentation/sidebar/model.svelte.ts");
+const { createSidebarViewModel } = await import("../../../../../src/app/presentation/sidebar/model.svelte.ts");
 hooks.deregister();
 
 test("sidebar uses ordinary entries and groups, retains category tools, and selects page context", () => {
@@ -36,7 +36,7 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     };
     const library = { feeds: [feed], items: [item], categories: [{ id: "science", name: "Science" }] };
     let selected = allPage();
-    const sidebar = createSidebarModel(
+    const sidebar = createSidebarViewModel(
         library,
         () => selected,
         (page) => {
