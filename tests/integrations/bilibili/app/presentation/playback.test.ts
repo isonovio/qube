@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { videoProgress } from "../../../../../integrations/bilibili/app/presentation/playback.ts";
+import { reconcileVideoMetadata } from "../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
+import { formatDuration } from "../../../../../src/app/presentation/queue/items/playback.ts";
+import { snapshot, status } from "../../fixtures.ts";
+
+function setup() {
+    const item = reconcileVideoMetadata(null, snapshot());
+    const state = status(item);
+    state.parts["101"] = {
+        latestPlayback: {
+            viewedAt: 2000,
+            positionSeconds: 30,
+            durationSeconds: 60,
+            completionReported: false,
+        },
+        completedAt: null,
+    };
+    return { item, state };
+}
+
+test("multipart progress sums recorded positions and keeps individual fractions", () => {
+    const { item, state } = setup();
+    const progress = videoProgress(item, state);
+    assert.equal(progress.watched, 30);
+    assert.equal(progress.total, 180);
+    assert.deepEqual(
+        progress.segments.map((part) => part.fraction),
+        [0.5, 0],
+    );
+    state.state = "watched";
+    assert.deepEqual(videoProgress(item, state), progress);
+});
+
+test("reported completion displays a full part without changing stored watched state", () => {
+    const { item, state } = setup();
+    state.parts["101"]!.latestPlayback!.completionReported = true;
+    state.parts["101"]!.latestPlayback!.positionSeconds = null;
+    state.parts["101"]!.latestPlayback!.completionVerified = false;
+    const progress = videoProgress(item, state);
+    assert.equal(progress.segments[0]!.fraction, 1);
+    assert.equal(progress.watched, 60);
+    assert.equal(progress.total, 180);
+    assert.equal(state.state, "unwatched");
+    assert.equal(state.parts["101"]!.completedAt, null);
+});
+
+test("stale or mismatched playback is not presented as current progress", () => {
+    const { item, state } = setup();
+    item.parts[0]!.contentChangedAt = 3000;
+    assert.equal(videoProgress(item, state).watched, null);
+    item.parts[0]!.contentChangedAt = null;
+    state.parts["101"]!.latestPlayback!.durationSeconds = 90;
+    assert.equal(videoProgress(item, state).segments[0]!.fraction, null);
+    state.parts["101"]!.latestPlayback!.durationSeconds = 60;
+    state.parts["101"]!.latestPlayback!.positionSeconds = 80;
+    assert.equal(videoProgress(item, state).segments[0]!.fraction, null);
+});
+
+test("retired parts are excluded and active parts follow metadata order", () => {
+    const { item, state } = setup();
+    item.parts[0]!.active = false;
+    const progress = videoProgress(item, state);
+    assert.equal(progress.total, 120);
+    assert.equal(progress.watched, 0);
+    assert.deepEqual(
+        progress.segments.map((segment) => segment.id),
+        ["202"],
+    );
+});
+
+test("missing metadata uses known part evidence without claiming a complete inventory", () => {
+    const { item, state } = setup();
+    item.parts = [];
+    item.partsComplete = false;
+    const progress = videoProgress(item, state);
+    assert.equal(progress.completeInventory, false);
+    assert.equal(progress.total, 60);
+    assert.equal(progress.watched, 30);
+    state.parts = {};
+    assert.equal(videoProgress(item, state).total, null);
+    state.unattributedPlayback = {
+        viewedAt: 2000,
+        positionSeconds: 15,
+        durationSeconds: null,
+        completionReported: false,
+    };
+    assert.equal(videoProgress(item, state).watched, 15);
+    assert.equal(videoProgress(item, state).total, null);
+});
+
+test("duration labels cover seconds, minutes, hours, and unknown values", () => {
+    assert.equal(formatDuration(0), "0:00");
+    assert.equal(formatDuration(65.9), "1:05");
+    assert.equal(formatDuration(3661), "1:01:01");
+    assert.equal(formatDuration(null), "—");
+    assert.equal(formatDuration(NaN), "—");
+});

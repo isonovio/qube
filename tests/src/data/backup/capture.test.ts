@@ -12,7 +12,7 @@ import { collections, recordKey } from "../../../../src/data/backup/models/recor
 import { decodeBackup, encodeBackup } from "../../../../src/data/backup/format/codec.ts";
 import { prepareSnapshot } from "../../../../src/data/backup/planning/snapshot.ts";
 import { replayBackups } from "../../../../src/data/backup/replay.ts";
-import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/updates/item.ts";
 import { setItemState } from "../../../../src/data/library/updates/item.ts";
 import { snapshot } from "../../../integrations/bilibili/fixtures.ts";
 

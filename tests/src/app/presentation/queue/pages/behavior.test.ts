@@ -26,7 +26,7 @@ import { groupFeeds } from "../../../../../../src/app/services/library/queries/f
 import { priorities } from "../../../../../../src/app/presentation/filters/choices.ts";
 import type { FeedView } from "../../../../../../src/app/contracts/library.ts";
 type AppFeedRecord = FeedView;
-import { bilibiliUp } from "../../../../../../integrations/bilibili/models/feed.ts";
+import { bilibiliUp } from "../../../../../../integrations/bilibili/data/models/feed.ts";
 
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {
     const creator = bilibiliUp(id, name);

@@ -1,13 +1,13 @@
-import { needsMetadata } from "../../../../../integrations/bilibili/data/metadata.ts";
+import { needsMetadata } from "../../../../../integrations/bilibili/app/metadata/policy.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createMetadataQueue } from "../../../../../src/app/services/metadata/queue.ts";
-import type { AppItemRecord } from "../../../../../integrations/bilibili/data/item.ts";
-import { reconcileMetadata } from "../../../../../integrations/bilibili/reconciliation/metadata.ts";
+import type { BilibiliVideoRecord } from "../../../../../integrations/bilibili/data/updates/item.ts";
+import { reconcileVideoMetadata } from "../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { snapshot, status } from "../../../../integrations/bilibili/fixtures.ts";
 
-function record(id: string): AppItemRecord {
-    const item = reconcileMetadata(null, snapshot());
+function record(id: string): BilibiliVideoRecord {
+    const item = reconcileVideoMetadata(null, snapshot());
     return { identity: { integration: "bilibili", id }, metadata: item, status: status(item) };
 }
 

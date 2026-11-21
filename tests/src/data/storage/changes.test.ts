@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/item.ts";
+import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/updates/item.ts";
 import { type CommittedUpdate } from "../../../../src/data/library/changes.ts";
 import { setItemStates } from "../../../../src/data/library/updates/item.ts";
 import { itemKey } from "../../../../src/data/models/item.ts";

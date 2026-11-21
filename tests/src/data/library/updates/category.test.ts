@@ -7,7 +7,7 @@ import { createStorage } from "../../../../../src/data/storage/indexeddb/storage
 import { addCategory, renameCategory, removeCategory } from "../../../../../src/data/library/updates/category.ts";
 import { sortedCategories } from "../../../../../src/data/library/queries/categories.ts";
 import { saveFeedMetadata, setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
-import { bilibiliUp, upFeed } from "../../../../../integrations/bilibili/models/feed.ts";
+import { bilibiliUp, upFeed } from "../../../../../integrations/bilibili/data/models/feed.ts";
 
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-categories-${crypto.randomUUID()}`);

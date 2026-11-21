@@ -5,7 +5,7 @@ import { openDB, deleteDB } from "idb";
 import { openLibrary } from "../../../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../../../src/data/storage/indexeddb/storage.ts";
 import { itemKey } from "../../../../../../src/data/models/item.ts";
-import { reconcileMetadata } from "../../../../../../integrations/bilibili/reconciliation/metadata.ts";
+import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { snapshot, status } from "../../../../../integrations/bilibili/fixtures.ts";
 
 async function legacyDatabase(name: string, corrupt = false) {
@@ -23,7 +23,7 @@ async function legacyDatabase(name: string, corrupt = false) {
             db.createObjectStore("accountStatuses", { keyPath: ["integration", "accountId"] });
         },
     });
-    const metadata = reconcileMetadata(null, snapshot());
+    const metadata = reconcileVideoMetadata(null, snapshot());
     for (const creator of metadata.creators) creator.id = `bilibili:up:${creator.mid}`;
     const userState = status(metadata);
     userState.state = "watch_later";
