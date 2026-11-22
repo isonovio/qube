@@ -1,4 +1,5 @@
 import type { IntegrationDefinition, IntegrationRuntime } from "#src/app/contracts/integration.ts";
+import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { type FeedIdentity, feedKey } from "#src/data/models/feed.ts";
 import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
@@ -17,13 +18,14 @@ export const bilibiliIntegration: IntegrationDefinition = {
     create: createRuntime,
 };
 
-function createRuntime(library: Library): IntegrationRuntime {
+function createRuntime(library: Library, jobs: Jobs): IntegrationRuntime {
     let busy = $state(false);
     let feed = $state.raw<FeedIdentity | null>(null);
     let feedControl = $state.raw<FeedVideoControl | null>(null);
     let automaticStarted = false;
     const control = createBilibiliControl(
         library,
+        jobs,
         () => busy,
         (value) => {
             busy = value;
@@ -52,6 +54,7 @@ function createRuntime(library: Library): IntegrationRuntime {
             feedControl = next
                 ? createFeedVideoControl(
                       library,
+                      jobs,
                       next,
                       () => busy,
                       (value) => {

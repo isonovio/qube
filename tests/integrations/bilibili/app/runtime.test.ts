@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
+import { createJobs } from "#src/app/services/jobs/state.svelte.ts";
 import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { feedKey } from "#src/data/models/feed.ts";
@@ -80,7 +81,7 @@ test("feed controls use current library state with identity-only inputs and a na
             throw new Error("unexpected write");
         },
     };
-    const runtime = bilibiliIntegration.create(library);
+    const runtime = bilibiliIntegration.create(library, createJobs());
     try {
         const view = createLibraryRegistry([bilibiliIntegration.library]).projectFeed(record);
         assert.equal("uploads" in view.status, false);

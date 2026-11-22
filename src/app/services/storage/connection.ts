@@ -3,31 +3,39 @@ import type { RecordMigration } from "#src/data/library/record-migration.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 
-import { publishCommittedUpdate } from "./notifications.ts";
+import { type CommitListener, createCommitNotifications } from "./notifications.ts";
 
-let migrations: readonly RecordMigration[] = [];
-export function configureRecordMigrations(value: readonly RecordMigration[]): void {
-    migrations = value;
+export interface StorageConnection {
+    storage(): Promise<Storage>;
+    // Commits from this dashboard and from other tabs, in revision order when none is missed.
+    subscribe(listener: CommitListener): () => void;
+    start(): void;
+    dispose(): void;
 }
 
-let connection: Promise<Storage> | undefined;
+export function createStorageConnection(migrations: readonly RecordMigration[]): StorageConnection {
+    let opening: Promise<Storage> | undefined;
+    const notifications = createCommitNotifications(storage);
 
-export function libraryStorage(): Promise<Storage> {
-    connection ??= openLibrary("qube", migrations)
-        .then((db) => {
-            const storage = createStorage(db);
-            const unsubscribe = storage.subscribe(publishCommittedUpdate);
-            function closed(): void {
-                unsubscribe();
-                connection = undefined;
-            }
-            db.addEventListener("versionchange", closed);
-            db.addEventListener("close", closed);
-            return storage;
-        })
-        .catch((error) => {
-            connection = undefined;
-            throw error;
-        });
-    return connection;
+    function storage(): Promise<Storage> {
+        opening ??= openLibrary("qube", migrations)
+            .then((db) => {
+                const opened = createStorage(db);
+                const unsubscribe = opened.subscribe(notifications.publish);
+                function closed(): void {
+                    unsubscribe();
+                    opening = undefined;
+                }
+                db.addEventListener("versionchange", closed);
+                db.addEventListener("close", closed);
+                return opened;
+            })
+            .catch((error) => {
+                opening = undefined;
+                throw error;
+            });
+        return opening;
+    }
+
+    return { storage, subscribe: notifications.subscribe, start: notifications.start, dispose: notifications.dispose };
 }

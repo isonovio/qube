@@ -1,7 +1,20 @@
 export type Job = { label: string; stop?: () => void };
-export const jobs = $state<Record<string, Job>>({});
 
-export function setJob(id: string, job: Job | null): void {
-    if (job) jobs[id] = job;
-    else delete jobs[id];
+export interface Jobs {
+    readonly active: readonly (Job & { id: string })[];
+    set(id: string, job: Job | null): void;
+}
+
+export function createJobs(): Jobs {
+    const jobs = $state<Record<string, Job>>({});
+
+    return {
+        get active() {
+            return Object.entries(jobs).map(([id, job]) => ({ id, ...job }));
+        },
+        set(id, job) {
+            if (job) jobs[id] = job;
+            else delete jobs[id];
+        },
+    };
 }

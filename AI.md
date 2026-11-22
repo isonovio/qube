@@ -101,7 +101,7 @@ IndexedDB database `qube`, version 13. Stores: `metadata` (numeric values under 
 
 Record migration infrastructure is kept on purpose, with no migration registered at present. Policy: once the user has migrated their data and verified it, remove that specific converter and keep the infrastructure for the next one. Do not flag it as dead code.
 
-- `RecordMigration { integration, version, item, feed, account }` (`src/data/library/record-migration.ts`) is supplied through `IntegrationDefinition.recordMigration`. `createApp` passes the registered ones to `configureRecordMigrations` before storage opens.
+- `RecordMigration { integration, version, item, feed, account }` (`src/data/library/record-migration.ts`) is supplied through `IntegrationDefinition.recordMigration`. `createApp` passes the registered ones to `createStorageConnection`.
 - `openLibrary` runs `migrateIntegrationRecords` after opening, in one transaction: for each migration whose version differs from the marker `integration:<id>:records`, it transforms that integration's item, feed and account records, rejects a changed identity, writes the marker, and bumps the revision once if anything changed. A failure rolls everything back and closes the connection, so it is retried on the next open. A marker newer than the build's version is an error.
 - `migrateSnapshot(records, migrations)` (`src/data/snapshot/library/migrate.ts`) applies the same contract to snapshot records. It has no caller yet.
 
@@ -120,9 +120,9 @@ Mutations go through one path:
 
 Reading:
 
-- `Library` (`src/data/library/library.ts`) gives `ready()`, synchronous `item(key)`, `feed(key)`, `account(key)` from memory, and `update`. Integrations receive it through `IntegrationDefinition.create(library)`.
+- `Library` (`src/data/library/library.ts`) gives `ready()`, synchronous `item(key)`, `feed(key)`, `account(key)` from memory, and `update`. Integrations receive it through `IntegrationDefinition.create(library, jobs)`.
 - `createLibraryState` subscribes to committed updates, loads one snapshot, then applies consecutive deltas in memory. A revision gap or an invalidation triggers a fresh snapshot. Unchanged records keep their object identity.
-- `app/services/storage/connection.ts` holds the one storage connection. `notifications.ts` fans committed updates out locally and over `BroadcastChannel("qube:commits")`; incoming messages are schema-validated. A revision check every 60 s and on tab visibility recovers missed messages by publishing `null`, which means "reload a snapshot".
+- `createStorageConnection(migrations)` (`app/services/storage/connection.ts`) is created once in `createApp` and injected. It opens the database lazily (`storage()`), and owns the commit notifications: `subscribe(listener)` delivers this dashboard's commits and, after `start()`, those of other tabs over `BroadcastChannel("qube:commits")`, schema-validated. A revision check every 60 s and on tab visibility recovers missed messages by delivering `null`, which means "reload a snapshot". The library service and the backup service both subscribe through the connection.
 - `createLibraryService` (`app/services/library/state.svelte.ts`) holds the collections in `$state.raw` and projects each record to an `ItemView` or `FeedView` through the integration registry, caching per record object in a `WeakMap`.
 
 ## App layer
@@ -130,12 +130,12 @@ Reading:
 Naming: a View is an integration-neutral projection of a record; a ViewModel describes rendering; a Controller owns interaction state and lifecycle; a Service is a shared capability; a Control is a user-action owner. Factories are named `createX` and exported factories declare their return type. Stateful modules are closures over Svelte `$state` and use the `.svelte.ts` suffix.
 
 - Control descriptors (`contracts/controls.ts`): `ActionControl`, `TextControl`, `InputControl`, `ToggleControl`, grouped into `ControlGroup { id, title?, controls, error? }`. Header, sidebar and queue header are all lists of these; the UI renders them generically, so integrations add buttons without touching UI code. `action(id, label, run, available, selected)` builds an action.
-- Integration contract (`contracts/integration.ts`): `IntegrationDefinition { snapshotValidator, recordMigration?, library: LibraryProvider, create(library) }`. The runtime provides `id`, `controls()`, `feedControls(identity)`, `openFeed(identity | null)`, `needsMetadata(record)`, `loadMetadata(record)`, `start()`, `dispose()`. `LibraryProvider` provides `projectItem(record)` and `feedLoadState(record)`.
+- Integration contract (`contracts/integration.ts`): `IntegrationDefinition { snapshotValidator, recordMigration?, library: LibraryProvider, create(library, jobs) }`. The runtime provides `id`, `controls()`, `feedControls(identity)`, `openFeed(identity | null)`, `needsMetadata(record)`, `loadMetadata(record)`, `start()`, `dispose()`. `LibraryProvider` provides `projectItem(record)` and `feedLoadState(record)`.
 - Views (`contracts/library.ts`): `ItemView { identity, metadata { title, url, thumbnailUrl, publishedAt }, status, feeds [{ key: FeedKey, name }], sortTime, playback }` and `FeedView { identity, metadata, status { followed, priority, categoryId, itemsLoadState } }`.
-- Jobs: `services/jobs/state.svelte.ts` is a global reactive map shown in the header's right column. `setJob(id, job | null)` sets one directly; `createJobControl(id)` adds phases (idle, running, disposed), an optional Stop, and `shouldStop()`. IDs in use: `library`, `backup`, `details`, `export`, `restore`, `backup-recovery`, `bilibili`, `feed:<feedKey>`.
+- Jobs: `createJobs()` (`services/jobs/state.svelte.ts`) makes the reactive registry shown in the header's right column. It is created once in `createApp` and injected into services, controls and integrations. `jobs.set(id, job | null)` sets one directly; `createJobControl(jobs, id)` adds phases (idle, running, disposed), an optional Stop, and `shouldStop()`. IDs in use: `library`, `backup`, `details`, `export`, `restore`, `backup-recovery`, `bilibili`, `feed:<feedKey>`.
 - `runExclusive(name, op, locks, skipIfBusy)` wraps a Web Lock so an operation runs in one tab at a time.
 - Controls: `items` (single and bulk state changes), `feeds` (priority, category), `categories` (create, rename, remove; two instances, one for the queue header and one for the sidebar), `metadata` (serialized, deduplicated detail loading), `backup`, `export`, `restore` (shared by file restore and folder recovery).
-- `createApp` builds registry → library service → integration runtimes → controls → queue controller and sidebar view model, and owns `start()` and `dispose()`.
+- `createApp` builds jobs and the storage connection → registry → library service → integration runtimes → controls → queue controller and sidebar view model, and owns `start()` and `dispose()`. No module holds mutable state at top level; shared state is created here and passed down.
 
 ## Queue behavior
 
@@ -266,7 +266,6 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 
 These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
 
-- Module-level singletons (`jobs`, the storage connection and its migration config, the notification channel) sit outside the composition root.
 - The four collections are enumerated by hand in roughly ten modules.
 - Controls repeat the same busy flag, error message and getter boilerplate.
 - State is often a combination of flags with more than one owner (for example backup busy and error in both the service and the control; Bilibili `busy` + `pending` + `pendingMode` + `error`). New state should be one typed union with one owner.

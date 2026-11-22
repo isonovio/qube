@@ -4,14 +4,11 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 
 - [ ] Verify in Brave after the import sort: the dashboard opens and loads the library (module order in the bundle changed)
 - [ ] Verify in Brave after the key types: mark an item, bulk-update a selection, assign a feed priority and category, open a feed page, and run Refresh updates
+- [ ] Verify in Brave after the injection change: jobs appear in the header while loading, a change made in one dashboard tab shows up in a second tab, and a backup is written after an edit
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
-- [ ] Bring ambient singletons into the composition root
-    - [ ] Storage connection and migration config created in `createApp` and injected
-    - [ ] Job registry injected instead of the global `jobs` map
-    - [ ] Notification channel owned by the connection
-    - [ ] Direct tests for the backup service loop and the library service
+- [ ] Direct tests for the backup service loop and the library service, now that the connection and jobs are injected (the backup loop still reaches for `navigator.locks`, its IndexedDB state and the planner worker directly)
 - [ ] Move type declarations next to their owners
     - [ ] Keep `src/data/models` as the shared record interfaces
     - [ ] Declare each factory's interface beside the factory (`ItemActions`, `FeedPreferences`, `CategoryControl`, `BackupActions`, `ExportControl`, `RestoreControl`, `MetadataControl`, `LibraryRegistry`)

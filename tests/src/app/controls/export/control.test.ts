@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createExportControl } from "#src/app/controls/export/control.svelte.ts";
+import { createJobs } from "#src/app/services/jobs/state.svelte.ts";
 
 test("export guards duplicate clicks, downloads once, cleans resources, and can retry failures", async (context) => {
     const original = Object.getOwnPropertyDescriptor(globalThis, "document");
@@ -31,7 +32,7 @@ test("export guards duplicate clicks, downloads once, cleans resources, and can 
     });
     let complete!: (value: { filename: string; data: Blob }) => void;
     let attempts = 0;
-    const control = createExportControl(() => {
+    const control = createExportControl(createJobs(), () => {
         attempts++;
         return new Promise((resolve) => {
             complete = resolve;
@@ -54,7 +55,7 @@ test("export guards duplicate clicks, downloads once, cleans resources, and can 
     assert.equal(control.message, "Snapshot download started.");
     assert.equal(control.busy, false);
     let failing = true;
-    const retry = createExportControl(async () => {
+    const retry = createExportControl(createJobs(), async () => {
         if (failing) throw new Error("Read failed");
         return { filename: "retry.json.gz", data: new Blob() };
     });
@@ -72,7 +73,7 @@ test("export guards duplicate clicks, downloads once, cleans resources, and can 
 test("disposing during preparation prevents a late download", async () => {
     let complete!: (value: { filename: string; data: Blob }) => void;
     let attempts = 0;
-    const control = createExportControl(() => {
+    const control = createExportControl(createJobs(), () => {
         attempts++;
         return new Promise((resolve) => {
             complete = resolve;

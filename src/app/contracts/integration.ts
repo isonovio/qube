@@ -1,3 +1,4 @@
+import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
 import type { RecordMigration } from "#src/data/library/record-migration.ts";
 import type { FeedIdentity } from "#src/data/models/feed.ts";
@@ -21,5 +22,5 @@ export interface IntegrationDefinition {
     snapshotValidator: SnapshotValidator;
     recordMigration?: RecordMigration;
     library: LibraryProvider;
-    create(library: Library): IntegrationRuntime;
+    create(library: Library, jobs: Jobs): IntegrationRuntime;
 }

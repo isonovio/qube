@@ -1,8 +1,7 @@
 import type { FeedView, ItemView, LibraryView } from "#src/app/contracts/library.ts";
 import type { LibraryRegistry } from "#src/app/contracts/library-provider.ts";
-import { setJob } from "#src/app/services/jobs/state.svelte.ts";
-import { libraryStorage } from "#src/app/services/storage/connection.ts";
-import { subscribeLibraryChanges } from "#src/app/services/storage/notifications.ts";
+import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
+import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { emptyLibrary } from "#src/data/library/collections.ts";
 import { createLibrary, type Library } from "#src/data/library/library.ts";
 import { sortedCategories } from "#src/data/library/queries/categories.ts";
@@ -10,7 +9,11 @@ import { createLibraryState, type LibraryState } from "#src/data/library/state.t
 import type { AppFeedRecord } from "#src/data/models/feed.ts";
 import type { AppItemRecord } from "#src/data/models/item.ts";
 
-export function createLibraryService(registry: LibraryRegistry): LibraryView & { data: Library; refresh(): Promise<void>; dispose(): void } {
+export function createLibraryService(
+    registry: LibraryRegistry,
+    connection: Pick<StorageConnection, "storage" | "subscribe">,
+    jobs: Jobs,
+): LibraryView & { data: Library; refresh(): Promise<void>; dispose(): void } {
     let collections = $state.raw(emptyLibrary());
     let loading = $state(true);
     let error = $state("");
@@ -44,7 +47,8 @@ export function createLibraryService(registry: LibraryRegistry): LibraryView & {
     let initialization: Promise<void> | undefined;
 
     function initialize(): Promise<void> {
-        initialization ??= libraryStorage()
+        initialization ??= connection
+            .storage()
             .then((storage) => {
                 if (destroyed) return;
                 library = createLibraryState(
@@ -56,7 +60,7 @@ export function createLibraryService(registry: LibraryRegistry): LibraryView & {
                     (cause) => {
                         error = cause instanceof Error ? cause.message : "Could not load the library.";
                     },
-                    subscribeLibraryChanges,
+                    connection.subscribe,
                 );
             })
             .catch((cause) => {
@@ -86,11 +90,11 @@ export function createLibraryService(registry: LibraryRegistry): LibraryView & {
             if (destroyed) throw new Error("Library is disposed.");
             await library!.ready();
         },
-        libraryStorage,
+        connection.storage,
     );
     const cleanup = $effect.root(() => {
         $effect(() => {
-            setJob("library", loading ? { label: "Load library" } : null);
+            jobs.set("library", loading ? { label: "Load library" } : null);
         });
     });
     return {
@@ -100,7 +104,7 @@ export function createLibraryService(registry: LibraryRegistry): LibraryView & {
             destroyed = true;
             library?.dispose();
             cleanup();
-            setJob("library", null);
+            jobs.set("library", null);
         },
         get items() {
             return items;

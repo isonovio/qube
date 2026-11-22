@@ -2,10 +2,11 @@ import type { BackupActions } from "#src/app/contracts/backup.ts";
 import { browseBackupDirectory } from "#src/app/services/backup/directory.ts";
 import { backupErrorMessage } from "#src/app/services/backup/errors.ts";
 import { type BackupService, type BackupStatus, clearOldBackups, disconnectBackupDirectory, selectBackupDirectory, startBackups } from "#src/app/services/backup/service.ts";
-import { setJob } from "#src/app/services/jobs/state.svelte.ts";
+import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
+import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { chooseDirectory, folderPickerAvailable } from "#src/data/filesystem/directory.ts";
 
-export function createBackupControl(): BackupActions & { start(): void; dispose(): void } {
+export function createBackupControl(connection: Pick<StorageConnection, "storage" | "subscribe">, jobs: Jobs): BackupActions & { start(): void; dispose(): void } {
     let status = $state.raw<BackupStatus>({
         directory: null,
         lastSavedAt: null,
@@ -18,18 +19,18 @@ export function createBackupControl(): BackupActions & { start(): void; dispose(
     let service: BackupService | undefined;
     const cleanup = $effect.root(() => {
         $effect(() => {
-            setJob("backup", working || status.busy ? { label: "Back up library" } : null);
+            jobs.set("backup", working || status.busy ? { label: "Back up library" } : null);
         });
     });
     function dispose(): void {
         cleanup();
         service?.stop();
-        setJob("backup", null);
+        jobs.set("backup", null);
     }
     const supported = folderPickerAvailable();
 
     function start(): void {
-        service = startBackups((next) => {
+        service = startBackups(connection, (next) => {
             status = next;
         });
     }

@@ -3,65 +3,81 @@ import type { CommittedUpdate } from "#src/data/library/changes.ts";
 
 import { committedUpdateSchema } from "./notification-schema.ts";
 
-const listeners = new Set<(update: CommittedUpdate | null) => void>();
-let channel: BroadcastChannel | undefined;
-let latestRevision = 0;
+// A null update means commits were missed: reload a snapshot.
+export type CommitListener = (update: CommittedUpdate | null) => void;
 
-export function subscribeLibraryChanges(listener: (update: CommittedUpdate | null) => void): () => void {
-    listeners.add(listener);
-    return () => {
-        listeners.delete(listener);
-    };
+export interface CommitNotifications {
+    subscribe(listener: CommitListener): () => void;
+    publish(update: CommittedUpdate): void;
+    start(): void;
+    dispose(): void;
 }
 
-function publish(update: CommittedUpdate | null): void {
-    if (update) latestRevision = Math.max(latestRevision, update.revision);
-    for (const listener of listeners) {
-        try {
-            listener(update ? structuredClone(update) : null);
-        } catch (cause) {
-            console.error("Library update listener failed", cause);
+export function createCommitNotifications(storage: () => Promise<Pick<Storage, "revision">>): CommitNotifications {
+    const listeners = new Set<CommitListener>();
+    let channel: BroadcastChannel | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let latestRevision = 0;
+    let running = false;
+
+    function deliver(update: CommittedUpdate | null): void {
+        if (update) latestRevision = Math.max(latestRevision, update.revision);
+        for (const listener of listeners) {
+            try {
+                listener(update ? structuredClone(update) : null);
+            } catch (cause) {
+                console.error("Library update listener failed", cause);
+            }
         }
     }
-}
 
-export function publishCommittedUpdate(update: CommittedUpdate): void {
-    publish(update);
-    try {
-        channel?.postMessage(update);
-    } catch (cause) {
-        console.error("Library notification failed", cause);
-    }
-}
-
-export function startStorageNotifications(storage: () => Promise<Storage>): () => void {
-    channel = new BroadcastChannel("qube:commits");
-    channel.onmessage = (event: MessageEvent<unknown>) => {
-        const parsed = committedUpdateSchema.safeParse(event.data);
-        if (parsed.success) publish(parsed.data);
-    };
-    let stopped = false;
     async function recover(): Promise<void> {
         try {
             const revision = await (await storage()).revision();
-            if (!stopped && revision !== latestRevision) {
+            if (running && revision !== latestRevision) {
                 latestRevision = revision;
-                publish(null);
+                deliver(null);
             }
         } catch (cause) {
             console.error("Could not check library revision", cause);
         }
     }
-    const timer = setInterval(() => void recover(), 60000);
-    const visible = () => {
+
+    function recoverWhenVisible(): void {
         if (document.visibilityState === "visible") void recover();
-    };
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-        stopped = true;
-        clearInterval(timer);
-        document.removeEventListener("visibilitychange", visible);
-        channel?.close();
-        channel = undefined;
+    }
+
+    return {
+        subscribe(listener) {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+        publish(update) {
+            deliver(update);
+            try {
+                channel?.postMessage(update);
+            } catch (cause) {
+                console.error("Library notification failed", cause);
+            }
+        },
+        start() {
+            running = true;
+            channel = new BroadcastChannel("qube:commits");
+            channel.onmessage = (event: MessageEvent<unknown>) => {
+                const parsed = committedUpdateSchema.safeParse(event.data);
+                if (parsed.success) deliver(parsed.data);
+            };
+            timer = setInterval(() => void recover(), 60000);
+            document.addEventListener("visibilitychange", recoverWhenVisible);
+        },
+        dispose() {
+            running = false;
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", recoverWhenVisible);
+            channel?.close();
+            channel = undefined;
+        },
     };
 }

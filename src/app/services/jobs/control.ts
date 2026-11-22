@@ -1,4 +1,4 @@
-import { setJob } from "./state.svelte.ts";
+import type { Jobs } from "./state.svelte.ts";
 
 type JobPhase = "idle" | "running" | "disposed";
 
@@ -11,14 +11,14 @@ export interface JobControl {
     disposed(): boolean;
 }
 
-export function createJobControl(id: string, label: (message: string) => string = (message) => message): JobControl {
+export function createJobControl(jobs: Jobs, id: string, label: (message: string) => string = (message) => message): JobControl {
     let message = "";
     let phase: JobPhase = "idle";
     let canStop = false;
     let stopRequested = false;
 
     function publish(): void {
-        setJob(
+        jobs.set(
             id,
             phase === "running"
                 ? {

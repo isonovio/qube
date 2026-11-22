@@ -1,4 +1,5 @@
 import { createJobControl } from "#src/app/services/jobs/control.ts";
+import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { approveAccount } from "#src/data/library/updates/account.ts";
 import type { BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
@@ -24,12 +25,12 @@ export interface BilibiliControl {
     dispose(): void;
 }
 
-export function createBilibiliControl(library: Library, isBusy: () => boolean, setBusy: (busy: boolean) => void): BilibiliControl {
+export function createBilibiliControl(library: Library, jobs: Jobs, isBusy: () => boolean, setBusy: (busy: boolean) => void): BilibiliControl {
     let pending = $state<BilibiliSession | null>(null);
     let error = $state("");
 
     let pendingMode: LoadMode = "recent";
-    const job = createJobControl("bilibili");
+    const job = createJobControl(jobs, "bilibili");
     let timer: ReturnType<typeof setInterval> | undefined;
 
     function periodic(): void {

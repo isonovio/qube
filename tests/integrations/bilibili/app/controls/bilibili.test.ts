@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createJobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { createBilibiliControl } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
 import { createFeedVideoControl } from "#integrations/bilibili/app/controls/feed-controller.svelte.ts";
@@ -22,6 +23,7 @@ test("control owns one timer and cannot restart after disposal", (context) => {
     const stop = context.mock.method(globalThis, "clearInterval");
     const control = createBilibiliControl(
         unusedLibrary,
+        createJobs(),
         () => false,
         () => {},
     );
@@ -64,6 +66,7 @@ test("disposed controls do not begin work when a pending lock callback arrives",
     let busy = false;
     const global = createBilibiliControl(
         unusedLibrary,
+        createJobs(),
         () => busy,
         (value) => {
             busy = value;
@@ -71,6 +74,7 @@ test("disposed controls do not begin work when a pending lock callback arrives",
     );
     const feed = createFeedVideoControl(
         unusedLibrary,
+        createJobs(),
         bilibiliUp("1", "Creator").identity,
         () => busy,
         (value) => {

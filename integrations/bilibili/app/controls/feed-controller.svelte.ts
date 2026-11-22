@@ -1,4 +1,5 @@
 import { createJobControl } from "#src/app/services/jobs/control.ts";
+import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { type FeedIdentity, feedKey } from "#src/data/models/feed.ts";
 import { runBilibiliLoad } from "#integrations/bilibili/app/services/execution.ts";
@@ -14,9 +15,9 @@ export interface FeedVideoControl {
     dispose(): void;
 }
 
-export function createFeedVideoControl(library: Library, identity: FeedIdentity, isBusy: () => boolean, setBusy: (busy: boolean) => void): FeedVideoControl {
+export function createFeedVideoControl(library: Library, jobs: Jobs, identity: FeedIdentity, isBusy: () => boolean, setBusy: (busy: boolean) => void): FeedVideoControl {
     const id = feedKey(identity);
-    const job = createJobControl(`feed:${id}`, (message) => `${library.feed(id)?.metadata.name ?? identity.id}: ${message}`);
+    const job = createJobControl(jobs, `feed:${id}`, (message) => `${library.feed(id)?.metadata.name ?? identity.id}: ${message}`);
     let error = $state("");
 
     async function load(mode: FeedVideoMode): Promise<void> {

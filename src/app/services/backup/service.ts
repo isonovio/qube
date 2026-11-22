@@ -1,5 +1,4 @@
-import { libraryStorage } from "#src/app/services/storage/connection.ts";
-import { subscribeLibraryChanges } from "#src/app/services/storage/notifications.ts";
+import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 
 import { openBackupFiles } from "./directory.ts";
 import { backupErrorMessage } from "./errors.ts";
@@ -42,7 +41,7 @@ export interface BackupService {
     stop(): void;
 }
 
-export function startBackups(changed: (status: BackupStatus) => void): BackupService {
+export function startBackups(connection: Pick<StorageConnection, "storage" | "subscribe">, changed: (status: BackupStatus) => void): BackupService {
     let planner: (BackupPlanner & { stop(): void }) | undefined;
     let stopped = false;
     let running = false;
@@ -79,7 +78,7 @@ export function startBackups(changed: (status: BackupStatus) => void): BackupSer
                     return;
                 }
                 const now = Date.now();
-                const storage = await libraryStorage();
+                const storage = await connection.storage();
                 await updateBackup(
                     {
                         storage,
@@ -134,7 +133,7 @@ export function startBackups(changed: (status: BackupStatus) => void): BackupSer
         schedule();
     }
 
-    const unsubscribe = subscribeLibraryChanges((update) => {
+    const unsubscribe = connection.subscribe((update) => {
         queue.push(update);
         revision++;
         schedule();
