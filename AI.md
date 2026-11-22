@@ -27,15 +27,15 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 - Libraries: `zod/mini` for runtime schemas, `idb` for IndexedDB, `@noble/hashes` (SHA-256 checksums, MD5 for Bilibili WBI signing), `@tanstack/virtual-core` for the queue grid. `@types/wicg-file-system-access` types the folder and file pickers and handle permissions.
 - Node 24.22.1 pinned by mise; npm lockfile.
 
-| Task           | Command                                                                                             |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| Everything     | `mise run verify` (check, lint, test, format:check, in that order)                                  |
-| Type check     | `mise run check` (wxt prepare, then svelte-check)                                                   |
-| Lint           | `mise run lint` (ESLint flat config in `eslint.config.js`)                                          |
-| Tests          | `mise run test` (Node test runner with type stripping and the Svelte preload, `tests/**/*.test.ts`) |
-| Format / check | `mise run format` / `mise run format:check` (Prettier, also covers Markdown)                        |
-| Build          | `mise run build`, output in `.output/chrome-mv3`                                                    |
-| Dev server     | `mise run dev`                                                                                      |
+| Task           | Command                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| Everything     | `mise run verify` (check, lint, test, format:check, in that order)                                      |
+| Type check     | `mise run check` (wxt prepare, then svelte-check)                                                       |
+| Lint           | `mise run lint` (ESLint with `eslint.config.js`, then dependency-cruiser with `.dependency-cruiser.js`) |
+| Tests          | `mise run test` (Node test runner with type stripping and the Svelte preload, `tests/**/*.test.ts`)     |
+| Format / check | `mise run format` / `mise run format:check` (Prettier, also covers Markdown)                            |
+| Build          | `mise run build`, output in `.output/chrome-mv3`                                                        |
+| Dev server     | `mise run dev`                                                                                          |
 
 - Load `.output/chrome-mv3` as an unpacked extension in Brave Beta. After rebuilding, reload it at brave://extensions and refresh the dashboard.
 - Folder backups need the File System Access API: enable brave://flags/#file-system-access-api and relaunch.
@@ -69,14 +69,14 @@ integrations/bilibili  api/ (transport, endpoints, schemas, adapters), data/ (mo
 tests/src, tests/integrations   mirror both source roots, `.test.ts` suffix
 ```
 
-Dependency rules. Those for `src/` are enforced by `tests/src/app/composition/boundaries.test.ts`; those inside `integrations/bilibili` by the per-layer allow-list at the top of `tests/integrations/bilibili/app/runtime.test.ts`. Both tests scan import specifiers with a regular expression and resolve both relative and aliased ones.
+Dependency rules. They are enforced by dependency-cruiser, which `mise run lint` runs over `src` and `integrations` with the rules in `.dependency-cruiser.js`. It resolves the `#` aliases and counts type-only imports. Each rule there is one of the lines below; the Bilibili layers are a table (`bilibiliLayers`) of what each layer may import. Two general rules sit beside them: no runtime import cycle (the `Action` and `SecondaryActions` components, which render each other, are the one exception) and every local import resolves. When a layer or folder is added, add its rule there.
 
 - `data` imports only `data`. `models` imports only `models`. `library` imports only `library` and `models`. `storage` implements contracts owned by `library`.
 - Snapshot `arithmetic` and `format` are pure: no library, storage, filesystem or browser APIs. `filesystem` knows nothing about snapshots or backups.
 - `app/contracts` imports only contracts, data models, and a short allow-list of types (library and storage contracts, the job registry).
 - `app/services` and `app/controls` never import `presentation` or `composition`. Export and restore never import the backup service.
 - `app/queries` is pure: it imports only app contracts, data models, data library queries and itself.
-- `ui` imports other `ui` modules, and from `app` only with `import type`; it imports nothing from `data` or integrations. This one is a lint rule, not part of the boundary test.
+- `ui` imports other `ui` modules, and from `app` only with `import type`; it imports nothing from `data` or integrations. This one is an ESLint rule, because dependency-cruiser reads Svelte components after compilation, where type-only imports are gone.
 - Only `src/app/composition/integrations.ts` imports a concrete integration. Integrations may import core models, library contracts, app contracts and the job and lock helpers.
 - Inside Bilibili: `data` never imports `api` or `app`; `api` never imports `app`; adapters may use `data/models` types.
 
@@ -285,12 +285,6 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 - `npm test` preloads `tests/svelte-loader.ts` with `--import`. Its hook compiles every `.svelte.ts` module with `svelte/compiler` in server mode, so tests import such modules with ordinary static imports. In server mode `$state` is a plain variable and effects do not run.
 - Browser globals (`document`, `navigator.locks`, `localStorage`, `fetch`) are stubbed by hand per test. There are no component tests for `src/ui`.
 - Modules without a direct test include the queue controller, `createApp`, the virtual grid and the Svelte components.
-
-## Known rough edges
-
-These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
-
-- The dependency rules are enforced by two tests that scan import specifiers with regular expressions, not by a lint rule.
 
 ## References
 

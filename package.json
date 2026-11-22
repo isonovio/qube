@@ -12,7 +12,7 @@
     "scripts": {
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "lint": "eslint .",
+        "lint": "eslint . && depcruise src integrations",
         "test": "node --import ./tests/svelte-loader.ts --test \"tests/**/*.test.ts\"",
         "dev": "wxt",
         "build": "wxt build",
@@ -26,6 +26,7 @@
         "@types/node": "^24.19.2",
         "@types/wicg-file-system-access": "^2023.10.7",
         "@wxt-dev/module-svelte": "^2.0.4",
+        "dependency-cruiser": "^18.8.0",
         "eslint": "^10.15.0",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-simple-import-sort": "^14.0.0",
