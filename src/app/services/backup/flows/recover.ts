@@ -1,6 +1,6 @@
 import type { RestoreCandidate } from "#src/app/services/restore/candidate.ts";
 import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
-import type { Storage } from "#src/data/library/access.ts";
+import type { LibraryReplacer } from "#src/data/library/access.ts";
 import { restoreSnapshot } from "#src/data/snapshot/library/apply.ts";
 import { prepareRestore } from "#src/data/snapshot/library/prepare.ts";
 import type { SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
@@ -9,7 +9,7 @@ import { readRecoverySnapshot } from "./replay.ts";
 
 export async function prepareFolderRecovery(
     files: Pick<DirectoryFiles, "read" | "names">,
-    storage: Pick<Storage, "replace">,
+    storage: LibraryReplacer,
     validators: readonly SnapshotValidator[],
     connect: () => Promise<void>,
 ): Promise<RestoreCandidate> {

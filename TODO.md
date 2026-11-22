@@ -10,10 +10,7 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
-- [ ] Name the slices that recur instead of picking them each time
-    - [ ] `Storage`: declare it from a few named capabilities (a snapshot reader, a replacer) and import those where `Pick<Storage, "replace">` (3 uses) and `Pick<Storage, "snapshot">` (2, plus one with `revision`) are written today
-    - [ ] Check the `Pick<AppItemRecord, …>` and `Pick<AppFeedRecord, …>` uses (3 each): a data shape usually reads better built from named parts
-    - [ ] Leave the one-off picks at consumers as they are; the test for naming a slice is three or more uses of the same cut and a name that needs no invented word
+- [ ] Remove comments down to the absolute minimum, as the code was before the audit: source comment lines went from 2 at `a29eb87` to 48; keep one only where the purpose cannot be seen from the code
 
 ## Backlog
 

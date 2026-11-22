@@ -19,4 +19,4 @@ export type ItemStatus = z.infer<typeof itemStatusSchema>;
 
 export const itemRecordSchema = z.looseObject({ identity: identitySchema, metadata: z.unknown(), status: itemStatusSchema });
 
-export type AppItemRecord<M = unknown, S extends ItemStatus = ItemStatus> = Pick<z.infer<typeof itemRecordSchema>, "identity"> & { metadata: M; status: S };
+export type AppItemRecord<M = unknown, S extends ItemStatus = ItemStatus> = { identity: ItemIdentity; metadata: M; status: S };

@@ -26,11 +26,17 @@ export interface WriteAccess extends ReadAccess {
     saveFeed<R extends AppFeedRecord>(record: R): Promise<void>;
 }
 
-// Accesses live only within the callback; fetch external data before starting it.
-export interface Storage {
+export interface SnapshotReader {
     snapshot(): Promise<LibraryCollections>;
+}
+
+export interface LibraryReplacer {
     // Replacement invalidates writes from all existing storage sessions, including this one.
     replace(records: RecordsByCollection): Promise<void>;
+}
+
+// Accesses live only within the callback; fetch external data before starting it.
+export interface Storage extends SnapshotReader, LibraryReplacer {
     revision(): Promise<number>;
     subscribe(listener: (update: CommittedUpdate) => void): () => void;
     write<T>(operation: (access: WriteAccess) => Promise<T>): Promise<T>;

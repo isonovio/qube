@@ -27,7 +27,7 @@ export interface BackupActions {
     openFolder(): Promise<void>;
 }
 
-export function createBackupControl(connection: Pick<StorageConnection, "storage" | "subscribe">, jobs: Jobs): BackupActions & { start(): void; dispose(): void } {
+export function createBackupControl(connection: StorageConnection, jobs: Jobs): BackupActions & { start(): void; dispose(): void } {
     let status = $state.raw(disconnectedBackup);
     let service: BackupService | undefined;
     const action = createOperation();

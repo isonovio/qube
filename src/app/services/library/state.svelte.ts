@@ -24,7 +24,7 @@ export type LibraryStatus = { phase: "loading" } | { phase: "ready" } | { phase:
 
 export function createLibraryService(
     registry: LibraryRegistry,
-    connection: Pick<StorageConnection, "storage" | "subscribe">,
+    connection: StorageConnection,
     jobs: Jobs,
 ): LibraryView & { data: Library; refresh(): Promise<void>; dispose(): void } {
     let collections = $state.raw(emptyLibrary());

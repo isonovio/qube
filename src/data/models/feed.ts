@@ -24,7 +24,7 @@ export type FeedStatus = z.infer<typeof feedStatusSchema>;
 
 export const feedRecordSchema = z.looseObject({ identity: identitySchema, metadata: feedMetadataSchema, status: feedStatusSchema });
 
-export type AppFeedRecord<M = FeedMetadata, S extends FeedStatus = FeedStatus> = Pick<z.infer<typeof feedRecordSchema>, "identity"> & { metadata: M; status: S };
+export type AppFeedRecord<M = FeedMetadata, S extends FeedStatus = FeedStatus> = { identity: FeedIdentity; metadata: M; status: S };
 
 export const feedPriorities = [1, 2, 3, 4, 5, 6, 7] as const;
 

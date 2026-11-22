@@ -18,4 +18,4 @@ export const accountStatusSchema = z.looseObject({});
 export type AccountStatus = z.infer<typeof accountStatusSchema>;
 
 export const accountRecordSchema = z.looseObject({ identity: identitySchema, metadata: accountMetadataSchema, status: accountStatusSchema });
-export type AppAccountRecord<M = AccountMetadata, S extends AccountStatus = AccountStatus> = Pick<z.infer<typeof accountRecordSchema>, "identity"> & { metadata: M; status: S };
+export type AppAccountRecord<M = AccountMetadata, S extends AccountStatus = AccountStatus> = { identity: AccountIdentity; metadata: M; status: S };

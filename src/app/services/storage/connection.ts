@@ -9,11 +9,9 @@ export interface StorageConnection {
     storage(): Promise<Storage>;
     // Commits from this dashboard and from other tabs, in revision order when none is missed.
     subscribe(listener: CommitListener): () => void;
-    start(): void;
-    dispose(): void;
 }
 
-export function createStorageConnection(migrations: readonly RecordMigration[]): StorageConnection {
+export function createStorageConnection(migrations: readonly RecordMigration[]): StorageConnection & { start(): void; dispose(): void } {
     let opening: Promise<Storage> | undefined;
     const notifications = createCommitNotifications(storage);
 

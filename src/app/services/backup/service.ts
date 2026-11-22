@@ -45,11 +45,7 @@ export interface BackupService {
     stop(): void;
 }
 
-export function startBackups(
-    connection: Pick<StorageConnection, "storage" | "subscribe">,
-    changed: (status: BackupStatus) => void,
-    environment: BackupEnvironment = browserBackupEnvironment,
-): BackupService {
+export function startBackups(connection: StorageConnection, changed: (status: BackupStatus) => void, environment: BackupEnvironment = browserBackupEnvironment): BackupService {
     let planner: (BackupPlanner & { stop(): void }) | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let status = disconnectedBackup;
