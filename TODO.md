@@ -1,13 +1,3 @@
-## Cleanup
-
-Steps from the repository audit, in order. One reviewable checkpoint each.
-
-- [ ] Verify in Brave after the backup service change: an edit is backed up about a second later; Choose folder, Disconnect and Clear older backups still work; a second dashboard tab does not write a duplicate file
-- [ ] Verify in Brave after the Bilibili control methods: each of the five header buttons and the three feed-page buttons starts its own load; Stop appears for Refresh updates, Load all history, Load followed feeds and Load all videos only
-- [ ] Verify in Brave after the collection descriptor: an edit shows up in a second dashboard tab without a reload; an edit still produces a backup file; restoring a backup replaces the library and asks for a reload
-- [ ] Verify in Brave after the queue pages change: the open page is highlighted in the sidebar for All, a priority, a category and a feed; removing the open category lands on Unassigned; changing page resets the selection and the scroll position
-- [ ] Verify in Brave after the queue state extraction: turning on Multiselect and then changing page, typing in search or picking a status leaves multiselect off; a bulk action still applies to the selected cards; a feed name on a card opens that feed's page
-
 ## Backlog
 
 - [ ] Investigate YouTube and Nebula integrations separately.
