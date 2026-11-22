@@ -1,3 +1,4 @@
+import { createLibraryRegistry } from "../../../../../src/app/services/library/registry.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bilibiliLibrary } from "../../../../../integrations/bilibili/app/presentation/provider.ts";
@@ -21,10 +22,13 @@ test("feed loading state is projected into status without duplicating it in pers
             status,
         };
         const original = structuredClone(record);
-        const view = bilibiliLibrary.projectFeed(record);
+        const view = createLibraryRegistry([bilibiliLibrary]).projectFeed(record);
         assert.equal(view.status.itemsLoadState, expected);
         assert.equal(view.status.priority, 2);
         assert.equal("history" in view, false);
+        assert.equal("uploads" in view.status, false);
+        assert.equal("metadataFetchedAt" in view.status, false);
+        assert.equal("fetchedAt" in view.metadata, false);
         assert.equal("itemsLoadState" in record.status, false);
         assert.deepEqual(record, original);
     }

@@ -1,13 +1,17 @@
 import type { FeedCategory } from "../../data/models/feed-category.ts";
 import type { ItemMetadata, ItemStatusView } from "./item.ts";
 import type { ItemIdentity } from "../../data/models/item.ts";
-import type { AppFeedRecord, FeedMetadata, FeedStatus } from "../../data/models/feed.ts";
+import type { FeedIdentity, FeedMetadata, FeedStatus } from "../../data/models/feed.ts";
 
-export interface FeedStatusView extends FeedStatus {
+export interface FeedStatusView extends Pick<FeedStatus, "followed" | "priority" | "categoryId"> {
     itemsLoadState: "unsupported" | "not_started" | "partial" | "complete";
 }
 
-export type FeedView = AppFeedRecord<FeedMetadata, FeedStatusView>;
+export interface FeedView {
+    identity: FeedIdentity;
+    metadata: FeedMetadata;
+    status: FeedStatusView;
+}
 
 export interface ItemView {
     identity: ItemIdentity;

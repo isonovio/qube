@@ -84,7 +84,7 @@ test("disposed controls do not begin work when a pending lock callback arrives",
     );
     const feed = createFeedVideoControl(
         unusedLibrary,
-        bilibiliUp("1", "Creator"),
+        bilibiliUp("1", "Creator").identity,
         () => busy,
         (value) => {
             busy = value;

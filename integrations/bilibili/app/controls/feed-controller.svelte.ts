@@ -1,7 +1,6 @@
 import type { Library } from "../../../../src/data/library/library.ts";
-import { feedKey } from "../../../../src/data/models/feed.ts";
+import { feedKey, type FeedIdentity } from "../../../../src/data/models/feed.ts";
 import { createJobControl } from "../../../../src/app/services/jobs/control.ts";
-import type { BilibiliCreator } from "../../data/models/feed.ts";
 import { runBilibiliLoad } from "../services/execution.ts";
 import { loadFeedVideos } from "../sync/feed-videos/load.ts";
 import { loadAllFeedVideos } from "../sync/feed-videos/load-all.ts";
@@ -15,8 +14,9 @@ export interface FeedVideoControl {
     dispose(): void;
 }
 
-export function createFeedVideoControl(library: Library, feed: BilibiliCreator, isBusy: () => boolean, setBusy: (busy: boolean) => void): FeedVideoControl {
-    const job = createJobControl(`feed:${feedKey(feed.identity)}`, (message) => `${feed.metadata.name}: ${message}`);
+export function createFeedVideoControl(library: Library, identity: FeedIdentity, isBusy: () => boolean, setBusy: (busy: boolean) => void): FeedVideoControl {
+    const id = feedKey(identity);
+    const job = createJobControl(`feed:${id}`, (message) => `${library.feed(id)?.metadata.name ?? identity.id}: ${message}`);
     let error = $state("");
 
     async function load(mode: FeedVideoMode): Promise<void> {
@@ -42,9 +42,9 @@ export function createFeedVideoControl(library: Library, feed: BilibiliCreator, 
             async function progress(count: number): Promise<void> {
                 job.progress(`${mode === "refresh" ? "Refreshed" : "Loaded"} ${count} videos.`);
             }
-            if (mode === "refresh") await refreshFeedVideos(library, feedKey(feed.identity), progress, job.shouldStop);
-            else if (mode === "all") await loadAllFeedVideos(library, feedKey(feed.identity), progress, job.shouldStop);
-            else await progress(await loadFeedVideos(library, feedKey(feed.identity), mode === "latest"));
+            if (mode === "refresh") await refreshFeedVideos(library, id, progress, job.shouldStop);
+            else if (mode === "all") await loadAllFeedVideos(library, id, progress, job.shouldStop);
+            else await progress(await loadFeedVideos(library, id, mode === "latest"));
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not load feed videos.";
         } finally {

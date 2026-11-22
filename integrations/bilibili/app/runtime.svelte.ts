@@ -1,8 +1,7 @@
 import type { Library } from "../../../src/data/library/library.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../../src/app/contracts/integration.ts";
-import type { FeedView } from "../../../src/app/contracts/library.ts";
-import { feedKey } from "../../../src/data/models/feed.ts";
-import { bilibiliUp } from "../data/models/feed.ts";
+import { feedKey, type FeedIdentity } from "../../../src/data/models/feed.ts";
+import { savedFeed } from "../data/queries/feed.ts";
 import { createBilibiliControl } from "./controls/bilibili.svelte.ts";
 import { createFeedVideoControl, type FeedVideoControl } from "./controls/feed-controller.svelte.ts";
 import { loadMetadata } from "./controls/metadata.ts";
@@ -17,7 +16,7 @@ export const bilibiliIntegration: IntegrationDefinition = {
 
 function createRuntime(library: Library): IntegrationRuntime {
     let busy = $state(false);
-    let feed = $state.raw<FeedView | null>(null);
+    let feed = $state.raw<FeedIdentity | null>(null);
     let feedControl = $state.raw<FeedVideoControl | null>(null);
     let automaticStarted = false;
     const control = createBilibiliControl(
@@ -39,7 +38,8 @@ function createRuntime(library: Library): IntegrationRuntime {
         id: "bilibili",
         controls: () => bilibiliGroups(control, !busy),
         openFeed(next) {
-            if ((feed ? feedKey(feed.identity) : null) === (next ? feedKey(next.identity) : null)) {
+            if (next?.integration !== "bilibili") next = null;
+            if ((feed ? feedKey(feed) : null) === (next ? feedKey(next) : null)) {
                 feed = next;
                 return;
             }
@@ -49,7 +49,7 @@ function createRuntime(library: Library): IntegrationRuntime {
             feedControl = next
                 ? createFeedVideoControl(
                       library,
-                      bilibiliUp(next.identity.id, next.metadata.name, next.metadata.thumbnailUrl),
+                      next,
                       () => busy,
                       (value) => {
                           busy = value;
@@ -58,8 +58,9 @@ function createRuntime(library: Library): IntegrationRuntime {
                 : null;
         },
         feedControls(current) {
-            if (!feedControl || feedKey(current.identity) !== (feed ? feedKey(feed.identity) : null)) return [];
-            return feedVideoGroups(current, feedControl, !busy);
+            if (!feedControl || feedKey(current) !== (feed ? feedKey(feed) : null)) return [];
+            const record = savedFeed(library, feedKey(current));
+            return record ? feedVideoGroups(record.status, feedControl, !busy && record.status.followed) : [];
         },
         needsMetadata,
         loadMetadata: (record) => loadMetadata(library, record),

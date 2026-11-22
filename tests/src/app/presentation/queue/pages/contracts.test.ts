@@ -11,7 +11,7 @@ function feed(id: string, categoryId: string | null): FeedView {
     return {
         identity: { integration: "example", id },
         metadata: { name: id, url: "https://example.com", thumbnailUrl: "https://example.com/avatar.png" },
-        status: { metadataFetchedAt: null, itemsLoadState: "unsupported", categoryId, priority: null, followed: true },
+        status: { itemsLoadState: "unsupported", categoryId, priority: null, followed: true },
     };
 }
 

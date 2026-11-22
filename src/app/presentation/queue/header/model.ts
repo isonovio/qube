@@ -64,7 +64,7 @@ export function createQueueHeaderViewModel(
                         ],
                     });
                     for (const group of editing) append(group);
-                    for (const integration of integrations) for (const group of integration.feedControls(section.feed)) append(group);
+                    for (const integration of integrations) for (const group of integration.feedControls(section.feed.identity)) append(group);
                 }
             }
             append(searchGroup(context.search, context.searchFor));

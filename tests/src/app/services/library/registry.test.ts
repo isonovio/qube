@@ -37,7 +37,7 @@ test("an integration can compute the common contract from a different stored sha
                 duration: () => saved.metadata.milliseconds / 1000,
             };
         },
-        projectFeed() {
+        feedLoadState() {
             throw new Error("No feeds");
         },
     };

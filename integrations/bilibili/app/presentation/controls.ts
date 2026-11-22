@@ -1,6 +1,4 @@
-import { createUploadsStatus } from "../../data/models/feed.ts";
 import { action, type ControlGroup } from "../../../../src/app/contracts/controls.ts";
-import type { FeedView } from "../../../../src/app/contracts/library.ts";
 import type { BilibiliUpStatus } from "../../data/models/feed.ts";
 import type { BilibiliControl } from "../controls/bilibili.svelte.ts";
 import type { FeedVideoControl } from "../controls/feed-controller.svelte.ts";
@@ -36,8 +34,8 @@ export function bilibiliGroups(control: BilibiliControl, available: boolean): re
     return groups;
 }
 
-export function feedVideoGroups(feed: FeedView, controller: FeedVideoControl, available: boolean): readonly ControlGroup[] {
-    const cursor = ((feed.status as Partial<BilibiliUpStatus>).uploads ?? createUploadsStatus()).history;
+export function feedVideoGroups(status: BilibiliUpStatus, controller: FeedVideoControl, available: boolean): readonly ControlGroup[] {
+    const cursor = status.uploads.history;
     return [
         {
             id: "feed-loading",

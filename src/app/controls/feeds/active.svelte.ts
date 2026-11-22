@@ -7,7 +7,7 @@ export function watchActiveFeed(feed: () => FeedView | null, integrations: reado
         $effect(() => {
             const current = feed();
             untrack(() => {
-                for (const integration of integrations) integration.openFeed(current?.identity.integration === integration.id ? current : null);
+                for (const integration of integrations) integration.openFeed(current?.identity.integration === integration.id ? current.identity : null);
             });
         });
     });

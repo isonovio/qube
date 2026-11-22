@@ -7,7 +7,7 @@ function feed(integration: string, id: string, name: string): FeedView {
     return {
         identity: { integration, id },
         metadata: { name, url: "", thumbnailUrl: null },
-        status: { followed: true, priority: 1, categoryId: null, metadataFetchedAt: null, itemsLoadState: "unsupported" },
+        status: { followed: true, priority: 1, categoryId: null, itemsLoadState: "unsupported" },
     };
 }
 

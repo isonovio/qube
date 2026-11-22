@@ -24,7 +24,7 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     const feed: FeedView = {
         identity: { integration: "example", id: "creator" },
         metadata: { name: "Creator", url: "https://example.com", thumbnailUrl: null },
-        status: { followed: true, priority: 1, categoryId: "science", itemsLoadState: "partial", metadataFetchedAt: null },
+        status: { followed: true, priority: 1, categoryId: "science", itemsLoadState: "partial" },
     };
     const item: ItemView = {
         identity: { integration: "example", id: "video" },

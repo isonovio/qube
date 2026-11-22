@@ -1,5 +1,5 @@
 - [ ] Verify aggregate writes in Brave: metadata enrichment preserves manual item states and feed preferences; history/dynamics/feed pages still save videos, creators and cursors correctly.
-- [ ] Simplification step 2 — make feed presentation one-way; pass identities to integration controls and query source records from the library.
+- [ ] Verify the one-way feed boundary in Brave: feed selection auto-refresh, Load older/end-of-list controls after cursor updates, current creator names in job labels, switching feeds, and queue/sidebar feed presentation.
 - [ ] Simplification step 3 — use one shared derived playback view instead of splitting and rejoining metadata/status arrays.
 - [ ] Simplification step 4 — simplify fetched input shapes and pilot schema validation on one endpoint; compare readability, behavior preservation and bundle impact.
 - [ ] Simplification step 5 — extend boundary validation where the pilot helps, remove obsolete DTOs/wrappers, and standardize remaining core write callers on LibraryWriter.

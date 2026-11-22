@@ -31,7 +31,6 @@ function feed(id: string, priority: number | null, name: string = id): AppFeedRe
         identity: { integration: "bilibili", id },
         metadata: creator.metadata,
         status: {
-            metadataFetchedAt: null,
             itemsLoadState: "not_started",
             priority,
             followed: true,

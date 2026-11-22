@@ -30,7 +30,7 @@ function fixture() {
     const feed: FeedView = {
         identity: { integration: "example", id: "1" },
         metadata: { name: "Creator", url: "https://example.com/creator", thumbnailUrl: "avatar.png" },
-        status: { priority: 2, categoryId: "science", followed: true, itemsLoadState: "partial", metadataFetchedAt: null },
+        status: { priority: 2, categoryId: "science", followed: true, itemsLoadState: "partial" },
     };
     const library: LibraryView = { items: [], feeds: [feed], categories: [{ id: "science", name: "Science" }], loading: false, error: "" };
     const preferences: FeedPreferences = { savingPriority: false, savingCategory: false, error: "", assignPriority: async () => {}, assignCategory: async () => {} };
@@ -66,7 +66,20 @@ function fixture() {
             resets++;
         },
     };
-    const header = createQueueHeaderViewModel(library, preferences, [{ feedControls: () => [{ id: "load-feed", controls: [] }] }], context);
+    const header = createQueueHeaderViewModel(
+        library,
+        preferences,
+        [
+            {
+                feedControls: (identity) => {
+                    assert.deepEqual(identity, feed.identity);
+                    assert.equal("status" in identity, false);
+                    return [{ id: "load-feed", controls: [] }];
+                },
+            },
+        ],
+        context,
+    );
     function group(id: string): ControlGroup {
         const section = header.sections.find((section) => section.id === id);
         assert.equal(section?.kind, "controls");
