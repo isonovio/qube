@@ -1,3 +1,4 @@
+import type { Library } from "../../../src/data/library/library.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../../src/app/contracts/integration.ts";
 import type { FeedView } from "../../../src/app/contracts/library.ts";
 import { feedKey } from "../../../src/data/models/feed.ts";
@@ -14,12 +15,13 @@ export const bilibiliIntegration: IntegrationDefinition = {
     create: createRuntime,
 };
 
-function createRuntime(): IntegrationRuntime {
+function createRuntime(library: Library): IntegrationRuntime {
     let busy = $state(false);
     let feed = $state.raw<FeedView | null>(null);
     let feedControl = $state.raw<FeedVideoControl | null>(null);
     let automaticStarted = false;
     const control = createBilibiliControl(
+        library,
         () => busy,
         (value) => {
             busy = value;
@@ -46,6 +48,7 @@ function createRuntime(): IntegrationRuntime {
             automaticStarted = false;
             feedControl = next
                 ? createFeedVideoControl(
+                      library,
                       bilibiliUp(next.identity.id, next.metadata.name, next.metadata.thumbnailUrl),
                       () => busy,
                       (value) => {
@@ -59,7 +62,7 @@ function createRuntime(): IntegrationRuntime {
             return feedVideoGroups(current, feedControl, !busy);
         },
         needsMetadata,
-        loadMetadata,
+        loadMetadata: (record) => loadMetadata(library, record),
         start() {
             control.start();
         },

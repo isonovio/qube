@@ -1,14 +1,4 @@
-- [ ] Verify the UI cleanup in Brave: Chinese input confirmation does not submit, secondary-action popovers stay visible near sidebar edges and support keyboard/Escape dismissal, card selection and status colors remain correct, and virtualized scrolling/resizing and header spacing are preserved.
-- [ ] Verify the generalized queue header in Brave: separate priority row, category secondary actions through the disclosure popover, creation/rename/removal, search/status/multiselect controls, sticky layout and virtualized scrolling.
-- [ ] Verify unified filters in Brave: All/followed feed scope, priority/category/feed pages and headers, category rename/remove/create, optional counts, exact search and status counts, multiselect targets, and sidebar collapse/show-all behavior.
-- [ ] Verify the app structure refactor in Brave: queue header/search/status filters, sidebar counts and ordering, category edits, feed selection and automatic loading, visible-item metadata, multiselect, backup controls, and refresh progress.
-- [ ] Verify the restructured backup flow in Brave: increments after edits, restart/daily snapshots, retry after reconnect, and clearing backups older than the latest snapshot.
-- [ ] Verify committed-delta library/backup flow in Brave after reloading: item/status/category changes update immediately, other dashboards stay synchronized, incremental backups continue, reopening creates a recovery snapshot, and existing records survive the version-10 upgrade.
-- [ ] Verify thumbnail status colors: watched blue, watch later green, unset black, ignored gray; selected status buttons have matching backgrounds and white icons, including on hover.
-- [ ] Verify sidebar filter-group counts and their updates when toggling Show all filters.
-- [ ] Verify the queue header and Show all filters remain visible while their panels scroll.
-- [ ] Verify the data/app/UI refactor and app-owned library projections in Brave Beta after reloading: feed/category panels, in-memory query results and status counts, status changes, refresh/history/feed loading, account confirmation, Stop, periodic refresh, and backup folder actions.
-- [ ] Verify seven-day dynamics coverage/resume, API refresh changes, New sidebar, and unified sections and stable right-aligned header jobs in Brave Beta after reloading.
+- [ ] Verify library-driven Bilibili jobs in Brave: startup/manual/periodic refresh, history/followings/dynamics and feed pagination, account confirmation, metadata loading while changing item state, cancellation/errors, and committed updates reaching the queue and backups.
 - [ ] Add manual export and restore UI for Qube snapshots and incremental backup chains.
 
 ## Backlog

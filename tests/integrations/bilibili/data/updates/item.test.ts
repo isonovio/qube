@@ -1,3 +1,4 @@
+import { testLibrary } from "../../../../src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -18,7 +19,7 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
         db.close();
         await deleteDB(name);
     });
-    const initial = await saveVideoSnapshot(createStorage(db), snapshot());
+    const initial = await saveVideoSnapshot(await testLibrary(createStorage(db)), snapshot());
     initial.status.playback.parts["101"] = {
         latestPlayback: {
             positionSeconds: 12,
@@ -33,11 +34,11 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
     await setItemState(createStorage(db), itemKey(initial.identity), "watched");
     const renamed = snapshot(2000);
     renamed.metadata.title = "Updated";
-    const refreshed = await saveVideoSnapshot(createStorage(db), renamed);
+    const refreshed = await saveVideoSnapshot(await testLibrary(createStorage(db)), renamed);
     assert.equal(refreshed.status.state, "watched");
     assert.deepEqual(refreshed.status.playback.parts, initial.status.playback.parts);
     assert.equal(refreshed.metadata.title, "Updated");
-    const stale = await saveVideoSnapshot(createStorage(db), snapshot(500));
+    const stale = await saveVideoSnapshot(await testLibrary(createStorage(db)), snapshot(500));
     assert.equal(stale.metadata.title, "Updated");
     assert.equal(stale.status.state, "watched");
     const added = snapshot(3000);
@@ -47,7 +48,7 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
         durationSeconds: 30,
         cid: "303",
     });
-    const reopened = await saveVideoSnapshot(createStorage(db), added);
+    const reopened = await saveVideoSnapshot(await testLibrary(createStorage(db)), added);
     assert.equal(reopened.status.state, "unwatched");
     assert.deepEqual((await createStorage(db).read((access) => access.loadItemRecords()))[0], reopened);
 });
@@ -58,10 +59,10 @@ test("a delayed fetch reconciles against a newer user edit inside the transactio
         db.close();
         await deleteDB(name);
     });
-    const saved = await saveVideoSnapshot(createStorage(db), snapshot());
+    const saved = await saveVideoSnapshot(await testLibrary(createStorage(db)), snapshot());
     await Promise.all([
         setItemState(createStorage(db), itemKey(saved.identity), "watched"),
-        saveVideoSnapshot(createStorage(db), snapshot(2000)),
+        saveVideoSnapshot(await testLibrary(createStorage(db)), snapshot(2000)),
         setItemState(createStorage(db), itemKey(saved.identity), "ignored"),
     ]);
     const status = (await db.get("itemRecords", itemKey(saved.identity)))?.status;
@@ -74,11 +75,11 @@ test("partial and complete creator snapshots reconcile stored creator membership
         db.close();
         await deleteDB(name);
     });
-    const saved = await saveVideoSnapshot(createStorage(db), snapshot());
+    const saved = await saveVideoSnapshot(await testLibrary(createStorage(db)), snapshot());
     const next = snapshot(2000);
     next.creators = [];
     next.creatorsComplete = false;
-    await saveVideoSnapshot(createStorage(db), next);
+    await saveVideoSnapshot(await testLibrary(createStorage(db)), next);
     assert.deepEqual((await readItems(createStorage(db)))[0]!.metadata.creators, saved.metadata.creators);
     next.fetchedAt = 3000;
     next.creatorsComplete = true;
@@ -95,7 +96,7 @@ test("partial and complete creator snapshots reconcile stored creator membership
             },
         },
     ];
-    await saveVideoSnapshot(createStorage(db), next);
+    await saveVideoSnapshot(await testLibrary(createStorage(db)), next);
     assert.deepEqual((await readItems(createStorage(db)))[0]!.metadata.creators, next.creators);
     assert.equal(await db.count("feedRecords"), 2);
 });
@@ -139,7 +140,7 @@ function update() {
 test("records retain flavor fields after closing and reopening the database", async (context) => {
     const db = await database(context);
     const expected = update();
-    await saveItem(createStorage(db), itemKey(expected.identity), () => expected);
+    await saveItem(await testLibrary(createStorage(db)), itemKey(expected.identity), () => expected);
     const name = db.name;
     db.close();
     const reopened = await openLibrary(name);
@@ -152,11 +153,11 @@ test("records retain flavor fields after closing and reopening the database", as
 test("failure after writes rolls back every store, including previous relationships", async (context) => {
     const db = await database(context);
     const first = update();
-    await saveItem(createStorage(db), itemKey(first.identity), () => first);
+    await saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => first);
     const stores = ["itemRecords", "feedRecords"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(
-        saveItem(createStorage(db), itemKey(first.identity), () => ({
+        saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => ({
             ...first,
             fetchedAt: 400,
             status: { ...first.status, state: "watched" },
@@ -172,7 +173,7 @@ test("failure after writes rolls back every store, including previous relationsh
 test("concurrent state changes are exclusive and preserve current status extensions", async (context) => {
     const db = await database(context);
     const first = update();
-    await saveItem(createStorage(db), itemKey(first.identity), () => first);
+    await saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => first);
     const secondConnection = await openLibrary(db.name);
     context.after(() => secondConnection.close());
     await Promise.all([setItemState(createStorage(db), itemKey(first.identity), "watched"), setItemState(createStorage(secondConnection), itemKey(first.identity), "unwatched")]);
@@ -185,7 +186,7 @@ test("concurrent state changes are exclusive and preserve current status extensi
 test("each state replaces the prior choice and persists without losing playback evidence", async (context) => {
     const db = await database(context);
     const storage = createStorage(db);
-    const original = await saveVideoSnapshot(storage, snapshot());
+    const original = await saveVideoSnapshot(await testLibrary(storage), snapshot());
     original.status.playback.parts["101"] = {
         latestPlayback: {
             viewedAt: 1500,
@@ -205,7 +206,7 @@ test("each state replaces the prior choice and persists without losing playback 
         });
     }
     await setItemState(storage, itemKey(original.identity), "watch_later");
-    const updated = await saveVideoSnapshot(storage, snapshot(2000));
+    const updated = await saveVideoSnapshot(await testLibrary(storage), snapshot(2000));
     assert.equal(updated.status.state, "watch_later");
     assert.deepEqual(updated.status.playback.parts, original.status.playback.parts);
 });
@@ -213,7 +214,7 @@ test("bulk state changes are exclusive, deduplicated and preserve unselected rec
     const db = await database(context);
     const storage = createStorage(db);
     const first = update();
-    await saveItem(storage, itemKey(first.identity), () => first);
+    await saveItem(await testLibrary(storage), itemKey(first.identity), () => first);
     const second = {
         ...first,
         identity: { ...first.identity, id: "second" },
@@ -224,8 +225,8 @@ test("bulk state changes are exclusive, deduplicated and preserve unselected rec
         identity: { ...first.identity, id: "outside" },
         status: { ...first.status },
     };
-    await saveItem(storage, itemKey(second.identity), () => second);
-    await saveItem(storage, itemKey(outside.identity), () => outside);
+    await saveItem(await testLibrary(storage), itemKey(second.identity), () => second);
+    await saveItem(await testLibrary(storage), itemKey(outside.identity), () => outside);
     for (const state of ["watched", "watch_later", "ignored"] as const) {
         await setItemStates(storage, [itemKey(first.identity), itemKey(first.identity), itemKey(second.identity)], state);
         assert.deepEqual((await db.get("itemRecords", itemKey(first.identity)))?.status, {
@@ -246,7 +247,7 @@ test("a missing item rolls back the entire bulk status change", async (context) 
     const db = await database(context);
     const storage = createStorage(db);
     const first = update();
-    await saveItem(storage, itemKey(first.identity), () => first);
+    await saveItem(await testLibrary(storage), itemKey(first.identity), () => first);
     await assert.rejects(setItemStates(storage, [itemKey(first.identity), "missing"], "watched"), /not saved/);
     assert.deepEqual((await db.get("itemRecords", itemKey(first.identity)))?.status, first.status);
 });
@@ -259,14 +260,14 @@ test("first complete details preserve a watched choice made while metadata was i
         partial.id = videoKey(partial.bvid);
         partial.parts = partial.parts.slice(0, knownParts);
         partial.partsComplete = false;
-        await saveVideoSnapshot(storage, partial);
+        await saveVideoSnapshot(await testLibrary(storage), partial);
         const details = {
             ...snapshot(partial.fetchedAt + 1000),
             id: partial.id,
             bvid: partial.bvid,
         };
         await setItemState(storage, partial.id, "watched");
-        const loaded = await saveVideoSnapshot(storage, details);
+        const loaded = await saveVideoSnapshot(await testLibrary(storage), details);
         assert.equal(loaded.metadata.parts.complete, true);
         assert.equal(loaded.status.state, "watched");
         assert.equal((await db.get("itemRecords", partial.id))?.status?.state, "watched");
@@ -284,6 +285,6 @@ test("first complete details preserve a watched choice made while metadata was i
                 },
             ],
         };
-        assert.equal((await saveVideoSnapshot(storage, added)).status.state, "unwatched");
+        assert.equal((await saveVideoSnapshot(await testLibrary(storage), added)).status.state, "unwatched");
     }
 });

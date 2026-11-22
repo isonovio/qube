@@ -1,3 +1,4 @@
+import { testLibrary, readAccountStatus } from "../../library.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -5,7 +6,6 @@ import { test } from "node:test";
 import { historySnapshot, historyVideoUpdate } from "../../../../../integrations/bilibili/api/adapters/history/convert.ts";
 import type { HistoryPage } from "../../../../../integrations/bilibili/api/endpoints/history.ts";
 import { loadHistory, nextAccountStatus } from "../../../../../integrations/bilibili/app/sync/history/load.ts";
-import { historyAccess } from "../../../../../integrations/bilibili/data/access/storage/history.ts";
 import type { BilibiliAccountStatus } from "../../../../../integrations/bilibili/data/models/account.ts";
 import { videoKey } from "../../../../../integrations/bilibili/data/models/video.ts";
 import { applyVideoUpdates } from "../../../../../integrations/bilibili/data/updates/history.ts";
@@ -19,7 +19,7 @@ import { createStorage } from "../../../../../src/data/storage/indexeddb/storage
 import { snapshot } from "../../fixtures.ts";
 import { readItems } from "../../read-items.ts";
 async function applyPage(storage: Storage, accountId: string, page: HistoryPage, previous: BilibiliAccountStatus | null, restart: boolean, fetchedAt: number) {
-    const stored = await historyAccess(storage).loadAccountStatus({
+    const stored = await readAccountStatus(storage, {
         id: accountId,
         integration: "bilibili",
     });
@@ -43,7 +43,7 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     };
     const next = nextAccountStatus(previous ?? initial, page, restart);
     await applyVideoUpdates(
-        storage,
+        await testLibrary(storage),
         { integration: "bilibili", id: accountId },
         next,
         page.records.map((row) => historyVideoUpdate(row, fetchedAt)),
@@ -81,7 +81,7 @@ async function setup(context: { after: (fn: () => Promise<void>) => void }) {
         await deleteDB(db.name);
     });
     const storage = createStorage(db);
-    await approveAccount(storage, { integration: "bilibili", id: "1" }, "One");
+    await approveAccount(await testLibrary(storage), { integration: "bilibili", id: "1" }, "One");
     return { db, storage };
 }
 test("history, account checkpoint and flags survive reopening; repeated imports deduplicate", async (context) => {
@@ -105,10 +105,10 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
 });
 test("history preserves richer metadata and watch later; accounts share items but not cursors", async (context) => {
     const { db, storage } = await setup(context);
-    const saved = await saveVideoSnapshot(storage, snapshot());
+    const saved = await saveVideoSnapshot(await testLibrary(storage), snapshot());
     await setItemState(storage, itemKey(saved.identity), "watch_later");
     const first = await applyPage(storage, "1", page(), null, true, 2000);
-    await approveAccount(storage, { integration: "bilibili", id: "2" }, "Two");
+    await approveAccount(await testLibrary(storage), { integration: "bilibili", id: "2" }, "Two");
     const otherPage = page();
     otherPage.nextCursor!.max = 8;
     await applyPage(storage, "2", otherPage, null, true, 3000);
@@ -181,10 +181,10 @@ test("resume sends the saved account cursor and commits only after final account
         urls.push(String(url));
         return new Response(JSON.stringify(responses.shift()));
     });
-    await assert.rejects(loadHistory(historyAccess(storage), { mode: "resume" }), /Sign in/);
+    await assert.rejects(loadHistory(await testLibrary(storage), { mode: "resume" }), /Sign in/);
     assert.deepEqual((await db.get("accountRecords", '["bilibili","1"]'))?.status, first);
     responses = [nav, nav, { code: 0, data: { list: [] } }, nav];
-    const resumed = await loadHistory(historyAccess(storage), {
+    const resumed = await loadHistory(await testLibrary(storage), {
         mode: "resume",
     });
     assert.equal(new URL(urls[2]!).searchParams.get("max"), "5");
@@ -192,7 +192,7 @@ test("resume sends the saved account cursor and commits only after final account
 });
 test("history fills a missing thumbnail without overwriting richer metadata or an existing cover", async (context) => {
     const { storage } = await setup(context);
-    const saved = await saveVideoSnapshot(storage, snapshot());
+    const saved = await saveVideoSnapshot(await testLibrary(storage), snapshot());
     const source = page();
     source.records[0]!.thumbnailUrl = "https://i0.hdslb.com/history.jpg";
     const first = await applyPage(storage, "1", source, null, true, 2000);
@@ -234,6 +234,6 @@ test("invalid incoming snapshots roll back earlier history writes and the accoun
         source,
         true,
     );
-    await assert.rejects(applyVideoUpdates(storage, { integration: "bilibili", id: "1" }, next, [...updates, invalid]), /Invalid video snapshot/);
+    await assert.rejects(applyVideoUpdates(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, [...updates, invalid]), /Invalid video snapshot/);
     assert.deepEqual(await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.getAll("accountRecords")]), before);
 });

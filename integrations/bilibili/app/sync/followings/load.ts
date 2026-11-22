@@ -1,20 +1,23 @@
+import { applyFollowedFeeds } from "../../../data/updates/followings.ts";
+import { accountStatus } from "../../../data/queries/account.ts";
+import type { Library } from "../../../../../src/data/library/library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { fetchAccount } from "../../../api/endpoints/account.ts";
 import { fetchFollowings } from "../../../api/endpoints/followings.ts";
 import { type BilibiliSession } from "../../../api/endpoints/session.ts";
-import type { FollowingsAccess } from "../../../data/access/followings.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
 import { bilibiliUp, type BilibiliCreator } from "../../../data/models/feed.ts";
 import { UnknownAccountError } from "../../accounts/unknown-account.ts";
 
 export async function loadFollowings(
-    access: FollowingsAccess,
+    library: Library,
     progress: (loaded: number, total: number) => void,
     shouldStop: () => boolean,
     maxAge: number = 0,
 ): Promise<{ account: BilibiliSession; count: number } | null> {
+    await library.ready();
     const account = await fetchAccount();
-    const previous = await access.loadAccountStatus(accountIdentity(account.id));
+    const previous = accountStatus(library, accountIdentity(account.id));
     if (!previous) throw new UnknownAccountError(account);
     const fetchedAt = Date.now();
     if (previous.followings.fetchedAt !== null && fetchedAt - previous.followings.fetchedAt < maxAge) {
@@ -42,7 +45,8 @@ export async function loadFollowings(
         if (feeds.size === total) break;
         await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    await access.applyUpdates(
+    await applyFollowedFeeds(
+        library,
         accountIdentity(account.id),
         {
             ...previous,

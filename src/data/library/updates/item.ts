@@ -1,3 +1,4 @@
+import type { LibraryWriter } from "./records.ts";
 import { itemKey } from "../../models/item.ts";
 import { itemStates, type ItemState } from "../../models/item.ts";
 import { feedKey, type AppFeedRecord } from "../../models/feed.ts";
@@ -7,8 +8,8 @@ import { saveFeedMetadata } from "./feed.ts";
 
 export type ItemUpdate = AppItemRecord & { feeds: Pick<AppFeedRecord, "identity" | "metadata">[]; fetchedAt: number };
 
-export async function saveItem(storage: Storage, itemId: string, reconcile: (item: unknown, status: AppItemRecord["status"] | null) => ItemUpdate): Promise<AppItemRecord> {
-    return storage.write((access) => saveItemWithAccess(access, itemId, reconcile));
+export async function saveItem(library: LibraryWriter, itemId: string, reconcile: (item: unknown, status: AppItemRecord["status"] | null) => ItemUpdate): Promise<AppItemRecord> {
+    return library.update((records) => records.itemMetadata(itemId, reconcile));
 }
 
 export async function saveItemWithAccess(

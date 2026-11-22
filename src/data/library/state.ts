@@ -3,11 +3,12 @@ import type { CommittedUpdate } from "./changes.ts";
 import { applyCommittedUpdate, type LibraryCollections } from "./collections.ts";
 
 export interface LibraryState {
+    ready(): Promise<void>;
     refresh(): Promise<void>;
     dispose(): void;
 }
 
-export function createLibrary(
+export function createLibraryState(
     storage: Storage,
     changed: (collections: LibraryCollections) => void,
     failed: (error: unknown) => void,
@@ -64,6 +65,11 @@ export function createLibrary(
         void refresh().catch(() => {});
     });
     return {
+        async ready() {
+            if (disposed) throw new Error("Library is disposed.");
+            if (loading) await loading;
+            else if (!current || invalidated || pending.size) await refresh();
+        },
         refresh,
         dispose() {
             disposed = true;

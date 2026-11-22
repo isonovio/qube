@@ -7,16 +7,15 @@ const integration = path.join(root, "integrations/bilibili");
 test("Bilibili dependencies preserve model, transport, persistence, and application boundaries", async () => {
     const allowed: Record<string, readonly string[]> = {
         "data/models": ["data/models"],
+        "data/queries": ["data/queries", "data/models"],
         "data/migrations": ["data/migrations", "data/models"],
-        "data/access": ["data/access", "data/models"],
-        "data/access/storage": ["data/access", "data/models", "data/updates"],
         "data/reconciliation": ["data/reconciliation", "data/models"],
         "data/updates": ["data"],
         "api/transport": ["api/transport"],
         "api/endpoints": ["api/endpoints", "api/transport", "data/models"],
         "api/adapters": ["api", "data/models"],
-        "app/accounts": ["app/accounts", "api", "data/access", "data/models"],
-        "app/sync": ["app/sync", "app/accounts", "api", "data/access", "data/models"],
+        "app/accounts": ["app/accounts", "api", "data/models"],
+        "app/sync": ["app/sync", "app/accounts", "api", "data/queries", "data/updates", "data/models"],
         "app/metadata": ["app/metadata", "data/models"],
         "app/services": ["app/services", "data/models"],
         "data/storage": ["data/storage", "data/models"],
@@ -24,7 +23,7 @@ test("Bilibili dependencies preserve model, transport, persistence, and applicat
         "app/presentation": ["app/presentation", "app/controls", "data/models"],
     };
     for (const file of (await readdir(integration, { recursive: true })).filter((file) => file.endsWith(".ts"))) {
-        const layer = file.startsWith("data/access/storage/") ? "data/access/storage" : file.split(path.sep).slice(0, 2).join("/");
+        const layer = file.split(path.sep).slice(0, 2).join("/");
         if (!(layer in allowed)) continue;
         const source = await readFile(path.join(integration, file), "utf8");
         for (const match of source.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)) {
@@ -38,8 +37,12 @@ test("Bilibili dependencies preserve model, transport, persistence, and applicat
                     `${file} imports a higher layer: ${target}`,
                 );
             } else {
+                assert.ok(
+                    !target.startsWith("src/data/storage/") && target !== "src/data/library/access.ts" && target !== "src/app/services/storage/connection.ts",
+                    `${file} bypasses the core library: ${target}`,
+                );
                 const prefixes =
-                    layer.startsWith("api/") || ["data/models", "data/access", "data/reconciliation"].includes(layer)
+                    layer.startsWith("api/") || ["data/models", "data/reconciliation"].includes(layer)
                         ? ["src/data/models/"]
                         : layer.startsWith("data/")
                           ? ["src/data/"]

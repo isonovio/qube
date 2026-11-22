@@ -1,8 +1,11 @@
+import { applyFeedVideos } from "../../../data/updates/feed-video.ts";
+import { savedFeed } from "../../../data/queries/feed.ts";
+import type { Library } from "../../../../../src/data/library/library.ts";
 import { createFeedVideoLoader } from "../../../api/adapters/feed-videos/page.ts";
-import type { FeedVideosAccess } from "../../../data/access/feed-videos.ts";
 
-export async function refreshFeedVideos(access: FeedVideosAccess, feedId: string, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
-    const record = await access.loadFeed(feedId);
+export async function refreshFeedVideos(library: Library, feedId: string, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
+    await library.ready();
+    const record = savedFeed(library, feedId);
     const status = record?.status;
     if (!record || !status?.followed) return;
     const fetchPage = createFeedVideoLoader();
@@ -12,7 +15,7 @@ export async function refreshFeedVideos(access: FeedVideosAccess, feedId: string
     let total: number | undefined;
     let revision = status.uploads.revision ?? 0;
     for (let page = 1; !shouldStop(); page++) {
-        const result = await fetchPage(record.feed, page);
+        const result = await fetchPage(record, page);
         if (shouldStop()) return;
         if (total !== undefined && result.total !== total) throw new Error("The upload list changed during refresh. Retry refresh.");
         total = result.total;
@@ -21,7 +24,7 @@ export async function refreshFeedVideos(access: FeedVideosAccess, feedId: string
         for (const id of ids) seen.add(id);
         if (page === 1) headIds = ids;
         const done = boundary.size === 0 || ids.some((id) => boundary.has(id)) || !result.hasMore;
-        await access.applyPage(feedId, revision++, result, !status.uploads.history && page === 1 && boundary.size === 0 ? undefined : { headIds: done ? headIds : null });
+        await applyFeedVideos(library, feedId, revision++, result, !status.uploads.history && page === 1 && boundary.size === 0 ? undefined : { headIds: done ? headIds : null });
         await onPage(seen.size);
         if (done || shouldStop()) return;
         await new Promise((resolve) => setTimeout(resolve, 500));

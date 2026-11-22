@@ -1,10 +1,7 @@
+import type { Library } from "../../../../src/data/library/library.ts";
 import { createJobControl } from "../../../../src/app/services/jobs/control.ts";
-import { libraryStorage } from "../../../../src/app/services/storage/connection.ts";
 import { approveAccount } from "../../../../src/data/library/updates/account.ts";
 import type { BilibiliSession } from "../../api/endpoints/session.ts";
-import { dynamicsAccess } from "../../data/access/storage/dynamics.ts";
-import { followingsAccess } from "../../data/access/storage/followings.ts";
-import { historyAccess } from "../../data/access/storage/history.ts";
 import { UnknownAccountError } from "../accounts/unknown-account.ts";
 import { runBilibiliLoad } from "../services/execution.ts";
 import { refreshDue, refreshOutcome, refreshIntervalMs } from "../services/scheduling.ts";
@@ -26,7 +23,7 @@ export interface BilibiliControl {
     dispose(): void;
 }
 
-export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boolean) => void): BilibiliControl {
+export function createBilibiliControl(library: Library, isBusy: () => boolean, setBusy: (busy: boolean) => void): BilibiliControl {
     let pending = $state<BilibiliSession | null>(null);
     let error = $state("");
 
@@ -71,7 +68,7 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
         job.start("Loading Bilibili…", mode === "all" || mode === "feeds" || mode === "refresh");
         error = "";
         try {
-            const storage = await libraryStorage();
+            await library.ready();
             if (job.shouldStop()) return;
             const context = {
                 shouldStop: job.shouldStop,
@@ -81,26 +78,17 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
                 },
             };
             if (mode === "refresh") {
-                await refreshUpdates(
-                    {
-                        history: historyAccess(storage),
-                        followings: followingsAccess(storage),
-                        dynamics: dynamicsAccess(storage),
-                    },
-                    context,
-                    automatic,
-                );
+                await refreshUpdates(library, context, automatic);
             } else if (mode === "feeds") {
-                await loadFollowings(followingsAccess(storage), (loaded, total) => job.progress(`Loading followed feeds: ${loaded} / ${total}`), job.shouldStop);
+                await loadFollowings(library, (loaded, total) => job.progress(`Loading followed feeds: ${loaded} / ${total}`), job.shouldStop);
             } else {
-                const access = historyAccess(storage);
                 async function progress(result: HistoryLoadResult): Promise<void> {
                     job.progress(
                         result.accountStatus.history.stopReason || `${result.accountStatus.history.pages} history page(s) loaded for ${result.account.name ?? result.account.id}.`,
                     );
                 }
-                if (mode === "all") await loadAllHistory(access, progress, job.shouldStop);
-                else await progress(await loadHistory(access, { mode }));
+                if (mode === "all") await loadAllHistory(library, progress, job.shouldStop);
+                else await progress(await loadHistory(library, { mode }));
             }
         } catch (cause) {
             if (cause instanceof UnknownAccountError) pending = cause.account;
@@ -122,9 +110,9 @@ export function createBilibiliControl(isBusy: () => boolean, setBusy: (busy: boo
         setBusy(true);
         error = "";
         try {
-            const storage = await libraryStorage();
+            await library.ready();
             if (job.disposed()) return;
-            await approveAccount(storage, { integration: "bilibili", id: pending.id }, pending.name);
+            await approveAccount(library, { integration: "bilibili", id: pending.id }, pending.name);
             pending = null;
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not save account.";

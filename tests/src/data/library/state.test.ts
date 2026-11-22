@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { deleteDB } from "idb";
-import { createLibrary } from "../../../../src/data/library/state.ts";
+import { createLibraryState } from "../../../../src/data/library/state.ts";
 import { emptyLibrary, type LibraryCollections } from "../../../../src/data/library/collections.ts";
 import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
 import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
@@ -33,7 +33,7 @@ test("a commit arriving during the initial snapshot is applied once without anot
     const release = deferred<void>();
     let reads = 0;
     let state = emptyLibrary();
-    const library = createLibrary(
+    const library = createLibraryState(
         {
             ...storage,
             async snapshot() {
@@ -75,7 +75,7 @@ test("updates already included in a snapshot and delayed notifications never reg
     await storage.write((access) => access.saveItemRecord(itemRecord()));
     let notify!: (update: CommittedUpdate | null) => void;
     let state = emptyLibrary();
-    const library = createLibrary(
+    const library = createLibraryState(
         storage,
         (next) => {
             state = next;
@@ -101,7 +101,7 @@ test("a missing cross-tab commit recovers a snapshot, including changes with no 
     storage.subscribe((update) => updates.push(update));
     let notify!: (update: CommittedUpdate | null) => void;
     let state = emptyLibrary();
-    const library = createLibrary(
+    const library = createLibraryState(
         storage,
         (next) => {
             state = next;
@@ -133,7 +133,7 @@ test("disposing during a snapshot prevents late state changes", async (context) 
     const storage = await fixture(context);
     const snapshot = deferred<LibraryCollections>();
     let changes = 0;
-    const library = createLibrary(
+    const library = createLibraryState(
         { ...storage, snapshot: () => snapshot.promise },
         () => {
             changes++;

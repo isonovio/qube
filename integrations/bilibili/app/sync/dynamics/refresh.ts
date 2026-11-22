@@ -1,16 +1,19 @@
+import { applyDynamics } from "../../../data/updates/dynamics.ts";
+import { accountStatus } from "../../../data/queries/account.ts";
+import type { Library } from "../../../../../src/data/library/library.ts";
 import { fetchDynamicsPage } from "../../../api/adapters/dynamics/page.ts";
 import { fetchAccount } from "../../../api/endpoints/account.ts";
-import type { DynamicsAccess } from "../../../data/access/dynamics.ts";
 import type { BilibiliAccountStatus } from "../../../data/models/account.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
 import { UnknownAccountError } from "../../accounts/unknown-account.ts";
 
-export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean, maxPages: number = 50): Promise<void> {
+export async function refreshDynamics(library: Library, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean, maxPages: number = 50): Promise<void> {
+    await library.ready();
     if (shouldStop()) return;
     const now = Date.now();
     const since = now - 7 * 24 * 60 * 60000;
     const account = await fetchAccount();
-    let status = await access.loadAccountStatus(accountIdentity(account.id));
+    let status = accountStatus(library, accountIdentity(account.id));
     if (!status) throw new UnknownAccountError(account);
     let loaded = 0;
     let pages = 0;
@@ -42,11 +45,11 @@ export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: n
         }
         const before = await fetchAccount();
         if (before.id !== account.id) throw new Error("The Bilibili account changed during dynamics refresh.");
-        if (!(await access.loadAccountStatus(accountIdentity(before.id)))) throw new UnknownAccountError(before);
+        if (!accountStatus(library, accountIdentity(before.id))) throw new UnknownAccountError(before);
         const page = await fetchDynamicsPage(update.offset);
         const after = await fetchAccount();
         if (after.id !== account.id) throw new Error("The Bilibili account changed. This dynamics page was not saved.");
-        if (!(await access.loadAccountStatus(accountIdentity(after.id)))) throw new UnknownAccountError(after);
+        if (!accountStatus(library, accountIdentity(after.id))) throw new UnknownAccountError(after);
         if (shouldStop()) return;
         if (page.ids.length && page.latestActivityAt === null) {
             throw new Error("Bilibili returned dynamics without usable dates. Coverage was not advanced; retry refresh.");
@@ -73,7 +76,7 @@ export async function refreshDynamics(access: DynamicsAccess, onPage: (loaded: n
                     : status.dynamics.coverage,
             },
         };
-        await access.applyUpdates(accountIdentity(account.id), next, page.videos);
+        await applyDynamics(library, accountIdentity(account.id), next, page.videos);
         status = next;
         pages++;
         loaded += page.videos.length;

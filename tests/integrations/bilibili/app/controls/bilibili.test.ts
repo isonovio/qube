@@ -1,3 +1,4 @@
+import type { Library } from "../../../../../src/data/library/library.ts";
 import assert from "node:assert/strict";
 import { registerHooks, stripTypeScriptTypes } from "node:module";
 import { test } from "node:test";
@@ -17,11 +18,23 @@ const hooks = registerHooks({
 const { createBilibiliControl } = await import("../../../../../integrations/bilibili/app/controls/bilibili.svelte.ts");
 const { createFeedVideoControl } = await import("../../../../../integrations/bilibili/app/controls/feed-controller.svelte.ts");
 hooks.deregister();
+const unusedLibrary: Library = {
+    ready: async () => {
+        assert.fail("unexpected work");
+    },
+    item: () => null,
+    account: () => null,
+    feed: () => null,
+    update: async () => {
+        throw new Error("unexpected work");
+    },
+};
 test("control owns one timer and cannot restart after disposal", (context) => {
     context.mock.timers.enable({ apis: ["setInterval"] });
     const start = context.mock.method(globalThis, "setInterval");
     const stop = context.mock.method(globalThis, "clearInterval");
     const control = createBilibiliControl(
+        unusedLibrary,
         () => false,
         () => {},
     );
@@ -63,12 +76,14 @@ test("disposed controls do not begin work when a pending lock callback arrives",
     });
     let busy = false;
     const global = createBilibiliControl(
+        unusedLibrary,
         () => busy,
         (value) => {
             busy = value;
         },
     );
     const feed = createFeedVideoControl(
+        unusedLibrary,
         bilibiliUp("1", "Creator"),
         () => busy,
         (value) => {

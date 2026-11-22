@@ -1,3 +1,4 @@
+import { testLibrary } from "../library/fixtures.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -19,7 +20,7 @@ test("changes describe committed records and failed batches publish nothing", as
     const events: CommittedUpdate[] = [];
     const storage = createStorage(db);
     storage.subscribe((update) => events.push(update));
-    const saved = await saveVideoSnapshot(storage, snapshot());
+    const saved = await saveVideoSnapshot(await testLibrary(storage), snapshot());
     assert.equal(events.length, 1);
     assert.deepEqual(
         events[0]!.items.upserts.map((record) => itemKey(record.identity)),

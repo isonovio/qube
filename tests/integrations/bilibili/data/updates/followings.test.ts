@@ -1,9 +1,9 @@
+import { testLibrary, readAccountStatus } from "../../library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { followingsAccess } from "../../../../../integrations/bilibili/data/access/storage/followings.ts";
 import { bilibiliUp } from "../../../../../integrations/bilibili/data/models/feed.ts";
 import { applyFollowedFeeds } from "../../../../../integrations/bilibili/data/updates/followings.ts";
 import { approveAccount } from "../../../../../src/data/library/updates/account.ts";
@@ -18,15 +18,15 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
     });
     await db.put("categories", { id: "coding", name: "Coding" });
     const storage = createStorage(db);
-    for (const accountId of ["1", "2"]) await approveAccount(storage, { integration: "bilibili", id: accountId }, accountId);
+    for (const accountId of ["1", "2"]) await approveAccount(await testLibrary(storage), { integration: "bilibili", id: accountId }, accountId);
     async function save(accountId: string, ids: string[]) {
-        const previous = (await followingsAccess(storage).loadAccountStatus({
+        const previous = (await readAccountStatus(storage, {
             id: accountId,
             integration: "bilibili",
         }))!;
         const feeds = ids.map((id) => bilibiliUp(id, `Creator ${id}`));
         await applyFollowedFeeds(
-            storage,
+            await testLibrary(storage),
             { integration: "bilibili", id: accountId },
             {
                 ...previous,
@@ -74,14 +74,14 @@ test("follow memberships combine across accounts and preserve local preferences"
 });
 test("stale updates and failures roll back membership, metadata, and account status", async (context) => {
     const { db, storage, save } = await setup(context);
-    const previous = (await followingsAccess(storage).loadAccountStatus({
+    const previous = (await readAccountStatus(storage, {
         id: "1",
         integration: "bilibili",
     }))!;
     await save("1", ["10"]);
     await assert.rejects(
         applyFollowedFeeds(
-            storage,
+            await testLibrary(storage),
             { integration: "bilibili", id: "1" },
             {
                 ...previous,
@@ -103,7 +103,7 @@ test("stale updates and failures roll back membership, metadata, and account sta
         ),
         /changed/,
     );
-    const current = (await followingsAccess(storage).loadAccountStatus({
+    const current = (await readAccountStatus(storage, {
         id: "1",
         integration: "bilibili",
     }))!;
@@ -112,7 +112,7 @@ test("stale updates and failures roll back membership, metadata, and account sta
     const feeds = [bilibiliUp("20", "New"), { ...bilibiliUp("30", "Invalid"), identity: { integration: "bilibili", id: "" } }];
     await assert.rejects(
         applyFollowedFeeds(
-            storage,
+            await testLibrary(storage),
             { integration: "bilibili", id: "1" },
             {
                 ...current,

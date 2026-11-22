@@ -1,9 +1,9 @@
+import { testLibrary, readAccountStatus } from "../../library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadBilibiliAccountStatus } from "../../../../../integrations/bilibili/data/access/storage/account.ts";
 import { videoKey } from "../../../../../integrations/bilibili/data/models/video.ts";
 import { applyDynamics } from "../../../../../integrations/bilibili/data/updates/dynamics.ts";
 import { saveVideoSnapshot } from "../../../../../integrations/bilibili/data/updates/item.ts";
@@ -21,11 +21,11 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
         await deleteDB(name);
     });
     const storage = createStorage(db);
-    await approveAccount(storage, { integration: "bilibili", id: "1" }, "One");
+    await approveAccount(await testLibrary(storage), { integration: "bilibili", id: "1" }, "One");
     const original = snapshot();
-    await saveVideoSnapshot(storage, original);
+    await saveVideoSnapshot(await testLibrary(storage), original);
     await setItemState(storage, original.id, "watch_later");
-    const previous = (await loadBilibiliAccountStatus(storage, { integration: "bilibili", id: "1" }))!;
+    const previous = (await readAccountStatus(storage, { integration: "bilibili", id: "1" }))!;
     const next = {
         ...previous,
         revision: previous.revision + 1,
@@ -42,19 +42,19 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
             publishedAt: null,
         },
     };
-    await applyDynamics(storage, { integration: "bilibili", id: "1" }, next, [partial]);
+    await applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, [partial]);
     const [saved] = await readItems(storage);
     assert.equal(saved?.status.state, "watch_later");
     assert.equal(saved?.metadata.title, "New title");
     assert.equal(saved?.metadata.publishedAt, original.metadata.publishedAt);
     assert.equal((saved?.metadata).parts.complete, true);
-    assert.deepEqual((await loadBilibiliAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
-    await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "1" }, next, []), /changed/);
-    await assert.rejects(applyDynamics(storage, { integration: "bilibili", id: "unknown" }, next, []), /Confirm/);
+    assert.deepEqual((await readAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
+    await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, []), /changed/);
+    await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "unknown" }, next, []), /Confirm/);
     const fresh = { ...partial, id: videoKey("BVnew"), bvid: "BVnew" };
     await assert.rejects(
         applyDynamics(
-            storage,
+            await testLibrary(storage),
             { integration: "bilibili", id: "1" },
             { ...next, revision: 2, dynamics: { coverage: { startAt: 0, endAt: 200, olderOffset: null }, pending: null } },
             [fresh, { ...fresh, id: "bad" }],
@@ -62,6 +62,6 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
         /identity/,
     );
     assert.equal(await db.count("itemRecords"), 1);
-    assert.deepEqual((await loadBilibiliAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
+    assert.deepEqual((await readAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
     assert.equal((await db.get("feedRecords", feedKey(original.creators[0]!.identity)))?.status?.followed, false);
 });

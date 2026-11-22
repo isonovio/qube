@@ -1,30 +1,12 @@
+import { accountLibrary } from "../../library.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { UnknownAccountError } from "../../../../../integrations/bilibili/app/accounts/unknown-account.ts";
-import { refreshUpdates, type RefreshAccess, type RefreshContext } from "../../../../../integrations/bilibili/app/controls/refresh.ts";
-function setup() {
+import { refreshUpdates, type RefreshContext } from "../../../../../integrations/bilibili/app/controls/refresh.ts";
+async function setup() {
     const messages: string[] = [];
     const errors: string[] = [];
-    const access: RefreshAccess = {
-        history: {
-            loadAccountStatus: async () => null,
-            applyUpdates: async () => {
-                assert.fail("unexpected write");
-            },
-        },
-        followings: {
-            loadAccountStatus: async () => null,
-            applyUpdates: async () => {
-                assert.fail("unexpected write");
-            },
-        },
-        dynamics: {
-            loadAccountStatus: async () => null,
-            applyUpdates: async () => {
-                assert.fail("unexpected write");
-            },
-        },
-    };
+    const access = (await accountLibrary({}, false)).store;
     const context: RefreshContext = {
         shouldStop: () => false,
         progress: (message) => {
@@ -43,7 +25,7 @@ test("unknown accounts stop the combined refresh before history or later stages 
             data: { isLogin: true, mid: 10, uname: "Creator" },
         }),
     );
-    const { access, context, messages, errors } = setup();
+    const { access, context, messages, errors } = await setup();
     await assert.rejects(refreshUpdates(access, context, false), UnknownAccountError);
     assert.equal(fetch.mock.callCount(), 1);
     assert.deepEqual(messages, ["Refreshing history…"]);
@@ -53,7 +35,7 @@ test("ordinary failures are reported and later refresh stages still run", async 
     const fetch = t.mock.method(globalThis, "fetch", async () => {
         throw new Error("offline");
     });
-    const { access, context, messages, errors } = setup();
+    const { access, context, messages, errors } = await setup();
     await refreshUpdates(access, context, true);
     assert.equal(fetch.mock.callCount(), 3);
     assert.deepEqual(messages, ["Refreshing history…", "Refreshing followed feeds…", "Refreshing dynamics…"]);
@@ -63,7 +45,7 @@ test("stopping after a failed stage prevents subsequent refresh stages", async (
     const fetch = t.mock.method(globalThis, "fetch", async () => {
         throw new Error("offline");
     });
-    const { access, context, messages, errors } = setup();
+    const { access, context, messages, errors } = await setup();
     context.shouldStop = () => errors.length > 0;
     await refreshUpdates(access, context, false);
     assert.equal(fetch.mock.callCount(), 1);

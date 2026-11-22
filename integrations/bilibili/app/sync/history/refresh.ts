@@ -1,17 +1,20 @@
+import { applyVideoUpdates } from "../../../data/updates/history.ts";
+import { accountStatus } from "../../../data/queries/account.ts";
+import type { Library } from "../../../../../src/data/library/library.ts";
 import { historyVideoUpdate } from "../../../api/adapters/history/convert.ts";
 import { fetchAccount } from "../../../api/endpoints/account.ts";
 import { historyCursorKey, type HistoryPage } from "../../../api/endpoints/history.ts";
-import { type HistoryAccess } from "../../../data/access/history.ts";
 import type { BilibiliAccountStatus } from "../../../data/models/account.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
 import { fetchAccountHistoryPage } from "../../accounts/history-page.ts";
 import { UnknownAccountError } from "../../accounts/unknown-account.ts";
 import { nextAccountStatus } from "./load.ts";
 
-export async function refreshHistory(access: HistoryAccess, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
+export async function refreshHistory(library: Library, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
+    await library.ready();
     if (shouldStop()) return;
     const account = await fetchAccount();
-    let current = await access.loadAccountStatus(accountIdentity(account.id));
+    let current = accountStatus(library, accountIdentity(account.id));
     if (!current) throw new UnknownAccountError(account);
     const boundary = current.history.latestViewedAt || (current.history.cursor ? current.history.cursor.viewAt * 1000 : 0);
     let newest = boundary;
@@ -20,7 +23,7 @@ export async function refreshHistory(access: HistoryAccess, onPage: (loaded: num
     let loaded = 0;
     while (!shouldStop()) {
         const fetchedAt = Date.now();
-        const { page } = await fetchAccountHistoryPage(async (session) => (await access.loadAccountStatus(accountIdentity(session.id))) !== null, cursor, account.id);
+        const { page } = await fetchAccountHistoryPage(async (session) => accountStatus(library, accountIdentity(session.id)) !== null, cursor, account.id);
         if (shouldStop()) return;
         newest = Math.max(newest, ...page.records.map((record) => record.viewedAt ?? 0));
         const reached =
@@ -38,7 +41,8 @@ export async function refreshHistory(access: HistoryAccess, onPage: (loaded: num
                 latestViewedAt: done ? newest : current.history.latestViewedAt,
             },
         };
-        await access.applyUpdates(
+        await applyVideoUpdates(
+            library,
             accountIdentity(account.id),
             next,
             page.records.map((record) => historyVideoUpdate(record, fetchedAt)),

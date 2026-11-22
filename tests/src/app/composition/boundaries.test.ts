@@ -18,7 +18,7 @@ test("data, UI, and integration dependencies respect their architectural boundar
                 assert.ok(
                     target.startsWith("src/app/contracts/") ||
                         target.startsWith("src/data/models/") ||
-                        ["src/data/library/access.ts", "src/data/library/record-migration.ts"].includes(target),
+                        ["src/data/library/access.ts", "src/data/library/record-migration.ts", "src/data/library/library.ts"].includes(target),
                     `${file} imports an implementation: ${target}`,
                 );
             if (file.startsWith("app/services/") || file.startsWith("app/controls/"))

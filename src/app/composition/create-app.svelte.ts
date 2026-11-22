@@ -17,12 +17,12 @@ import type { DashboardController } from "../contracts/dashboard.ts";
 
 export function createApp(): DashboardController {
     configureRecordMigrations(integrationDefinitions.flatMap((definition) => (definition.recordMigration ? [definition.recordMigration] : [])));
-    const integrations = integrationDefinitions.map((definition) => definition.create());
     const registry = createLibraryRegistry(integrationDefinitions.map((definition) => definition.library));
     const library = createLibraryService(registry);
+    const integrations = integrationDefinitions.map((definition) => definition.create(library.data));
     const items = createItemControls();
     const feeds = createFeedControls();
-    const metadata = createMetadataControl(registry, integrations);
+    const metadata = createMetadataControl(library.data, registry, integrations);
     const backup = createBackupControl();
     const queue = createQueueController(library, items, feeds, metadata, integrations);
     const stopActiveFeed = watchActiveFeed(() => queue.activeFeed, integrations);

@@ -1,9 +1,11 @@
+import { applyVideoUpdates } from "../../../data/updates/history.ts";
+import { accountStatus } from "../../../data/queries/account.ts";
+import type { Library } from "../../../../../src/data/library/library.ts";
 import type { AccountIdentity } from "../../../../../src/data/models/account.ts";
 import { historyVideoUpdate } from "../../../api/adapters/history/convert.ts";
 import { fetchAccount } from "../../../api/endpoints/account.ts";
 import { historyCursorKey, type HistoryPage } from "../../../api/endpoints/history.ts";
 import { type BilibiliSession } from "../../../api/endpoints/session.ts";
-import type { HistoryAccess } from "../../../data/access/history.ts";
 import type { BilibiliAccountStatus } from "../../../data/models/account.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
 import { fetchAccountHistoryPage } from "../../accounts/history-page.ts";
@@ -44,9 +46,10 @@ export function nextAccountStatus(previous: BilibiliAccountStatus, page: History
     };
 }
 
-export async function loadHistory(access: HistoryAccess, input: HistoryLoadRequest): Promise<HistoryLoadResult> {
+export async function loadHistory(library: Library, input: HistoryLoadRequest): Promise<HistoryLoadResult> {
+    await library.ready();
     const account = await fetchAccount();
-    const current = await access.loadAccountStatus(accountIdentity(account.id));
+    const current = accountStatus(library, accountIdentity(account.id));
     if (!current) throw new UnknownAccountError(account);
     if (input.mode === "older" && (input.previous?.identity.integration !== "bilibili" || input.previous.identity.id !== account.id)) {
         throw new Error("The Bilibili account changed. Load recent history or resume this account's history.");
@@ -58,13 +61,13 @@ export async function loadHistory(access: HistoryAccess, input: HistoryLoadReque
     const restart = input.mode === "recent" || previous.history.pages === 0;
     const fetchedAt = Date.now();
     const fetched = await fetchAccountHistoryPage(
-        async (session) => (await access.loadAccountStatus(accountIdentity(session.id))) !== null,
+        async (session) => accountStatus(library, accountIdentity(session.id)) !== null,
         restart ? null : previous.history.cursor,
         account.id,
     );
     const status = nextAccountStatus(previous, fetched.page, restart);
     const updates = fetched.page.records.map((record) => historyVideoUpdate(record, fetchedAt));
-    await access.applyUpdates(accountIdentity(account.id), status, updates);
+    await applyVideoUpdates(library, accountIdentity(account.id), status, updates);
     return {
         account: fetched.account,
         page: fetched.page,

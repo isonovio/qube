@@ -1,5 +1,6 @@
+import { createLibrary, type Library } from "../../../data/library/library.ts";
 import { sortedCategories } from "../../../data/library/queries/categories.ts";
-import { createLibrary, type LibraryState } from "../../../data/library/state.ts";
+import { createLibraryState, type LibraryState } from "../../../data/library/state.ts";
 import { emptyLibrary } from "../../../data/library/collections.ts";
 import type { AppItemRecord } from "../../../data/models/item.ts";
 import type { AppFeedRecord } from "../../../data/models/feed.ts";
@@ -9,7 +10,7 @@ import { libraryStorage } from "../storage/connection.ts";
 import { subscribeLibraryChanges } from "../storage/notifications.ts";
 import { setJob } from "../jobs/state.svelte.ts";
 
-export function createLibraryService(registry: LibraryRegistry): LibraryView & { refresh(): Promise<void>; dispose(): void } {
+export function createLibraryService(registry: LibraryRegistry): LibraryView & { data: Library; refresh(): Promise<void>; dispose(): void } {
     let collections = $state.raw(emptyLibrary());
     let loading = $state(true);
     let error = $state("");
@@ -46,7 +47,7 @@ export function createLibraryService(registry: LibraryRegistry): LibraryView & {
         initialization ??= libraryStorage()
             .then((storage) => {
                 if (destroyed) return;
-                library = createLibrary(
+                library = createLibraryState(
                     storage,
                     (next) => {
                         collections = next;
@@ -78,12 +79,22 @@ export function createLibraryService(registry: LibraryRegistry): LibraryView & {
             loading = false;
         }
     }
+    const data = createLibrary(
+        () => collections,
+        async () => {
+            await initialize();
+            if (destroyed) throw new Error("Library is disposed.");
+            await library!.ready();
+        },
+        libraryStorage,
+    );
     const cleanup = $effect.root(() => {
         $effect(() => {
             setJob("library", loading ? { label: "Load library" } : null);
         });
     });
     return {
+        data,
         refresh,
         dispose() {
             destroyed = true;
