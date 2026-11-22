@@ -3,10 +3,10 @@ import { accountStatus } from "../../../data/queries/account.ts";
 import type { Library } from "../../../../../src/data/library/library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { fetchAccount } from "../../../api/endpoints/account.ts";
-import { fetchFollowings } from "../../../api/endpoints/followings.ts";
+import { fetchFollowedFeedPage } from "../../../api/adapters/followings/page.ts";
 import { type BilibiliSession } from "../../../api/endpoints/session.ts";
 import { accountIdentity } from "../../../data/models/account.ts";
-import { bilibiliUp, type BilibiliCreator } from "../../../data/models/feed.ts";
+import type { BilibiliCreator } from "../../../data/models/feed.ts";
 import { UnknownAccountError } from "../../accounts/unknown-account.ts";
 
 export async function loadFollowings(
@@ -27,11 +27,10 @@ export async function loadFollowings(
     let total: number | undefined;
     for (let page = 1; ; page++) {
         if (shouldStop()) return null;
-        const result = await fetchFollowings(account.id, page);
+        const result = await fetchFollowedFeedPage(account.id, page);
         if (total !== undefined && result.total !== total) throw new Error("The follow list changed during loading. Please retry; saved follows were not changed.");
         total = result.total;
-        for (const creator of result.feeds) {
-            const feed = bilibiliUp(creator.mid, creator.name, creator.thumbnailUrl);
+        for (const feed of result.feeds) {
             if (feeds.has(feedKey(feed.identity))) throw new Error("Bilibili repeated a followed creator. Please retry; saved follows were not changed.");
             feeds.set(feedKey(feed.identity), feed);
         }

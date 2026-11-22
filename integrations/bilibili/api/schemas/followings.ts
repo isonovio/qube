@@ -19,3 +19,5 @@ export const followingsSchema = z.object(
     },
     { error: listError },
 );
+
+export type FollowingsResponse = z.infer<typeof followingsSchema>;
