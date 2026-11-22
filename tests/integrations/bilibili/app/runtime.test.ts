@@ -13,6 +13,7 @@ const integration = path.join(root, "integrations/bilibili");
 test("Bilibili dependencies preserve model, transport, persistence, and application boundaries", async () => {
     const allowed: Record<string, readonly string[]> = {
         "data/models": ["data/models"],
+        "data/snapshot": ["data/snapshot", "data/models"],
         "data/queries": ["data/queries", "data/models"],
         "data/migrations": ["data/migrations", "data/models"],
         "data/reconciliation": ["data/reconciliation", "data/models"],

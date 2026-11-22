@@ -1,5 +1,14 @@
 # Qube — AI context
 
+## Snapshot restore preparation — checkpoint 2 (2026-11-21)
+
+- `data/snapshot/library/prepare.ts` validates a complete current-format snapshot and returns detached aggregate collections plus creation time and item/feed/account/category counts. Preparation has no storage access or mutation. Local library revision is not restored from a file; atomic replacement and generation fencing belong to checkpoint 3.
+- Checks include the existing envelope/checksum/duplicate validation, version 6, current aggregate collections, matching record keys/identities, supported integrations, feed priorities and category references. Increments must first be replayed into a complete snapshot; old envelope versions remain readable by the format layer but are not accepted for replacement restore. No legacy migrations were added.
+- Shared core record schemas now live in `data/library/record-schema.ts`; storage notifications reuse them without changing their validation behavior. `IntegrationDefinition.snapshotValidator` supplies an integration-owned validator through the snapshot library contract. The core never imports Bilibili validation.
+- Bilibili validates persisted metadata, playback, feed/account cursors and creator/following references. Fresh accounts and feeds can omit source-specific loading state; preparation does not insert defaults. Historical playback may reference removed or unavailable parts. Source extension fields and manual status remain intact.
+- All 249 tests pass, including detached results, mixed integration dispatch, tampering, unsupported collections/versions, invalid identities/status/cursors and broken references. Type checking and production build are checked for this checkpoint. No UI, database or persisted file-format changes.
+- Added a separate TODO step for an Open folder button in the Backup ControlGroup, as requested. Implement it with the backup-folder controls; no folder-opening behavior is introduced in checkpoint 2.
+
 ## Snapshot export/restore architecture — checkpoint 1 (2026-11-21)
 
 The user approved seven separate checkpoints for export, replacement restore and backup-folder recovery. Export/restore and automatic backup are independent application services using shared operations: capture a library snapshot, create/replay increments, and restore a snapshot. No additive reconciliation or merging. Folder recovery should read a chain, prepare/confirm/restore through the shared path, then connect the folder and start a new chain while preserving old files. File export/restore uses user download/upload; recovery does not round-trip through a downloaded file.

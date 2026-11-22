@@ -1,3 +1,4 @@
+import type { SnapshotValidator } from "../../data/snapshot/library/restore.ts";
 import type { Library } from "../../data/library/library.ts";
 import type { RecordMigration } from "../../data/library/record-migration.ts";
 import type { LibraryProvider } from "./library-provider.ts";
@@ -16,6 +17,7 @@ export interface IntegrationRuntime {
     dispose(): void;
 }
 export interface IntegrationDefinition {
+    snapshotValidator: SnapshotValidator;
     recordMigration?: RecordMigration;
     library: LibraryProvider;
     create(library: Library): IntegrationRuntime;

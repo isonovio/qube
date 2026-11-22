@@ -1,3 +1,4 @@
+import { bilibiliSnapshotValidator } from "../data/snapshot/validation.ts";
 import type { Library } from "../../../src/data/library/library.ts";
 import type { IntegrationDefinition, IntegrationRuntime } from "../../../src/app/contracts/integration.ts";
 import { feedKey, type FeedIdentity } from "../../../src/data/models/feed.ts";
@@ -10,6 +11,7 @@ import { bilibiliGroups, feedVideoGroups } from "./presentation/controls.ts";
 import { bilibiliLibrary } from "./presentation/provider.ts";
 
 export const bilibiliIntegration: IntegrationDefinition = {
+    snapshotValidator: bilibiliSnapshotValidator,
     library: bilibiliLibrary,
     create: createRuntime,
 };
