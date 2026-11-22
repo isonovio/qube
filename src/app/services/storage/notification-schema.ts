@@ -1,6 +1,9 @@
+import { itemRecordSchema } from "../../../data/models/item.ts";
+import { feedRecordSchema } from "../../../data/models/feed.ts";
+import { accountRecordSchema } from "../../../data/models/account.ts";
+import { categorySchema } from "../../../data/models/feed-category.ts";
 import * as z from "zod/mini";
 import type { CommittedUpdate } from "../../../data/library/changes.ts";
-import { itemRecordSchema, feedRecordSchema, accountRecordSchema, categorySchema } from "../../../data/library/record-schema.ts";
 
 function changes<T extends z.ZodMiniType>(record: T) {
     return z.looseObject({ upserts: z.array(record), deleted: z.array(z.string()) });

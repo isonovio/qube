@@ -1,6 +1,8 @@
 import type { SnapshotValidator, RestoreRecords } from "../../../../src/data/snapshot/library/restore.ts";
 import { feedKey } from "../../../../src/data/models/feed.ts";
-import { videoMetadataSchema, videoStatusSchema, feedStatusSchema, accountStatusSchema } from "./schema.ts";
+import { videoMetadataSchema, videoStatusSchema } from "../models/video.ts";
+import { bilibiliUpStatusSchema } from "../models/feed.ts";
+import { accountStatusSchema } from "../models/account.ts";
 
 export const bilibiliSnapshotValidator: SnapshotValidator = { integration: "bilibili", validate: validateBilibiliSnapshot };
 
@@ -29,7 +31,7 @@ function validateBilibiliSnapshot(records: RestoreRecords): void {
         // Playback may reference parts absent from today's metadata; retain that historical evidence.
     }
     for (const record of records.feeds) {
-        if (!feedStatusSchema.safeParse(record.status).success) throw new Error(`Unsupported Bilibili feed status: ${record.identity.id}`);
+        if (!bilibiliUpStatusSchema.safeParse(record.status).success) throw new Error(`Unsupported Bilibili feed status: ${record.identity.id}`);
     }
     for (const record of records.accounts) {
         const status = accountStatusSchema.safeParse(record.status);

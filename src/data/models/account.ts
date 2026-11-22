@@ -1,20 +1,17 @@
-export interface AccountIdentity {
-    integration: string;
-    id: string;
-}
+import * as z from "zod/mini";
+import { identitySchema, type Identity } from "./identity.ts";
+
+export type AccountIdentity = Identity;
 
 export function accountKey(identity: AccountIdentity): string {
     return JSON.stringify([identity.integration, identity.id]);
 }
 
-export interface AccountMetadata {
-    name: string | null;
-}
+export const accountMetadataSchema = z.looseObject({ name: z.nullable(z.string()) });
+export type AccountMetadata = z.infer<typeof accountMetadataSchema>;
 
-export type AccountStatus = object;
+export const accountStatusSchema = z.looseObject({});
+export type AccountStatus = z.infer<typeof accountStatusSchema>;
 
-export interface AppAccountRecord<M = AccountMetadata, S extends AccountStatus = AccountStatus> {
-    identity: AccountIdentity;
-    metadata: M;
-    status: S;
-}
+export const accountRecordSchema = z.looseObject({ identity: identitySchema, metadata: accountMetadataSchema, status: accountStatusSchema });
+export type AppAccountRecord<M = AccountMetadata, S extends AccountStatus = AccountStatus> = Pick<z.infer<typeof accountRecordSchema>, "identity"> & { metadata: M; status: S };

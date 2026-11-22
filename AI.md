@@ -1,5 +1,13 @@
 # Qube — AI context
 
+## Schema/model consolidation before checkpoint 3 (2026-11-21)
+
+- Core identity, item/feed/account status and metadata, categories, and snapshot record/envelope types now derive from colocated Zod Mini schemas. Generic AppItemRecord/AppFeedRecord/AppAccountRecord still parameterize metadata/status while taking identity from the aggregate schema. Behavioral contracts and derived views remain explicit.
+- Bilibili model modules own schemas for video metadata, parts, playback, creators, upload/history cursors and account loading state. Restore validation imports these rather than maintaining duplicate shapes. Persisted account/feed loading fields remain optional; normalized status types derive their required fields from the same definitions. No persisted format, defaults or migration changed.
+- Removed data/library/record-schema.ts, integrations/bilibili/data/snapshot/schema.ts and data/snapshot/format/schema.ts. Notifications and restore share model schemas; snapshot format validation imports the model-owned envelope schema. API response types already inferred from schemas remain unchanged.
+- Loose object schemas preserve extension fields. Core model dependencies remain within models, and Bilibili models depend only on their own models and core models. Recorded this schema/type ownership preference in the shared TypeScript specifications.
+- All 249 tests and type checking pass. Checkpoint 3 remains the next implementation step; this checkpoint introduces no replacement writes or UI changes.
+
 ## Snapshot restore preparation — checkpoint 2 (2026-11-21)
 
 - `data/snapshot/library/prepare.ts` validates a complete current-format snapshot and returns detached aggregate collections plus creation time and item/feed/account/category counts. Preparation has no storage access or mutation. Local library revision is not restored from a file; atomic replacement and generation fencing belong to checkpoint 3.

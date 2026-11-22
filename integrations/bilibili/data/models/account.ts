@@ -1,45 +1,41 @@
+import * as z from "zod/mini";
 import type { AccountIdentity, AccountStatus } from "../../../../src/data/models/account.ts";
-import type { HistoryCursor } from "./history-cursor.ts";
+import { historyCursorSchema } from "./history-cursor.ts";
+import { count, time, strings } from "./schema.ts";
 
 export function accountIdentity(id: string): AccountIdentity {
     return { integration: "bilibili", id };
 }
-export interface FollowingsStatus {
-    feedIds: string[];
-    fetchedAt: number | null;
-}
-export interface HistoryStatus {
-    latestViewedAt: number | null;
-    cursor: HistoryCursor | null;
-    seenCursors: string[];
-    pages: number;
-    stopReason: string;
-}
-export interface DynamicsCoverage {
-    startAt: number;
-    endAt: number;
-    olderOffset: string | null;
-}
-export interface DynamicsUpdate {
-    mode: "recent" | "older";
-    endAt: number;
-    targetAt: number;
-    oldestAt: number;
-    offset: string | null;
-    seenOffsets: string[];
-}
-export interface DynamicsStatus {
-    coverage: DynamicsCoverage | null;
-    pending: DynamicsUpdate | null;
-}
-export interface BilibiliAccountStatus extends AccountStatus {
-    revision: number;
-    followings: FollowingsStatus;
-    history: HistoryStatus;
-    dynamics: DynamicsStatus;
-}
+export const followingsStatusSchema = z.looseObject({ feedIds: strings, fetchedAt: time });
+export type FollowingsStatus = z.infer<typeof followingsStatusSchema>;
+export const historyStatusSchema = z.looseObject({ latestViewedAt: time, cursor: z.nullable(historyCursorSchema), seenCursors: strings, pages: count, stopReason: z.string() });
+export type HistoryStatus = z.infer<typeof historyStatusSchema>;
+export const dynamicsCoverageSchema = z.looseObject({ startAt: count, endAt: count, olderOffset: z.nullable(z.string()) });
+export type DynamicsCoverage = z.infer<typeof dynamicsCoverageSchema>;
+export const dynamicsUpdateSchema = z.looseObject({
+    mode: z.enum(["recent", "older"]),
+    endAt: count,
+    targetAt: count,
+    oldestAt: count,
+    offset: z.nullable(z.string()),
+    seenOffsets: strings,
+});
+export type DynamicsUpdate = z.infer<typeof dynamicsUpdateSchema>;
+export const dynamicsStatusSchema = z.looseObject({ coverage: z.nullable(dynamicsCoverageSchema), pending: z.nullable(dynamicsUpdateSchema) });
+export type DynamicsStatus = z.infer<typeof dynamicsStatusSchema>;
+export const accountStatusSchema = z.looseObject({
+    revision: z.optional(count),
+    followings: z.optional(followingsStatusSchema),
+    history: z.optional(historyStatusSchema),
+    dynamics: z.optional(dynamicsStatusSchema),
+});
+export type PersistedBilibiliAccountStatus = z.infer<typeof accountStatusSchema>;
+export type BilibiliAccountStatus = PersistedBilibiliAccountStatus & {
+    [K in keyof typeof accountStatusSchema.shape]-?: NonNullable<PersistedBilibiliAccountStatus[K]>;
+};
+
 export function normalizeAccountStatus(status: AccountStatus): BilibiliAccountStatus {
-    const current = status as Partial<BilibiliAccountStatus>;
+    const current = status as PersistedBilibiliAccountStatus;
     return {
         ...status,
         revision: current.revision ?? 0,

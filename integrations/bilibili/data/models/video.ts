@@ -1,47 +1,50 @@
-import { itemKey, type ItemIdentity, type ItemState } from "../../../../src/data/models/item.ts";
-import type { BilibiliCreator } from "./feed.ts";
+import * as z from "zod/mini";
+import { itemKey, itemStatusSchema, type ItemIdentity } from "../../../../src/data/models/item.ts";
+import { creatorSchema } from "./feed.ts";
+import { count, positive, time, id, strings } from "./schema.ts";
 
-export interface PartMetadata {
-    cid: string;
-    title: string;
-    position: number;
-    durationSeconds: number | null;
-}
+export const playbackEvidenceSchema = z.looseObject({
+    viewedAt: count,
+    positionSeconds: time,
+    durationSeconds: time,
+    completionReported: z.boolean(),
+    completionVerified: z.optional(z.boolean()),
+    reportedPart: z.optional(z.nullable(positive)),
+});
+export type PlaybackEvidence = z.infer<typeof playbackEvidenceSchema>;
 
-export interface BilibiliPart extends PartMetadata {
-    observation: { active: boolean; firstSeenAt: number; lastSeenAt: number; contentChangedAt: number | null };
-}
-export interface BilibiliVideoMetadata {
-    url: string;
-    title: string;
-    thumbnailUrl: string | null;
-    publishedAt: number | null;
-    activityAt: number | null;
-    creators: BilibiliCreator[];
-    parts: { complete: boolean; entries: BilibiliPart[] };
-    observation: { firstSeenAt: number; fetchedAt: number; completeFetchedAt: number | null };
-}
-
-export interface PlaybackEvidence {
-    viewedAt: number;
-    positionSeconds: number | null;
-    durationSeconds: number | null;
-    completionReported: boolean;
-    completionVerified?: boolean;
-    reportedPart?: number | null;
-}
-
-export interface PartProgress {
-    latestPlayback: PlaybackEvidence | null;
-    completedAt: number | null;
-    reportedCompletedAt: number | null;
-}
-
-export interface BilibiliVideoStatus {
-    state: ItemState;
-    playback: { parts: Record<string, PartProgress>; unattributed: PlaybackEvidence | null };
-    knownPartIds: string[];
-}
+export const partMetadataSchema = z.looseObject({ cid: id, title: z.string(), position: positive, durationSeconds: time });
+export type PartMetadata = z.infer<typeof partMetadataSchema>;
+export const bilibiliPartSchema = z.looseObject({
+    ...partMetadataSchema.shape,
+    observation: z.looseObject({ active: z.boolean(), firstSeenAt: count, lastSeenAt: count, contentChangedAt: time }),
+});
+export type BilibiliPart = z.infer<typeof bilibiliPartSchema>;
+export const partProgressSchema = z.looseObject({ latestPlayback: z.nullable(playbackEvidenceSchema), completedAt: time, reportedCompletedAt: time });
+export type PartProgress = z.infer<typeof partProgressSchema>;
+export const videoMetadataSchema = z.looseObject({
+    url: z.string(),
+    title: z.string(),
+    thumbnailUrl: z.nullable(z.string()),
+    publishedAt: time,
+    activityAt: time,
+    creators: z.array(creatorSchema),
+    parts: z.looseObject({
+        complete: z.boolean(),
+        entries: z.array(bilibiliPartSchema),
+    }),
+    observation: z.looseObject({ firstSeenAt: count, fetchedAt: count, completeFetchedAt: time }),
+});
+export const videoStatusSchema = z.looseObject({
+    ...itemStatusSchema.shape,
+    playback: z.looseObject({
+        parts: z.record(id, partProgressSchema),
+        unattributed: z.nullable(playbackEvidenceSchema),
+    }),
+    knownPartIds: strings,
+});
+export type BilibiliVideoMetadata = z.infer<typeof videoMetadataSchema>;
+export type BilibiliVideoStatus = z.infer<typeof videoStatusSchema>;
 
 export function videoIdentity(bvid: string): ItemIdentity {
     return { integration: "bilibili", id: bvid };

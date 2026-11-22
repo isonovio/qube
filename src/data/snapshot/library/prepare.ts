@@ -1,7 +1,10 @@
+import { itemRecordSchema } from "../../models/item.ts";
+import { feedRecordSchema } from "../../models/feed.ts";
+import { accountRecordSchema } from "../../models/account.ts";
+import { categorySchema } from "../../models/feed-category.ts";
 import { itemKey } from "../../models/item.ts";
 import { feedKey } from "../../models/feed.ts";
 import { accountKey } from "../../models/account.ts";
-import { itemRecordSchema, feedRecordSchema, accountRecordSchema, categorySchema } from "../../library/record-schema.ts";
 import { validateSnapshotFile } from "../format/validation.ts";
 import type { PreparedRestore, RestoreRecords, SnapshotValidator } from "./restore.ts";
 
