@@ -21,7 +21,7 @@ export async function loadFollowings(
     if (!previous) throw new UnknownAccountError(account);
     const fetchedAt = Date.now();
     if (previous.followings.fetchedAt !== null && fetchedAt - previous.followings.fetchedAt < maxAge) {
-        return { account, count: previous.followings.feedIds?.length ?? 0 };
+        return { account, count: previous.followings.feedIds.length };
     }
     const feeds = new Map<string, BilibiliCreator>();
     let total: number | undefined;

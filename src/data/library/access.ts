@@ -31,6 +31,5 @@ export interface Storage {
     replace(records: Omit<LibraryCollections, "revision">): Promise<void>;
     revision(): Promise<number>;
     subscribe(listener: (update: CommittedUpdate) => void): () => void;
-    read<T>(operation: (access: ReadAccess) => Promise<T>): Promise<T>;
     write<T>(operation: (access: WriteAccess) => Promise<T>): Promise<T>;
 }

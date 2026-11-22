@@ -94,13 +94,19 @@ Every aggregate is `{ identity, metadata, status }` with `identity = { integrati
 
 ## Storage and update flow
 
-IndexedDB database `qube`, version 13. Stores: `metadata` (numeric values under `revision`, `generation`, and `integration:<id>:records`), `itemRecords`, `feedRecords`, `accountRecords` (out-of-line keys equal to the identity key), and `categories` (keyPath `id`). Older database versions are rejected without mutation. No schema migration code exists; a per-integration `RecordMigration` hook exists but nothing registers one.
+IndexedDB database `qube`, version 13. Stores: `metadata` (numeric values under `revision`, `generation`, and `integration:<id>:records`), `itemRecords`, `feedRecords`, `accountRecords` (out-of-line keys equal to the identity key), and `categories` (keyPath `id`). Older database versions are rejected without mutation. There is no schema migration code.
+
+Record migration infrastructure is kept on purpose, with no migration registered at present. Policy: once the user has migrated their data and verified it, remove that specific converter and keep the infrastructure for the next one. Do not flag it as dead code.
+
+- `RecordMigration { integration, version, item, feed, account }` (`src/data/library/record-migration.ts`) is supplied through `IntegrationDefinition.recordMigration`. `createApp` passes the registered ones to `configureRecordMigrations` before storage opens.
+- `openLibrary` runs `migrateIntegrationRecords` after opening, in one transaction: for each migration whose version differs from the marker `integration:<id>:records`, it transforms that integration's item, feed and account records, rejects a changed identity, writes the marker, and bumps the revision once if anything changed. A failure rolls everything back and closes the connection, so it is retried on the next open. A marker newer than the build's version is an error.
+- `migrateSnapshot(records, migrations)` (`src/data/snapshot/library/migrate.ts`) applies the same contract to snapshot records. It has no caller yet.
 
 `Storage` (`src/data/library/access.ts`) is the persistence contract:
 
 - `write(op)` opens one read-write transaction over all stores, checks the session's generation, runs `op` with transaction-scoped accesses, increments `revision`, and after commit publishes one `CommittedUpdate` (`{ revision, items, feeds, accounts, categories }`, each `{ upserts, deleted }`). A failed transaction publishes nothing.
 - `replace(records)` clears and repopulates every collection and bumps both `revision` and `generation`. Each storage session captures the generation when it is created, so after a replacement every existing session (including the one that restored) can no longer write. The dashboard must reload.
-- `snapshot()` reads all collections and the revision in one transaction. `revision()` reads the counter. `read()` exists but has no callers.
+- `snapshot()` reads all collections and the revision in one transaction. `revision()` reads the counter. There is no separate read transaction; tests inspect persisted state through `snapshot()`.
 
 Mutations go through one path:
 
@@ -148,7 +154,7 @@ Naming: a View is an integration-neutral projection of a record; a ViewModel des
 File format (`src/data/snapshot`):
 
 - A file is gzip-compressed JSON `{ checksum, payload }`. The payload is `{ format: "qube-backup", version: 6, chainId, sequence, createdAt, kind: "snapshot" | "increment", previousChecksum, records: [{ collection, id, value }], deleted: [recordKey] }`.
-- Collections written today: `itemRecords`, `feedRecords`, `accountRecords`, `categories`. The schema still accepts versions 1–5 and older collection names so old files validate, but restore and recovery require version 6.
+- Collections written today: `itemRecords`, `feedRecords`, `accountRecords`, `categories`. The schema also accepts versions 1–5 and older collection names. This is needed: folder recovery reads the head file of every chain to find the newest, so a folder that still holds an old chain must validate. Restoring or replaying the selected chain requires the current version, named once as `snapshotVersion` in `models/file.ts`.
 - `checksum` is SHA-256 over canonical JSON (JSON round trip, then recursively sorted keys). Validation never replaces the checksummed payload with a parsed copy.
 - Filenames are `qube-<chainId>-<12-digit sequence>.json.gz`.
 - `arithmetic/`: `createSnapshot`, `createIncrement` (diffs record hashes against the previous head; returns null when nothing changed), `replayChain` (verifies checksums and chain continuity).
@@ -267,7 +273,6 @@ These exist today; avoid copying them into new code. The cleanup order is in TOD
 - Several functions mix levels of logic in one long body (`normalizeDynamics`, `normalizeHistory`, the sidebar `entries` getter, `prepareRestore`).
 - Bilibili endpoint validation is split between Zod and hand-written checks, with small normalizers (thumbnail URL, BVID pattern, time bounds) duplicated.
 - `refreshDynamics` mixes planning with network calls in one long loop.
-- The record-migration hook, `Storage.read`, and snapshot versions 1–5 are carried without a current use.
 
 ## References
 

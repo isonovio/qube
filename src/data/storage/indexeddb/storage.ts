@@ -55,10 +55,6 @@ export function createStorage(db: LibraryDatabase): Storage {
                 return { revision: revision ?? 0, items, feeds, accounts, categories };
             });
         },
-        read(operation) {
-            const tx = db.transaction(storeNames, "readonly");
-            return completeTransaction(tx, () => operation(createReadAccess(tx)));
-        },
         async write(operation) {
             const expectedGeneration = await generation;
             const tx = db.transaction(storeNames, "readwrite");

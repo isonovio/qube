@@ -1,6 +1,7 @@
 import { testWriter } from "../../../../src/data/library/fixtures.ts";
 import { testLibrary, readAccountStatus } from "../../library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
+import { itemById } from "../../../../../src/data/library/queries/items.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -103,7 +104,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         total: 31,
         hasMore: true,
     });
-    const saved = await storage.read((access) => access.loadItemRecord(videoKey(initial.bvid)));
+    const saved = itemById(await storage.snapshot(), videoKey(initial.bvid));
     assert.equal(saved?.status.state, "ignored");
     assert.ok(saved);
     assert.equal(asBilibiliVideoRecord(saved).metadata.parts.complete, true);

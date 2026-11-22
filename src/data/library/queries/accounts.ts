@@ -4,7 +4,3 @@ export function accountByIdentity(library: { readonly accounts: readonly AppAcco
     const key = accountKey(identity);
     return library.accounts.find((record) => accountKey(record.identity) === key) ?? null;
 }
-
-export function isKnownAccount(library: { readonly accounts: readonly AppAccountRecord[] }, identity: AccountIdentity): boolean {
-    return accountByIdentity(library, identity) !== null;
-}

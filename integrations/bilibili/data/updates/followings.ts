@@ -15,7 +15,7 @@ export async function applyFollowedFeeds(
     await applyAccountUpdate(library, identity, status, "Account data changed while loading. Please load followed feeds again.", async (records, record) => {
         if (feeds.some((feed) => feed.identity.integration !== "bilibili" || !feed.identity.id)) throw new Error("Invalid feed identity.");
         const ids = new Set(feeds.map((feed) => feedKey(feed.identity)));
-        if (ids.size !== feeds.length || status.followings.feedIds?.length !== ids.size || status.followings.feedIds.some((id) => !ids.has(id))) {
+        if (ids.size !== feeds.length || status.followings.feedIds.length !== ids.size || status.followings.feedIds.some((id) => !ids.has(id))) {
             throw new Error("Followed feed identities do not match account status.");
         }
         for (const feed of feeds) await records.feedMetadata(feed, fetchedAt);

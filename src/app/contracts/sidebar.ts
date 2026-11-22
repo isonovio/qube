@@ -1,8 +1,6 @@
 import type { ActionControl, ControlGroup, ToggleControl } from "./controls.ts";
-import type { ItemFilter } from "./item-filter.ts";
 
 export interface FilterEntry {
-    filter: ItemFilter;
     action: ActionControl;
     count?: number;
 }

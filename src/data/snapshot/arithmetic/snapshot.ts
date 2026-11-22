@@ -1,5 +1,5 @@
 import { recordKey, type SnapshotRecord } from "../models/record.ts";
-import type { SnapshotFile, SnapshotResult } from "../models/file.ts";
+import { snapshotVersion, type SnapshotFile, type SnapshotResult } from "../models/file.ts";
 import { checksum } from "../format/checksum.ts";
 
 export function createSnapshot(records: SnapshotRecord[], chainId: string, sequence: number, now: number): SnapshotResult {
@@ -11,7 +11,7 @@ export function createSnapshot(records: SnapshotRecord[], chainId: string, seque
     }
     const payload: SnapshotFile["payload"] = {
         format: "qube-backup",
-        version: 6,
+        version: snapshotVersion,
         chainId,
         sequence: sequence,
         createdAt: now,

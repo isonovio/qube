@@ -11,7 +11,7 @@ export async function applyFeedVideos(library: LibraryWriter, feedId: string, re
         await records.feed(feedId, async (record) => {
             const status = record ? normalizeFeedStatus(record.status) : undefined;
             if (!status?.followed) throw new Error("This feed is no longer followed.");
-            if ((status.uploads.revision ?? 0) !== revision) throw new Error("Feed videos changed during loading. Try again.");
+            if (status.uploads.revision !== revision) throw new Error("Feed videos changed during loading. Try again.");
             const previous = page.page === 1 || refresh ? undefined : status.uploads.history;
             if (
                 !refresh &&

@@ -14,7 +14,7 @@ export async function refreshFeedVideos(library: Library, feedId: string, onPage
     const seen = new Set<string>();
     let headIds: string[] = [];
     let total: number | undefined;
-    let revision = status.uploads.revision ?? 0;
+    let revision = status.uploads.revision;
     for (let page = 1; !shouldStop(); page++) {
         const result = await fetchPage(record, page);
         if (shouldStop()) return;

@@ -2,12 +2,7 @@
 
 Steps from the repository audit, in order. One reviewable checkpoint each.
 
-- [ ] Remove dead and speculative code
-    - [ ] Record-migration hook with no registered migration (`record-migration.ts`, `migrations/integration-records.ts`, `snapshot/library/migrate.ts`, `configureRecordMigrations`, `IntegrationDefinition.recordMigration`, their tests)
-    - [ ] `Storage.read`, `isKnownAccount`, `sortedFeeds`, the `Collection` type
-    - [ ] `FilterEntry.filter` (read only by a test; costs a page resolve per sidebar entry)
-    - [ ] Decide whether snapshot versions 1–5 and legacy collection names stay readable; name the current version once
-    - [ ] Redundant defaults after normalization (`?? 0`, `?? 30`, `?.` on normalized Bilibili status)
+- [ ] Verify in Brave after the dead-code removal: the dashboard opens and loads the library, and sidebar filters still select their pages
 - [ ] Add tooling
     - [ ] ESLint with typescript-eslint, eslint-plugin-svelte and import rules (extensions, ordering, unused)
     - [ ] Replace the regex boundary test with lint or dependency-cruiser rules, and cover `integrations/bilibili` (api → data → app)

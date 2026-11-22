@@ -1,5 +1,5 @@
 import type { DirectoryFiles } from "../../../../data/filesystem/access.ts";
-import type { SnapshotFile } from "../../../../data/snapshot/models/file.ts";
+import { snapshotVersion, type SnapshotFile } from "../../../../data/snapshot/models/file.ts";
 import { parseFilename } from "../../../../data/snapshot/format/filename.ts";
 import { decodeSnapshot } from "../../../../data/snapshot/format/codec.ts";
 import { replayChain } from "../../../../data/snapshot/arithmetic/replay.ts";
@@ -35,7 +35,7 @@ export async function readRecoverySnapshot(files: Pick<DirectoryFiles, "names" |
         if (chain.at(-1)!.payload.kind === "snapshot") break;
         chain.push(await read(entry.name));
     }
-    if (chain.some((file) => file.payload.version !== 6)) throw new Error("This backup record format is not supported for recovery.");
+    if (chain.some((file) => file.payload.version !== snapshotVersion)) throw new Error("This backup record format is not supported for recovery.");
     const records = replayChain(chain.reverse());
     const head = latest.file.payload;
     return createSnapshot(records, head.chainId, head.sequence, head.createdAt).file;

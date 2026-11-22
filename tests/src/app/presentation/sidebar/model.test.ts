@@ -58,7 +58,6 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     assert.equal(first.kind, "filter");
     if (first.kind !== "filter") assert.fail();
     assert.equal(first.entry.count, 1);
-    assert.equal(first.entry.filter.matches(item), true);
     const categories = sidebar.entries.find((entry) => entry.kind === "group" && entry.group.id === "categories");
     if (categories?.kind !== "group") assert.fail();
     assert.equal(categories.group.filters.length, 1);

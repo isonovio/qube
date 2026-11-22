@@ -9,6 +9,7 @@ import { createStorage } from "../../../../../src/data/storage/indexeddb/storage
 import { createLibraryRegistry } from "../../../../../src/app/services/library/registry.ts";
 import { setItemState } from "../../../../../src/data/library/updates/item.ts";
 import { itemKey } from "../../../../../src/data/models/item.ts";
+import { itemById } from "../../../../../src/data/library/queries/items.ts";
 
 test("an integration can compute the common contract from a different stored shape without persisting the projection", async () => {
     const name = `item-view-${crypto.randomUUID()}`;
@@ -61,7 +62,7 @@ test("an integration can compute the common contract from a different stored sha
         assert.equal(view!.playback.segments[0]!.watched, 30);
         assert.equal("summary" in view!, false);
         await setItemState(testWriter(storage), itemKey(source.identity), "watched");
-        assert.deepEqual(await storage.read((access) => access.loadItemRecord(itemKey(source.identity))), { ...source, status: { ...source.status, state: "watched" } });
+        assert.deepEqual(itemById(await storage.snapshot(), itemKey(source.identity)), { ...source, status: { ...source.status, state: "watched" } });
         const [updated] = (await storage.snapshot()).items.map((record) => registry.projectItem(record));
         assert.equal(updated!.status.state, "watched");
         assert.equal(updated!.playback.segments[0]!.watched, 30);

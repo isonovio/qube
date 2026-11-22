@@ -1,6 +1,8 @@
 import * as z from "zod/mini";
 import { snapshotRecordSchema } from "./record.ts";
 
+export const snapshotVersion = 6;
+
 export const snapshotPayloadSchema = z.looseObject({
     format: z.literal("qube-backup"),
     version: z.literal([1, 2, 3, 4, 5, 6]),

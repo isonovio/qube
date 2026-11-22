@@ -14,6 +14,6 @@ export async function loadFeedVideos(library: Library, feedId: string, latest: b
     const page = latest ? 1 : status.uploads.history?.nextPage;
     if (!page) throw new Error("No older page to load. Load latest videos first.");
     const result = await fetchPage(feed, page, latest ? 50 : (status.uploads.history?.pageSize ?? 30));
-    await applyFeedVideos(library, feedKey(feed.identity), status.uploads.revision ?? 0, result);
+    await applyFeedVideos(library, feedKey(feed.identity), status.uploads.revision, result);
     return result.videos.length;
 }

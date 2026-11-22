@@ -21,12 +21,9 @@ export function createSidebarViewModel(
 ): SidebarViewModel {
     let showAll = $state(false);
     const counts = $derived(countUnwatched(library.items, library.feeds));
-    function entry(filter: QueuePage, label: string, count: number): FilterEntry {
-        const resolved = filter.resolve(library);
-        if (!resolved) throw new Error("Cannot present an unavailable queue page.");
+    function entry(page: QueuePage, label: string, count: number): FilterEntry {
         return {
-            filter: resolved.filter,
-            action: action(filter.id, label, () => select(filter), true, selected().id === filter.id),
+            action: action(page.id, label, () => select(page), true, selected().id === page.id),
             count,
         };
     }

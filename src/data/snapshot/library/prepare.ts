@@ -5,13 +5,14 @@ import { categorySchema } from "../../models/feed-category.ts";
 import { itemKey } from "../../models/item.ts";
 import { feedKey } from "../../models/feed.ts";
 import { accountKey } from "../../models/account.ts";
+import { snapshotVersion } from "../models/file.ts";
 import { validateSnapshotFile } from "../format/validation.ts";
 import type { PreparedRestore, RestoreRecords, SnapshotValidator } from "./restore.ts";
 
 export function prepareRestore(value: unknown, validators: readonly SnapshotValidator[]): PreparedRestore {
     const file = validateSnapshotFile(value);
     if (file.payload.kind !== "snapshot") throw new Error("Restore requires a complete snapshot. Replay increments first.");
-    if (file.payload.version !== 6) throw new Error("This snapshot record format is not supported for restore.");
+    if (file.payload.version !== snapshotVersion) throw new Error("This snapshot record format is not supported for restore.");
     const records: RestoreRecords = { items: [], feeds: [], accounts: [], categories: [] };
     for (const record of file.payload.records) {
         let key: string;

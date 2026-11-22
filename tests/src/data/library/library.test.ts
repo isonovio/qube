@@ -26,9 +26,6 @@ async function fixture(context: TestContext) {
 test("initialized queries read memory and committed updates reach it without reloading", async (context) => {
     const { storage } = await fixture(context);
     const snapshot = context.mock.method(storage, "snapshot");
-    context.mock.method(storage, "read", async () => {
-        throw new Error("unexpected storage query");
-    });
     const library = await testLibrary(storage);
     const item = itemRecord();
     const account = { identity: { integration: "example", id: "1" }, metadata: { name: "One" }, status: {} };

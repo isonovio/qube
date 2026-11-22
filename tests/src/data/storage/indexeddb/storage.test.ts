@@ -24,7 +24,7 @@ test("a failed composition rolls back edited categories and newly written record
         /Composition failed/,
     );
     assert.deepEqual(await db.getAll("categories"), [{ id: "category", name: "Original" }]);
-    assert.deepEqual(await storage.read((access) => access.loadItemRecords()), []);
+    assert.deepEqual((await storage.snapshot()).items, []);
 });
 
 test("committed deltas contain final values, are isolated between listeners, and are absent on rollback", async (context) => {

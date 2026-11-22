@@ -1,7 +1,6 @@
 import * as z from "zod/mini";
 
 export const collections = ["accountRecords", "feedRecords", "itemRecords", "items", "itemStatuses", "feeds", "feedStatuses", "categories", "accounts", "accountStatuses"] as const;
-export type Collection = (typeof collections)[number];
 
 export const snapshotRecordSchema = z.looseObject({
     collection: z.enum(collections),

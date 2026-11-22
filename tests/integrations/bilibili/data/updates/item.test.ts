@@ -52,7 +52,7 @@ test("metadata reconciliation preserves edits and status extensions, then reopen
     });
     const reopened = await saveVideoSnapshot(await testLibrary(createStorage(db)), added);
     assert.equal(reopened.status.state, "unwatched");
-    assert.deepEqual((await createStorage(db).read((access) => access.loadItemRecords()))[0], reopened);
+    assert.deepEqual((await createStorage(db).snapshot()).items[0], reopened);
 });
 test("a delayed fetch reconciles against a newer user edit inside the transaction", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
@@ -147,9 +147,7 @@ test("records retain flavor fields after closing and reopening the database", as
     db.close();
     const reopened = await openLibrary(name);
     context.after(() => reopened.close());
-    assert.deepEqual(await createStorage(reopened).read((access) => access.loadItemRecords()), [
-        { identity: expected.identity, metadata: expected.metadata, status: expected.status },
-    ]);
+    assert.deepEqual((await createStorage(reopened).snapshot()).items, [{ identity: expected.identity, metadata: expected.metadata, status: expected.status }]);
     assert.deepEqual((await reopened.get("feedRecords", feedKey(expected.feeds[0]!.identity)))?.metadata, expected.feeds[0]!.metadata);
 });
 test("failure after writes rolls back every store, including previous relationships", async (context) => {
