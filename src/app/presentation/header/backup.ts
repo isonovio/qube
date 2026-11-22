@@ -1,7 +1,7 @@
 import type { ControlGroup } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { BackupActions } from "#src/app/controls/backup/control.svelte.ts";
-import type { RestoreControl } from "#src/app/controls/restore/control.svelte.ts";
+import { restoreBusy, type RestoreControl, restoreFailure, restoreSelection } from "#src/app/controls/restore/control.svelte.ts";
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
 import { failureMessage, isRunning, successMessage } from "#src/app/services/operations/operation.svelte.ts";
 
@@ -9,12 +9,12 @@ import { restorePreviewControls } from "./restore.ts";
 
 export function backupGroup(control: BackupActions, recovery: RestoreControl): ControlGroup {
     const status = control.status;
-    const available = !isRunning(control.action) && !status.busy && !recovery.busy;
+    const available = !isRunning(control.action) && !status.busy && !restoreBusy(recovery.state);
     const message = successMessage(control.action);
     return {
         id: "backup",
         title: "Backup",
-        error: recovery.error || failureMessage(control.action) || status.error,
+        error: restoreFailure(recovery.state) || failureMessage(control.action) || status.error,
         controls: [
             {
                 kind: "text",
@@ -32,7 +32,7 @@ export function backupGroup(control: BackupActions, recovery: RestoreControl): C
                   ]),
             ...(control.supported && !status.directory ? [action("recover", "Recover", recovery.select, available)] : []),
             ...(!status.directory ? restorePreviewControls(recovery, available) : []),
-            ...(recovery.preview && !status.directory
+            ...(restoreSelection(recovery.state) && !status.directory
                 ? [{ kind: "text" as const, id: "recovery-info", text: "After restoring, connect this folder and start a new backup chain. Existing files will be kept." }]
                 : []),
             ...(control.supported && status.directory
