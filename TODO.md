@@ -9,7 +9,6 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 - [ ] Last loose callbacks: `createLibrary(collections, ready, storage)` and the `HeaderContext` getters (the header could read a queue-state object once selection reset no longer has to be called by hand)
 - [ ] Bilibili control: separate methods instead of `load(mode)`
 - [ ] Describe the four collections once (store name, key, schema) and derive the enumerations from it, as far as the types stay readable
-- [ ] Gather domain constants: priority range, item-state labels and icons, durations, backup subfolder name, integration ID
 - [ ] Presentation tidy-up
     - [ ] `action()` takes an options object
     - [ ] Merge the four feed-membership filter modules; move pure filters and queries out of `services/`

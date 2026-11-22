@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 import { type ItemIdentity, type ItemKey, itemKey, itemStatusSchema } from "#src/data/models/item.ts";
 
 import { creatorSchema } from "./feed.ts";
+import { integrationId } from "./integration.ts";
 import { count, id, positive, strings, time } from "./schema.ts";
 
 export const playbackEvidenceSchema = z.looseObject({
@@ -49,7 +50,7 @@ export type BilibiliVideoMetadata = z.infer<typeof videoMetadataSchema>;
 export type BilibiliVideoStatus = z.infer<typeof videoStatusSchema>;
 
 export function videoIdentity(bvid: string): ItemIdentity {
-    return { integration: "bilibili", id: bvid };
+    return { integration: integrationId, id: bvid };
 }
 
 export function videoKey(bvid: string): ItemKey {

@@ -1,5 +1,6 @@
 import type { ItemView } from "#src/app/contracts/library.ts";
 import { errorMessage } from "#src/app/services/operations/operation.svelte.ts";
+import { minute } from "#src/data/duration.ts";
 import { type ItemKey, itemKey } from "#src/data/models/item.ts";
 
 export interface VisibleMetadata {
@@ -43,7 +44,7 @@ export function createVisibleMetadata(library: { readonly items: readonly ItemVi
         start(): void {
             timer = setInterval(() => {
                 for (const record of library.items) if (visible.has(itemKey(record.identity))) void refresh(record);
-            }, 60000);
+            }, minute);
         },
         dispose(): void {
             stopped = true;

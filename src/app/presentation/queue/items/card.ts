@@ -5,10 +5,12 @@ import { formatDateTime } from "#src/app/presentation/format/date.ts";
 import type { SelectionController } from "#src/app/presentation/queue/selection.svelte.ts";
 import type { VisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
 import { isRunning } from "#src/app/services/operations/operation.svelte.ts";
+import { day, hour } from "#src/data/duration.ts";
 import type { FeedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 import { createPlaybackViewModel, type PlaybackViewModel } from "./playback-model.ts";
+import { type ItemTone, stateWording } from "./states.ts";
 
 export interface ItemCardViewModel {
     id: string;
@@ -17,7 +19,7 @@ export interface ItemCardViewModel {
     thumbnailUrl: string | null;
     date: string;
     tint: "none" | "recent" | "today" | "week";
-    tone: "normal" | "watched" | "later" | "ignored";
+    tone: ItemTone;
     feeds: readonly { id: string; name: string; select?: () => void }[];
     actions: readonly ActionControl[];
     playback: PlaybackViewModel | null;
@@ -30,6 +32,8 @@ export interface ItemCardViewModel {
     retry: ActionControl;
     visible(value: boolean): void;
 }
+
+const toggleStates = ["watched", "watch_later", "ignored"] as const;
 
 // What the queue itself supplies to every card.
 export interface CardScope {
@@ -58,9 +62,9 @@ export function createItemCardViewModel(
         date: sortTime === null ? "Publication date unknown" : (item.publishedAt === null ? "Updated " : "") + formatDateTime(sortTime),
         get tint() {
             const age = sortTime === null ? null : queue.now - sortTime;
-            return age === null || age < 0 ? "none" : age < 6 * 3600000 ? "recent" : age < 24 * 3600000 ? "today" : age < 7 * 24 * 3600000 ? "week" : "none";
+            return age === null || age < 0 ? "none" : age < 6 * hour ? "recent" : age < day ? "today" : age < 7 * day ? "week" : "none";
         },
-        tone: status.state === "watched" ? "watched" : status.state === "watch_later" ? "later" : status.state === "ignored" ? "ignored" : "normal",
+        tone: stateWording[status.state].tone,
         get feeds() {
             return feeds.map((feed) => ({
                 id: feed.key,
@@ -69,21 +73,15 @@ export function createItemCardViewModel(
             }));
         },
         get actions() {
-            return (
-                [
-                    { state: "watched", label: "Mark Watched", icon: "check" },
-                    {
-                        state: "watch_later",
-                        label: "Watch Later",
-                        icon: "clock",
-                    },
-                    { state: "ignored", label: "Ignored", icon: "ignore" },
-                ] as const
-            ).map(({ state, label, icon }) => ({
-                ...action(state, label, () => items.updateState(key, status.state === state ? "unwatched" : state), available(), status.state === state),
-                icon,
-                title: status.state === state ? `${label} — click to mark unwatched` : label,
-            }));
+            return toggleStates.map((state) => {
+                const { label, icon } = stateWording[state].toggle!;
+                const active = status.state === state;
+                return {
+                    ...action(state, label, () => items.updateState(key, active ? "unwatched" : state), available(), active),
+                    icon,
+                    title: active ? `${label} — click to mark unwatched` : label,
+                };
+            });
         },
         playback: createPlaybackViewModel(record.playback),
         get selecting() {

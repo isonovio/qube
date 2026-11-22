@@ -1,3 +1,4 @@
+import { day, minute } from "#src/data/duration.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { fetchDynamicsPage } from "#integrations/bilibili/api/adapters/dynamics/page.ts";
 import { fetchWithAccountChecks, signedInAccount } from "#integrations/bilibili/app/accounts/checks.ts";
@@ -7,8 +8,8 @@ import { applyDynamics } from "#integrations/bilibili/data/updates/dynamics.ts";
 
 import { advanceScan, planScan } from "./scan.ts";
 
-const coverageWindowMs = 7 * 24 * 3600000;
-const runBudgetMs = 60000;
+const coverageWindowMs = 7 * day;
+const runBudgetMs = minute;
 const accountChanged = {
     before: "The Bilibili account changed during dynamics refresh.",
     after: "The Bilibili account changed. This dynamics page was not saved.",

@@ -4,10 +4,11 @@ import { type AccountIdentity, type AccountKey, accountKey, type AccountStatus }
 import { feedKeySchema } from "#src/data/models/feed.ts";
 
 import { historyCursorSchema } from "./history-cursor.ts";
+import { integrationId } from "./integration.ts";
 import { count, strings, time } from "./schema.ts";
 
 export function accountIdentity(id: string): AccountIdentity {
-    return { integration: "bilibili", id };
+    return { integration: integrationId, id };
 }
 export function bilibiliAccountKey(id: string): AccountKey {
     return accountKey(accountIdentity(id));

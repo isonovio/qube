@@ -1,4 +1,5 @@
 import { feedKey } from "#src/data/models/feed.ts";
+import { isBilibili } from "#integrations/bilibili/data/models/integration.ts";
 import { isTimestamp } from "#integrations/bilibili/data/models/timestamp.ts";
 import type { BilibiliPart, BilibiliVideoMetadata, PartMetadata } from "#integrations/bilibili/data/models/video.ts";
 import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
@@ -33,7 +34,7 @@ function validateSnapshot(snapshot: VideoSnapshot): void {
     if (snapshot.partsComplete && snapshot.parts.some((part) => part.position > snapshot.parts.length)) {
         throw new Error("Complete part positions must be consecutive.");
     }
-    if (snapshot.creators.some((creator) => !creator.identity.id || creator.identity.integration !== "bilibili" || !creator.metadata.name.trim())) {
+    if (snapshot.creators.some((creator) => !creator.identity.id || !isBilibili(creator.identity) || !creator.metadata.name.trim())) {
         throw new Error("Invalid creator in video snapshot.");
     }
 }

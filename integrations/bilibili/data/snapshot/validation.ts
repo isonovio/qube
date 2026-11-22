@@ -2,9 +2,10 @@ import { feedKey } from "#src/data/models/feed.ts";
 import type { RestoreRecords, SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
 import { accountStatusSchema } from "#integrations/bilibili/data/models/account.ts";
 import { bilibiliUpStatusSchema } from "#integrations/bilibili/data/models/feed.ts";
+import { integrationId, isBilibili } from "#integrations/bilibili/data/models/integration.ts";
 import { videoMetadataSchema, videoStatusSchema } from "#integrations/bilibili/data/models/video.ts";
 
-export const bilibiliSnapshotValidator: SnapshotValidator = { integration: "bilibili", validate: validateBilibiliSnapshot };
+export const bilibiliSnapshotValidator: SnapshotValidator = { integration: integrationId, validate: validateBilibiliSnapshot };
 
 function unique(values: readonly string[], description: string): void {
     if (new Set(values).size !== values.length) throw new Error(`Duplicate Bilibili ${description}.`);
@@ -26,7 +27,7 @@ function validateBilibiliSnapshot(records: RestoreRecords): void {
             "creators",
         );
         for (const creator of metadata.data.creators) {
-            if (creator.identity.integration !== "bilibili" || !feeds.has(feedKey(creator.identity))) throw new Error(`Missing Bilibili creator: ${creator.identity.id}`);
+            if (!isBilibili(creator.identity) || !feeds.has(feedKey(creator.identity))) throw new Error(`Missing Bilibili creator: ${creator.identity.id}`);
         }
         // Playback may reference parts absent from today's metadata; retain that historical evidence.
     }

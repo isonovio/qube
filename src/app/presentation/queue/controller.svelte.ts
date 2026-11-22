@@ -14,6 +14,7 @@ import { filterItems, sortItems } from "#src/app/services/library/queries/items.
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
 import { failureMessage } from "#src/app/services/operations/operation.svelte.ts";
+import { minute } from "#src/data/duration.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
@@ -149,7 +150,7 @@ export function createQueueController(
             metadata.start();
             timer = setInterval(() => {
                 now = Date.now();
-            }, 60000);
+            }, minute);
         },
         dispose(): void {
             cleanup();

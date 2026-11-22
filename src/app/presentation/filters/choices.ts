@@ -1,4 +1,5 @@
+import { feedPriorities } from "#src/data/models/feed.ts";
 import type { ItemState } from "#src/data/models/item.ts";
 
-export const priorities = [1, 2, 3, 4, 5, 6, 7, null] as const;
+export const priorities = [...feedPriorities, null] as const;
 export type StatusChoice = "all" | ItemState;

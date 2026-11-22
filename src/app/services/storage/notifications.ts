@@ -1,3 +1,4 @@
+import { minute } from "#src/data/duration.ts";
 import type { Storage } from "#src/data/library/access.ts";
 import type { CommittedUpdate } from "#src/data/library/changes.ts";
 
@@ -69,7 +70,7 @@ export function createCommitNotifications(storage: () => Promise<Pick<Storage, "
                 const parsed = committedUpdateSchema.safeParse(event.data);
                 if (parsed.success) deliver(parsed.data);
             };
-            timer = setInterval(() => void recover(), 60000);
+            timer = setInterval(() => void recover(), minute);
             document.addEventListener("visibilitychange", recoverWhenVisible);
         },
         dispose() {

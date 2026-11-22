@@ -2,6 +2,7 @@ import type { IntegrationDefinition, IntegrationRuntime } from "#src/app/contrac
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { type FeedIdentity, feedKey } from "#src/data/models/feed.ts";
+import { integrationId, isBilibili } from "#integrations/bilibili/data/models/integration.ts";
 import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
 import { bilibiliSnapshotValidator } from "#integrations/bilibili/data/snapshot/validation.ts";
 
@@ -34,10 +35,10 @@ function createRuntime(library: Library, jobs: Jobs): IntegrationRuntime {
         });
     });
     return {
-        id: "bilibili",
+        id: integrationId,
         controls: () => bilibiliGroups(control, !gate.busy),
         openFeed(next) {
-            if (next?.integration !== "bilibili") next = null;
+            if (next && !isBilibili(next)) next = null;
             if ((feed ? feedKey(feed) : null) === (next ? feedKey(next) : null)) {
                 feed = next;
                 return;

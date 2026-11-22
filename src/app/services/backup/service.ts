@@ -2,6 +2,7 @@ import type { Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
 import type { BackupPlan, PlanRequest } from "#src/app/services/backup/models/plan.ts";
 import type { BackupState } from "#src/app/services/backup/models/state.ts";
 import type { StorageConnection } from "#src/app/services/storage/connection.ts";
+import { minute, second } from "#src/data/duration.ts";
 import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
 
 import { type BackupEnvironment, browserBackupEnvironment } from "./environment.ts";
@@ -129,7 +130,7 @@ export function startBackups(
         timer = setTimeout(() => {
             timer = undefined;
             void run();
-        }, 1000);
+        }, second);
     }
 
     function request(): void {
@@ -143,7 +144,7 @@ export function startBackups(
         requests++;
         schedule();
     });
-    const everyMinute = setInterval(() => void run(), 60000);
+    const everyMinute = setInterval(() => void run(), minute);
     void run();
 
     return {

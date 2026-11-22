@@ -4,6 +4,7 @@ import { type AppFeedRecord, type FeedIdentity, type FeedMetadata, feedMetadataS
 import { identitySchema } from "#src/data/models/identity.ts";
 import { itemKeySchema } from "#src/data/models/item.ts";
 
+import { integrationId } from "./integration.ts";
 import { count, positive, time } from "./schema.ts";
 
 export const creatorSchema = z.looseObject({ identity: identitySchema, metadata: feedMetadataSchema });
@@ -40,5 +41,5 @@ export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | nul
     return { identity: upIdentity(mid), metadata: { url: `https://space.bilibili.com/${encodeURIComponent(mid)}`, name, thumbnailUrl } };
 }
 export function upIdentity(mid: string): FeedIdentity {
-    return { integration: "bilibili", id: mid };
+    return { integration: integrationId, id: mid };
 }

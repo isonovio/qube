@@ -1,7 +1,7 @@
 import type * as z from "zod/mini";
 
 import { accountKey, accountRecordSchema } from "#src/data/models/account.ts";
-import { feedKey, feedRecordSchema } from "#src/data/models/feed.ts";
+import { feedKey, feedRecordSchema, isFeedPriority } from "#src/data/models/feed.ts";
 import { categorySchema } from "#src/data/models/feed-category.ts";
 import { itemKey, itemRecordSchema } from "#src/data/models/item.ts";
 import { validateSnapshotFile } from "#src/data/snapshot/format/validation.ts";
@@ -34,7 +34,7 @@ function checkFeedPreferences(records: RestoreRecords): void {
     const categories = new Set(records.categories.map((category) => category.id));
     for (const feed of records.feeds) {
         const { priority, categoryId } = feed.status;
-        if (priority !== null && (!Number.isInteger(priority) || priority < 1 || priority > 7)) throw new Error(`Invalid feed priority: ${feedKey(feed.identity)}`);
+        if (priority !== null && !isFeedPriority(priority)) throw new Error(`Invalid feed priority: ${feedKey(feed.identity)}`);
         if (categoryId !== null && !categories.has(categoryId)) throw new Error(`Missing feed category: ${categoryId}`);
     }
 }

@@ -1,4 +1,5 @@
 import { errorMessage } from "#src/app/services/operations/operation.svelte.ts";
+import { hour } from "#src/data/duration.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import { refreshDynamics } from "#integrations/bilibili/app/sync/dynamics/refresh.ts";
@@ -31,7 +32,7 @@ export async function refreshUpdates(library: Library, context: RefreshContext, 
                     context.progress(`Refreshing followed feeds: ${loaded} / ${total}`);
                 },
                 context.shouldStop,
-                automatic ? 3600000 : 0,
+                automatic ? hour : 0,
             );
         },
         async () => {
