@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
 import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
-import { filterItems as applyFilters, sortItems } from "#src/app/services/library/queries/items.ts";
+import { filterItems as applyFilters, sortItems } from "#src/app/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 
 function feed(id: string, categoryId: string | null): FeedView {
@@ -52,11 +52,7 @@ test("custom matching behavior works without registering another filter variant"
         sortTime: time,
         playback: { segments: [], watched: null, total: null },
     }));
-    const result = sortItems(
-        applyFilters(items, {
-            matches: (item) => item.identity.id !== "1",
-        }),
-    );
+    const result = sortItems(applyFilters(items, (item) => item.identity.id !== "1"));
     assert.deepEqual(
         result.map((item) => item.identity.id),
         ["2", "0"],

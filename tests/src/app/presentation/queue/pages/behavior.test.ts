@@ -5,8 +5,8 @@ import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
 import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
 import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
 import { priorityPage } from "#src/app/presentation/queue/pages/priority.ts";
-import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
-import { filterItems as applyFilters, sortItems } from "#src/app/services/library/queries/items.ts";
+import { byStatusFilter } from "#src/app/queries/items.ts";
+import { filterItems as applyFilters, sortItems } from "#src/app/queries/items.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 function filterItems(items: ItemView[], feeds: AppFeedRecord[], filter: QueuePage, status: StatusChoice): ItemView[] {
@@ -21,8 +21,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { priorities } from "#src/app/presentation/filters/choices.ts";
-import { countUnwatched } from "#src/app/services/library/queries/counts.ts";
-import { groupFeeds } from "#src/app/services/library/queries/feeds.ts";
+import { countUnwatched } from "#src/app/queries/counts.ts";
+import { groupFeeds } from "#src/app/queries/feeds.ts";
 type AppFeedRecord = FeedView;
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {

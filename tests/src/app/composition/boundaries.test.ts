@@ -31,13 +31,9 @@ test("data, UI, and integration dependencies respect their architectural boundar
                 assert.ok(!target.startsWith("src/app/presentation/") && !target.startsWith("src/app/composition/"), `${file} imports a higher app layer: ${target}`);
             if (["app/services/export/", "app/controls/export/", "app/services/restore/", "app/controls/restore/"].some((prefix) => file.startsWith(prefix)))
                 assert.ok(!target.startsWith("src/app/services/backup/") && !target.startsWith("src/app/controls/backup/"), `${file} depends on automatic backup: ${target}`);
-            if (file.startsWith("app/services/library/queries/") || file.startsWith("app/services/library/filters/"))
+            if (file.startsWith("app/queries/"))
                 assert.ok(
-                    target.startsWith("src/app/contracts/") ||
-                        target.startsWith("src/app/services/library/queries/") ||
-                        target.startsWith("src/app/services/library/filters/") ||
-                        target.startsWith("src/data/models/") ||
-                        target.startsWith("src/data/library/queries/"),
+                    ["src/app/contracts/", "src/app/queries/", "src/data/models/", "src/data/library/queries/"].some((prefix) => target.startsWith(prefix)),
                     `${file} imports a non-query dependency: ${target}`,
                 );
             if (file.startsWith("data/")) assert.ok(target.startsWith("src/data/"), `${file} imports outside data: ${target}`);

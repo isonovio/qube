@@ -58,7 +58,8 @@ src/data/storage       IndexedDB implementation of those contracts, write tracki
 src/data/snapshot      snapshot format, pure arithmetic, library capture and restore preparation
 src/data/filesystem    generic file and folder helpers (no domain knowledge)
 src/app/contracts      the few types shared across a boundary: control descriptors, views, playback view, integration contract
-src/app/services       storage connection, cross-tab notifications, reactive library, jobs, backup, export, restore, filters and queries
+src/app/services       storage connection, cross-tab notifications, reactive library, jobs, backup, export, restore
+src/app/queries        pure functions over views: item filters and ordering, feed ordering and grouping, unwatched counts
 src/app/controls       stateful user actions (items, feeds, categories, backup, export, restore, metadata)
 src/app/presentation   builds view models for header, sidebar, queue and cards
 src/app/composition    createApp, plus the single file that imports concrete integrations
@@ -73,6 +74,7 @@ Dependency rules. Those for `src/` are enforced by `tests/src/app/composition/bo
 - Snapshot `arithmetic` and `format` are pure: no library, storage, filesystem or browser APIs. `filesystem` knows nothing about snapshots or backups.
 - `app/contracts` imports only contracts, data models, and a short allow-list of types (library and storage contracts, the job registry).
 - `app/services` and `app/controls` never import `presentation` or `composition`. Export and restore never import the backup service.
+- `app/queries` is pure: it imports only app contracts, data models, data library queries and itself.
 - `ui` imports other `ui` modules, and from `app` only with `import type`; it imports nothing from `data` or integrations. This one is a lint rule, not part of the boundary test.
 - Only `src/app/composition/integrations.ts` imports a concrete integration. Integrations may import core models, library contracts, app contracts and the job and lock helpers.
 - Inside Bilibili: `data` never imports `api` or `app`; `api` never imports `app`; adapters may use `data/models` types.
@@ -154,7 +156,7 @@ Where types live: what a factory provides is an explicit interface declared in t
 
 - The queue only shows items linked to at least one followed feed. Unfollowed feeds and their items stay stored but hidden.
 - Pages (`presentation/queue/pages`): all followed feeds, one priority (or none), one category (or Unassigned), one feed. A page that stops resolving falls back: an unfollowed feed goes to All, a removed category goes to Unassigned.
-- Pipeline: page scope → search → status counts → status filter → sort. Search is a case-sensitive literal substring of the title with no trimming. The status choices are All, Unwatched (default), Watch Later, Watched, Ignored, each an exact match; their counts reflect scope and search but not the selected status.
+- Pipeline: page scope → search → status counts → status filter → sort. Each step is an `ItemFilter`, a plain predicate over an `ItemView` (`app/queries/items.ts`), applied by `filterItems`. Every page's scope is `followedFeedsFilter(feeds, accepts?)`: items in at least one followed feed that the page accepts. Search is a case-sensitive literal substring of the title with no trimming. The status choices are All, Unwatched (default), Watch Later, Watched, Ignored, each an exact match; their counts reflect scope and search but not the selected status.
 - Sort: `sortTime` descending, unknown last, item key as tie-break. A collaboration appears once.
 - Cards: thumbnail, title, creators (clickable only if followed), date, three state toggles (clicking the active one returns to unwatched), and a playback bar. Metadata background is tinted by age: under 6 h red, under 24 h orange, under 7 d yellow. Thumbnail border and progress fill are blue for Watched, green for Watch Later, gray for Ignored, black otherwise.
 - Multiselect: Select all covers every filtered item, including unmounted ones. Bulk actions (Mark Watched, Watch Later, Ignore, Unset Status) run in one transaction. Changing page, search or status resets selection and scroll.

@@ -1,5 +1,6 @@
-import { byCategoryFilter } from "#src/app/services/library/filters/category.ts";
-import { orderFeeds } from "#src/app/services/library/queries/feeds.ts";
+import type { FeedView } from "#src/app/contracts/library.ts";
+import { orderFeeds } from "#src/app/queries/feeds.ts";
+import { followedFeedsFilter } from "#src/app/queries/items.ts";
 import { categoryById } from "#src/data/library/queries/categories.ts";
 import { followedFeeds } from "#src/data/library/queries/feeds.ts";
 
@@ -12,11 +13,11 @@ export function categoryPage(id: string | null): QueuePage {
         resolve({ feeds, categories }) {
             const category = categoryById({ categories }, id);
             if (id !== null && !category) return null;
-            const members = orderFeeds(followedFeeds({ feeds }).filter((feed) => feed.status.categoryId === id));
+            const inCategory = (feed: FeedView) => feed.status.categoryId === id;
             return {
                 title: category?.name ?? "Unassigned",
-                filter: byCategoryFilter(feeds, id),
-                sections: [{ kind: "members", feeds: members }],
+                filter: followedFeedsFilter(feeds, inCategory),
+                sections: [{ kind: "members", feeds: orderFeeds(followedFeeds({ feeds }).filter(inCategory)) }],
             };
         },
     };

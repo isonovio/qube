@@ -10,7 +10,6 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Last loose callbacks: `createLibrary(collections, ready, storage)` and the `HeaderContext` getters (the header could read a queue-state object once selection reset no longer has to be called by hand)
 - [ ] Presentation tidy-up
-    - [ ] Merge the four feed-membership filter modules; move pure filters and queries out of `services/`
     - [ ] Queue pages as a tagged union instead of comparing constructed ID strings
 
 ## Backlog

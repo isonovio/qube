@@ -8,8 +8,8 @@ import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
 import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
 import type { PageLibrary, QueuePage } from "#src/app/presentation/queue/pages/page.ts";
 import { priorityPage } from "#src/app/presentation/queue/pages/priority.ts";
-import { countUnwatched } from "#src/app/services/library/queries/counts.ts";
-import { type FeedGroup, groupFeeds, orderFeeds } from "#src/app/services/library/queries/feeds.ts";
+import { countUnwatched } from "#src/app/queries/counts.ts";
+import { type FeedGroup, groupFeeds, orderFeeds } from "#src/app/queries/feeds.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
 
