@@ -88,7 +88,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         priority: 3,
         categoryId: "Test",
     });
-    await setItemState(storage, initial.id, "ignored");
+    await setItemState(storage, videoKey(initial.bvid), "ignored");
     const partial = {
         ...snapshot(2000),
         parts: [],
@@ -102,7 +102,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         total: 31,
         hasMore: true,
     });
-    const saved = await storage.read((access) => access.loadItemRecord(initial.id));
+    const saved = await storage.read((access) => access.loadItemRecord(videoKey(initial.bvid)));
     assert.equal(saved?.status.state, "ignored");
     assert.ok(saved);
     assert.equal(asBilibiliVideoRecord(saved).metadata.parts.complete, true);
@@ -129,7 +129,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         }),
         /changed/,
     );
-    const fresh = { ...partial, id: videoKey("BVnew"), bvid: "BVnew" };
+    const fresh = { ...partial, bvid: "BVnew" };
     await assert.rejects(
         applyFeedVideos(await testLibrary(storage), feedId, 1, {
             videos: [fresh, partial],
@@ -149,7 +149,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     });
     assert.equal(await db.count("itemRecords"), 2);
     assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.history?.nextPage, null);
-    assert.equal((await db.get("itemRecords", fresh.id))?.status?.state, "unwatched");
+    assert.equal((await db.get("itemRecords", videoKey(fresh.bvid)))?.status?.state, "unwatched");
     await setFeedPreferences(storage, { feedId, priority: 7 });
     assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.revision, 2);
 });

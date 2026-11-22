@@ -2,38 +2,26 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fetchVideo, normalizeVideo } from "../../../../../integrations/bilibili/api/endpoints/video.ts";
 
-function fixture() {
-    return {
-        code: 0,
-        data: {
-            bvid: "BV1Example",
-            title: "Example",
-            pubdate: 1700000000,
-            ctime: 1600000000,
-            owner: { mid: 123, name: "Owner" },
-            videos: 2,
-            pages: [
-                { cid: 202, page: 2, part: "Second", duration: 120 },
-                { cid: 101, page: 1, part: "First", duration: 60 },
-            ],
-        },
-    };
-}
+import { videoResponse as fixture } from "../fixtures.ts";
 
-test("metadata uses publication time and preserves separate part identities", () => {
-    const result = normalizeVideo(fixture(), "BV1Example");
-    assert.equal(result.publishedAt, 1700000000000);
-    assert.deepEqual(result.creators, [{ identifier: "123", name: "Owner", thumbnailUrl: null }]);
-    assert.deepEqual(result.parts, [
-        { identifier: "101", page: 1, title: "First", durationSeconds: 60 },
-        { identifier: "202", page: 2, title: "Second", durationSeconds: 120 },
-    ]);
+test("video schema retains source names and tolerates unknown optional metadata", () => {
     const payload = fixture();
-    payload.data.pubdate = 0;
-    assert.equal(normalizeVideo(payload, "BV1Example").publishedAt, null);
+    const result = normalizeVideo(payload, "BV1Example");
+    assert.equal(result.pubdate, 1700000000);
+    assert.deepEqual(result.owner, { mid: 123, name: "Owner", face: null });
+    assert.deepEqual(result.pages, payload.data.pages);
+    assert.equal("ctime" in result, false);
+    for (const pubdate of [0, -1, 8.64e12 + 1, "1700000000", null, undefined, Infinity]) {
+        assert.equal(normalizeVideo({ ...payload, data: { ...payload.data, pubdate } }, "BV1Example").pubdate, null);
+    }
+    for (const duration of [-1, "60", undefined, Infinity]) {
+        const pages = payload.data.pages.map((part) => ({ ...part, duration }));
+        assert.ok(normalizeVideo({ ...payload, data: { ...payload.data, pages } }, "BV1Example").pages.every((part) => part.duration === null));
+    }
+    assert.deepEqual(payload, fixture());
 });
 
-test("collaborations include owner and staff once per creator", () => {
+test("collaborations require valid owner and staff details", () => {
     const payload = fixture();
     const result = normalizeVideo(
         {
@@ -50,8 +38,8 @@ test("collaborations include owner and staff once per creator", () => {
         "BV1Example",
     );
     assert.deepEqual(
-        result.creators.map((creator) => creator.identifier),
-        ["123", "456"],
+        result.staff?.map((creator) => creator.mid),
+        [123, 456],
     );
     assert.throws(
         () =>
@@ -103,11 +91,32 @@ test("video lookup makes one credentialed request and validates the response ide
     await assert.rejects(fetchVideo("../bad"), /Invalid/);
     assert.equal(request.mock.callCount(), 0);
     const result = await fetchVideo("BV1Example");
-    assert.equal(result.parts.length, 2);
+    assert.equal(result.pages.length, 2);
     const call = request.mock.calls[0];
     assert.ok(call);
     assert.equal(call.arguments[0], "https://api.bilibili.com/x/web-interface/view?bvid=BV1Example");
     assert.equal(call.arguments[1]?.credentials, "include");
     assert.equal(request.mock.callCount(), 1);
     await assert.rejects(fetchVideo("BVother"), /different video/);
+});
+
+test("malformed required fields reject the whole video while optional fields remain tolerant", () => {
+    const payload = fixture();
+    const invalid = [
+        { title: "   " },
+        { owner: null },
+        { owner: { mid: Number.MAX_SAFE_INTEGER + 1, name: "Owner" } },
+        { owner: { mid: "123", name: "Owner" } },
+        { staff: null },
+        { staff: [{ mid: 123, name: " " }] },
+        { videos: 1.5 },
+        { pages: [{ cid: 101, page: 1, part: 123 }] },
+        { pages: [{ cid: 101, page: 1.5, part: "Part" }] },
+        { pages: [{ cid: "101", page: 1, part: "Part" }] },
+    ];
+    for (const fields of invalid) assert.throws(() => normalizeVideo({ ...payload, data: { ...payload.data, ...fields } }, "BV1Example"), /Bilibili/);
+    for (const rights of [undefined, null, [], 1]) {
+        assert.doesNotThrow(() => normalizeVideo({ ...payload, data: { ...payload.data, rights } }, "BV1Example"));
+    }
+    assert.equal(normalizeVideo({ ...payload, data: { ...payload.data, videos: 1, pages: [{ cid: 101, page: 1, part: "", duration: 0 }] } }, "BV1Example").pages[0]?.duration, 0);
 });

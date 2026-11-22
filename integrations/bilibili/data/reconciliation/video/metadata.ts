@@ -1,18 +1,13 @@
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import type { VideoSnapshot } from "../../models/video-snapshot.ts";
-import { videoKey, type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "../../models/video.ts";
+import { type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "../../models/video.ts";
 
 function validTime(value: number): boolean {
     return Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
 }
 
 function validateSnapshot(snapshot: VideoSnapshot): void {
-    if (
-        !snapshot.bvid ||
-        snapshot.id !== videoKey(snapshot.bvid) ||
-        !validTime(snapshot.fetchedAt) ||
-        (snapshot.metadata.publishedAt !== null && !validTime(snapshot.metadata.publishedAt))
-    ) {
+    if (!snapshot.bvid || !validTime(snapshot.fetchedAt) || (snapshot.metadata.publishedAt !== null && !validTime(snapshot.metadata.publishedAt))) {
         throw new Error("Invalid video snapshot identity or timestamp.");
     }
     if (snapshot.partsComplete && snapshot.parts.length === 0) {

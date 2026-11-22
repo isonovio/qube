@@ -8,7 +8,7 @@ import { createStorage } from "../../../../../src/data/storage/indexeddb/storage
 import { addCategory, renameCategory, removeCategory } from "../../../../../src/data/library/updates/category.ts";
 import { sortedCategories } from "../../../../../src/data/library/queries/categories.ts";
 import { saveFeedMetadata, setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
-import { bilibiliUp, upFeed } from "../../../../../integrations/bilibili/data/models/feed.ts";
+import { bilibiliUp } from "../../../../../integrations/bilibili/data/models/feed.ts";
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-categories-${crypto.randomUUID()}`);
     context.after(async () => {
@@ -17,7 +17,7 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
     });
     const storage = createStorage(db);
     const feed = bilibiliUp("1", "One");
-    await storage.write((access) => saveFeedMetadata(access, upFeed(feed), 100));
+    await storage.write((access) => saveFeedMetadata(access, feed, 100));
     return { db, storage, feed };
 }
 test("category assignment is exclusive, rename retains identity, and removal unassigns while retaining preferences", async (context) => {

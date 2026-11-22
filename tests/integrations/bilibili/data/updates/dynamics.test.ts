@@ -24,7 +24,7 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     await approveAccount(await testLibrary(storage), { integration: "bilibili", id: "1" }, "One");
     const original = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), original);
-    await setItemState(storage, original.id, "watch_later");
+    await setItemState(storage, videoKey(original.bvid), "watch_later");
     const previous = (await readAccountStatus(storage, { integration: "bilibili", id: "1" }))!;
     const next = {
         ...previous,
@@ -51,13 +51,13 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     assert.deepEqual((await readAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
     await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, []), /changed/);
     await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "unknown" }, next, []), /Confirm/);
-    const fresh = { ...partial, id: videoKey("BVnew"), bvid: "BVnew" };
+    const fresh = { ...partial, bvid: "BVnew" };
     await assert.rejects(
         applyDynamics(
             await testLibrary(storage),
             { integration: "bilibili", id: "1" },
             { ...next, revision: 2, dynamics: { coverage: { startAt: 0, endAt: 200, olderOffset: null }, pending: null } },
-            [fresh, { ...fresh, id: "bad" }],
+            [fresh, { ...fresh, bvid: "" }],
         ),
         /identity/,
     );

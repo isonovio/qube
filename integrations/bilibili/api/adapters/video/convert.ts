@@ -1,28 +1,38 @@
 import { bilibiliUp } from "../../../data/models/feed.ts";
 import type { VideoSnapshot } from "../../../data/models/video-snapshot.ts";
-import { videoKey } from "../../../data/models/video.ts";
-import type { VideoMetadata } from "../../endpoints/video.ts";
+import type { VideoDetails } from "../../schemas/video.ts";
 
-export function videoSnapshot(metadata: VideoMetadata, fetchedAt: number): VideoSnapshot {
+function thumbnail(value: string | null): string | null {
+    if (!value) return null;
+    try {
+        const url = new URL(value.startsWith("//") ? `https:${value}` : value);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
+export function videoSnapshot(details: VideoDetails, fetchedAt: number): VideoSnapshot {
+    const creators = new Map([details.owner, ...(details.staff ?? [])].map((creator) => [creator.mid, bilibiliUp(String(creator.mid), creator.name, thumbnail(creator.face))]));
     return {
-        id: videoKey(metadata.identifier),
-        type: "bilibili_video",
-        bvid: metadata.identifier,
+        bvid: details.bvid,
         metadata: {
-            url: `https://www.bilibili.com/video/${encodeURIComponent(metadata.identifier)}/`,
-            title: metadata.title,
-            thumbnailUrl: metadata.thumbnailUrl,
-            publishedAt: metadata.publishedAt,
+            url: `https://www.bilibili.com/video/${encodeURIComponent(details.bvid)}/`,
+            title: details.title,
+            thumbnailUrl: thumbnail(details.pic),
+            publishedAt: details.pubdate === null ? null : details.pubdate * 1000,
         },
         fetchedAt,
-        creators: metadata.creators.map((creator) => bilibiliUp(creator.identifier, creator.name, creator.thumbnailUrl)),
+        creators: [...creators.values()],
         creatorsComplete: true,
-        parts: metadata.parts.map((part) => ({
-            cid: part.identifier,
-            title: part.title,
-            position: part.page,
-            durationSeconds: part.durationSeconds,
-        })),
+        parts: details.pages
+            .toSorted((a, b) => a.page - b.page)
+            .map((part) => ({
+                cid: String(part.cid),
+                title: part.part,
+                position: part.page,
+                durationSeconds: part.duration,
+            })),
         partsComplete: true,
     };
 }

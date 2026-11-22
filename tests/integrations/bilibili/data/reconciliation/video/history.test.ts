@@ -13,19 +13,9 @@ function incoming(): HistoryVideoUpdate {
     source.creatorsComplete = false;
     return {
         snapshot: source,
-        status: {
-            state: "unwatched",
-            knownPartIds: [],
-            playback: {
-                parts: {
-                    "101": {
-                        completedAt: null,
-                        latestPlayback: { viewedAt: 2000, positionSeconds: 12, durationSeconds: 60, completionReported: false },
-                        reportedCompletedAt: null,
-                    },
-                },
-                unattributed: null,
-            },
+        playback: {
+            parts: { "101": { viewedAt: 2000, positionSeconds: 12, durationSeconds: 60, completionReported: false } },
+            unattributed: null,
         },
     };
 }

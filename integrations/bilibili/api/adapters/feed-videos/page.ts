@@ -1,6 +1,5 @@
 import type { FeedVideoBatch } from "../../../data/models/feed-video-batch.ts";
 import type { BilibiliCreator } from "../../../data/models/feed.ts";
-import { videoKey } from "../../../data/models/video.ts";
 import { fetchFeedUploads, type FeedUploadPage } from "../../endpoints/feed-videos.ts";
 import { fetchWbiKeys } from "../../transport/wbi.ts";
 
@@ -8,8 +7,6 @@ export function feedVideoPage(page: FeedUploadPage, feed: BilibiliCreator, fetch
     return {
         ...page,
         videos: page.videos.map((video) => ({
-            id: videoKey(video.bvid),
-            type: "bilibili_video",
             bvid: video.bvid,
             fetchedAt,
             metadata: {

@@ -13,6 +13,6 @@ export function reconcileHistoryVideo(previous: AppItemRecord | null, update: Hi
     return {
         identity: videoIdentity(update.snapshot.bvid),
         metadata,
-        status: reconcileVideoStatus(status, update.status, metadata),
+        status: reconcileVideoStatus(status, update.playback, metadata),
     };
 }

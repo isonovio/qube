@@ -1,3 +1,4 @@
+import { videoKey } from "../../../data/models/video.ts";
 import { applyFeedVideos } from "../../../data/updates/feed-video.ts";
 import { savedFeed } from "../../../data/queries/feed.ts";
 import type { Library } from "../../../../../src/data/library/library.ts";
@@ -19,7 +20,7 @@ export async function refreshFeedVideos(library: Library, feedId: string, onPage
         if (shouldStop()) return;
         if (total !== undefined && result.total !== total) throw new Error("The upload list changed during refresh. Retry refresh.");
         total = result.total;
-        const ids = result.videos.map((video) => video.id);
+        const ids = result.videos.map((video) => videoKey(video.bvid));
         if (ids.some((id) => seen.has(id))) throw new Error("The upload list repeated during refresh. Retry refresh.");
         for (const id of ids) seen.add(id);
         if (page === 1) headIds = ids;

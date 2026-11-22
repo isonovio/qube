@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { historyStatus } from "../../../../../../integrations/bilibili/api/adapters/history/convert.ts";
+import { historyPlayback } from "../../../../../../integrations/bilibili/api/adapters/history/convert.ts";
 import type { HistoryRecord } from "../../../../../../integrations/bilibili/api/endpoints/history.ts";
 import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { reconcileVideoStatus } from "../../../../../../integrations/bilibili/data/reconciliation/video/status.ts";
@@ -22,7 +22,7 @@ const row: HistoryRecord = {
 test("history contributes typed playback fields without retaining rows or promoting unverified completion", () => {
     const item = reconcileVideoMetadata(null, snapshot());
     const previous = status(item);
-    const complete = reconcileVideoStatus(previous, historyStatus(row), item);
+    const complete = reconcileVideoStatus(previous, historyPlayback(row), item);
     assert.equal(complete.state, "unwatched");
     assert.equal(complete.playback.parts["101"]!.completedAt, null);
     assert.equal(complete.playback.parts["101"]!.reportedCompletedAt, 2000);
@@ -30,7 +30,7 @@ test("history contributes typed playback fields without retaining rows or promot
     assert.equal("title" in complete.playback.parts["101"]!.latestPlayback!, false);
     const replay = reconcileVideoStatus(
         complete,
-        historyStatus({
+        historyPlayback({
             ...row,
             viewedAt: 3000,
             positionSeconds: 5,
@@ -40,11 +40,11 @@ test("history contributes typed playback fields without retaining rows or promot
     );
     assert.equal(replay.playback.parts["101"]!.latestPlayback!.positionSeconds, 5);
     assert.equal(replay.playback.parts["101"]!.reportedCompletedAt, 2000);
-    assert.deepEqual(reconcileVideoStatus(replay, historyStatus(row), item), replay);
+    assert.deepEqual(reconcileVideoStatus(replay, historyPlayback(row), item), replay);
     assert.deepEqual(
         reconcileVideoStatus(
             replay,
-            historyStatus({
+            historyPlayback({
                 ...row,
                 viewedAt: 3000,
                 positionSeconds: 5,
@@ -56,6 +56,6 @@ test("history contributes typed playback fields without retaining rows or promot
     );
 });
 test("missing CID remains unattributed and missing viewing time cannot fabricate progress", () => {
-    assert.equal(historyStatus({ ...row, contentId: null }).playback.unattributed!.reportedPart, 1);
-    assert.deepEqual(historyStatus({ ...row, viewedAt: null }).playback.parts, {});
+    assert.equal(historyPlayback({ ...row, contentId: null }).unattributed!.reportedPart, 1);
+    assert.deepEqual(historyPlayback({ ...row, viewedAt: null }).parts, {});
 });

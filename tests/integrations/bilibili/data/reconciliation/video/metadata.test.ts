@@ -4,7 +4,6 @@ import { test } from "node:test";
 import { videoSnapshot } from "../../../../../../integrations/bilibili/api/adapters/video/convert.ts";
 import { normalizeVideo } from "../../../../../../integrations/bilibili/api/endpoints/video.ts";
 import { bilibiliUp } from "../../../../../../integrations/bilibili/data/models/feed.ts";
-import { videoKey } from "../../../../../../integrations/bilibili/data/models/video.ts";
 import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { createFeedStatus } from "../../../../../../src/data/models/feed.ts";
 import { snapshot } from "../../../fixtures.ts";
@@ -99,7 +98,7 @@ test("stale or malformed snapshots cannot roll back or retire metadata", () => {
         () =>
             reconcileVideoMetadata(first, {
                 ...snapshot(3000),
-                id: videoKey("BVother"),
+                bvid: "",
             }),
         /identity/,
     );

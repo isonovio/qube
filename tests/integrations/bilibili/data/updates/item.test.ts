@@ -258,20 +258,18 @@ test("first complete details preserve a watched choice made while metadata was i
     for (const knownParts of [0, 1]) {
         const partial = snapshot(1000 + knownParts * 10000);
         partial.bvid = `BVpartial${knownParts}`;
-        partial.id = videoKey(partial.bvid);
         partial.parts = partial.parts.slice(0, knownParts);
         partial.partsComplete = false;
         await saveVideoSnapshot(await testLibrary(storage), partial);
         const details = {
             ...snapshot(partial.fetchedAt + 1000),
-            id: partial.id,
             bvid: partial.bvid,
         };
-        await setItemState(storage, partial.id, "watched");
+        await setItemState(storage, videoKey(partial.bvid), "watched");
         const loaded = await saveVideoSnapshot(await testLibrary(storage), details);
         assert.equal(loaded.metadata.parts.complete, true);
         assert.equal(loaded.status.state, "watched");
-        assert.equal((await db.get("itemRecords", partial.id))?.status?.state, "watched");
+        assert.equal((await db.get("itemRecords", videoKey(partial.bvid)))?.status?.state, "watched");
         assert.deepEqual(loaded.status.knownPartIds, ["101", "202"]);
         const added = {
             ...details,
@@ -313,5 +311,5 @@ test("creator persistence failure rolls back the reconciled video and all creato
     };
     await assert.rejects(saveVideoSnapshot(failing, next), /Creator write failed/);
     assert.deepEqual(await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.get("metadata", "revision")]), before);
-    assert.equal(library.item(next.id)?.metadata && (library.item(next.id)!.metadata as { title: string }).title, "Video");
+    assert.equal(library.item(videoKey(next.bvid))?.metadata && (library.item(videoKey(next.bvid))!.metadata as { title: string }).title, "Video");
 });

@@ -211,7 +211,7 @@ test("invalid incoming snapshots roll back earlier history writes and the accoun
     const source = page();
     const updates = source.records.map((row) => historyVideoUpdate(row, 2000));
     const invalid = historyVideoUpdate({ ...source.records[0]!, identifier: "BVinvalid" }, 2000);
-    invalid.snapshot.id = videoKey("BVdifferent");
+    invalid.snapshot.bvid = "";
     const next = nextAccountStatus(
         {
             revision: 0,

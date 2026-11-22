@@ -1,3 +1,4 @@
+import { videoKey } from "../models/video.ts";
 import { createUploadsStatus } from "../models/feed.ts";
 import { feedKey } from "../../../../src/data/models/feed.ts";
 import type { LibraryWriter } from "../../../../src/data/library/updates/records.ts";
@@ -21,9 +22,9 @@ export async function applyFeedVideos(library: LibraryWriter, feedId: string, re
             }
             const seenIds = new Set(previous?.seenIds ?? []);
             for (const snapshot of page.videos) {
-                if (seenIds.has(snapshot.id)) throw new Error("The upload list shifted or repeated. Load latest videos to restart pagination.");
+                if (seenIds.has(videoKey(snapshot.bvid))) throw new Error("The upload list shifted or repeated. Load latest videos to restart pagination.");
                 if (!snapshot.creators.some((creator) => feedKey(creator.identity) === feedId)) throw new Error("Video does not belong to this feed.");
-                seenIds.add(snapshot.id);
+                seenIds.add(videoKey(snapshot.bvid));
             }
             const next: BilibiliUpStatus = {
                 ...status,
@@ -31,7 +32,7 @@ export async function applyFeedVideos(library: LibraryWriter, feedId: string, re
                     ...status.uploads,
                     revision: revision + 1,
                     fetchedAt: Date.now(),
-                    headIds: refresh ? (refresh.headIds ?? status.uploads.headIds) : page.page === 1 ? page.videos.map((video) => video.id) : status.uploads.headIds,
+                    headIds: refresh ? (refresh.headIds ?? status.uploads.headIds) : page.page === 1 ? page.videos.map((video) => videoKey(video.bvid)) : status.uploads.headIds,
                     history: refresh
                         ? status.uploads.history
                         : { pageSize: page.pageSize ?? 30, nextPage: page.hasMore ? page.page + 1 : null, total: page.total, seenIds: [...seenIds] },

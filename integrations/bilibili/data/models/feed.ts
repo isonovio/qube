@@ -21,12 +21,9 @@ export function createUploadsStatus(): FeedUploadsStatus {
     return { revision: 0, fetchedAt: null, headIds: null, history: null };
 }
 export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | null = null): BilibiliCreator {
+    if (!mid || !name.trim()) throw new Error("Invalid Bilibili creator.");
     return { identity: upIdentity(mid), metadata: { url: `https://space.bilibili.com/${encodeURIComponent(mid)}`, name, thumbnailUrl } };
 }
 export function upIdentity(mid: string): FeedIdentity {
     return { integration: "bilibili", id: mid };
-}
-export function upFeed(feed: BilibiliCreator): Pick<AppFeedRecord, "identity" | "metadata"> {
-    if (feed.identity.integration !== "bilibili" || !feed.identity.id) throw new Error("Invalid feed identity.");
-    return feed;
 }

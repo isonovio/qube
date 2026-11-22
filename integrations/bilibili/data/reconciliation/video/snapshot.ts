@@ -1,17 +1,17 @@
 import { itemKey, type AppItemRecord } from "../../../../../src/data/models/item.ts";
 import { asBilibiliVideoRecord, type BilibiliVideoRecord } from "../../models/video-record.ts";
 import type { VideoSnapshot } from "../../models/video-snapshot.ts";
-import { videoIdentity, type BilibiliVideoStatus } from "../../models/video.ts";
+import { videoIdentity, videoKey, type BilibiliVideoStatus } from "../../models/video.ts";
 import { reconcileVideoMetadata } from "./metadata.ts";
 import { reconcileVideoStatus } from "./status.ts";
 
 export function reconcileVideoSnapshot(stored: AppItemRecord | null, snapshot: VideoSnapshot): BilibiliVideoRecord {
-    if (stored && itemKey(stored.identity) !== snapshot.id) throw new Error("Saved video identity does not match the snapshot.");
+    if (stored && itemKey(stored.identity) !== videoKey(snapshot.bvid)) throw new Error("Saved video identity does not match the snapshot.");
     const identity = videoIdentity(snapshot.bvid);
     const previous = stored ? asBilibiliVideoRecord(stored) : null;
     const metadata = reconcileVideoMetadata(previous?.metadata ?? null, snapshot);
-    const incoming: BilibiliVideoStatus = { state: "unwatched", playback: { parts: {}, unattributed: null }, knownPartIds: [] };
-    const reconciled = reconcileVideoStatus(previous?.status ?? incoming, incoming, metadata);
+    const initial: BilibiliVideoStatus = { state: "unwatched", playback: { parts: {}, unattributed: null }, knownPartIds: [] };
+    const reconciled = reconcileVideoStatus(previous?.status ?? initial, { parts: {}, unattributed: null }, metadata);
     const status =
         previous && !previous.metadata.parts.complete && previous.status.state === "watched" && reconciled.state === "unwatched"
             ? { ...reconciled, state: previous.status.state }
