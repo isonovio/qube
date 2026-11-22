@@ -178,6 +178,7 @@ Export and restore are independent of automatic backup:
 
 Automatic backup (`src/app/services/backup`):
 
+- The service reaches the outside world through one `BackupEnvironment` (`services/backup/environment.ts`): the saved connection, the folder's files, the planning worker and the cross-tab lock. `browserBackupEnvironment` is the real one and the default; tests pass an in-memory one. `startBackups` and the folder functions (`selectBackupDirectory`, `disconnectBackupDirectory`, `clearOldBackups`) all take it.
 - Connection state lives in a separate IndexedDB `qube-backup` (store `settings`, key `active`): `{ directory handle, chainId, checkpoint, lastSavedAt }`. Files go in a `Qube backups` subfolder of the chosen folder. Every backup operation runs under the Web Lock `qube:backup`.
 - Each committed update is pushed to an in-memory `BackupQueue` and schedules a run after one second; a 60 s interval also runs it. A run writes a full snapshot on the first backup, on a new local calendar day, or when delta continuity is lost (startup, library replacement, missed notification, more than 1000 pending commits); otherwise it writes an increment built from the queued deltas.
 - Update flow: validate the previous file against the checkpoint → capture or batch → plan in a Web Worker (hashing) → write → read back and verify the checksum → save the checkpoint → acknowledge the queue.
@@ -270,7 +271,7 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 - Tests mirror source paths and run in Node with `fake-indexeddb`. Shared helpers: `tests/src/data/fixtures.ts`, `tests/src/data/library/fixtures.ts` (`testLibrary`), `tests/src/app/services/backup/fixtures.ts`, `tests/integrations/bilibili/{fixtures,library,read-items}.ts`, and `tests/integrations/bilibili/api/fixtures.ts`.
 - `npm test` preloads `tests/svelte-loader.ts` with `--import`. Its hook compiles every `.svelte.ts` module with `svelte/compiler` in server mode, so tests import such modules with ordinary static imports. In server mode `$state` is a plain variable and effects do not run.
 - Browser globals (`document`, `navigator.locks`, `localStorage`, `fetch`) are stubbed by hand per test. There are no component tests for `src/ui`.
-- Modules without a direct test include the backup service loop, the queue controller, the library service and `createApp`.
+- Modules without a direct test include the queue controller, `createApp`, the virtual grid and the Svelte components.
 
 ## Known rough edges
 
@@ -278,7 +279,7 @@ These exist today; avoid copying them into new code. The cleanup order is in TOD
 
 - The four collections are enumerated by hand in roughly ten modules.
 - Dependencies are passed as the typed objects that own them, narrowed with `Pick` or a small structural type (the card builder takes the item control, the selection controller, the visible-metadata service and a `CardScope`; the sidebar and the active-feed watcher take the queue). Two places still take loose callbacks: `createLibrary(collections, ready, storage)` in the data layer and the `HeaderContext` getters the queue controller hands to its header builder.
-- A few functions still mix levels of logic in one long body: `prepareRestore`, the backup service's run loop, and `reconcileVideoStatus`.
+- Two functions still mix levels of logic in one long body: `prepareRestore` and `reconcileVideoStatus`.
 
 ## References
 

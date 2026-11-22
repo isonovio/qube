@@ -2,18 +2,12 @@
 
 Steps from the repository audit, in order. One reviewable checkpoint each.
 
-- [ ] Verify in Brave after the last typed states: Refresh shows "Loading…" and re-enables; multiselect bulk actions apply and report a failure; the queue shows a library load error and clears it after a successful refresh
-- [ ] Verify in Brave after the injected objects: cards mark, select and retry details; creator names on cards open their feed page; sidebar filters and category editing work; opening a feed page still triggers its refresh
-- [ ] Verify in Brave after the presentation split: the sidebar shows the same groups and counts with Show all filters on and off; the Backup group shows the same controls connected and disconnected; multiselect controls behave as before
-- [ ] Verify in Brave after the API parsing change: Refresh updates, Load history, Load followed feeds, a feed page's Load latest videos, and card details all still load; thumbnails still show
-- [ ] Verify in Brave after the revision and page-size change: Load all history and Refresh updates run several pages without a conflict error; on a feed page, Load latest, Load older and Load all videos continue from one another
-- [ ] Verify in Brave after the dynamics split: Refresh updates loads new activity and reports progress; a second refresh right after finds nothing new to fetch
+- [ ] Verify in Brave after the backup service change: an edit is backed up about a second later; Choose folder, Disconnect and Clear older backups still work; a second dashboard tab does not write a duplicate file
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
-- [ ] Direct tests for the backup service loop and the library service, now that the connection and jobs are injected (the backup loop still reaches for `navigator.locks`, its IndexedDB state and the planner worker directly)
 - [ ] Last loose callbacks: `createLibrary(collections, ready, storage)` and the `HeaderContext` getters (the header could read a queue-state object once selection reset no longer has to be called by hand)
-- [ ] One level of logic per function, remaining: `prepareRestore` (per-collection parsing versus cross-record checks), the `startBackups` run loop, `reconcileVideoStatus`
+- [ ] One level of logic per function, remaining: `prepareRestore` (per-collection parsing versus cross-record checks) and `reconcileVideoStatus`
 - [ ] Bilibili control: separate methods instead of `load(mode)`
 - [ ] Describe the four collections once (store name, key, schema) and derive the enumerations from it, as far as the types stay readable
 - [ ] Gather domain constants: priority range, item-state labels and icons, durations, backup subfolder name, integration ID
