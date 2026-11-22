@@ -1,4 +1,3 @@
-import type { LibraryWriter } from "../../../../data/library/updates/records.ts";
 import { feedKey } from "../../../../data/models/feed.ts";
 import type { LibraryView, FeedView } from "../../../contracts/library.ts";
 import type { FeedPreferences } from "../../../contracts/feed-preferences.ts";
@@ -7,7 +6,7 @@ import type { QueueHeaderViewModel, QueueHeaderSection } from "../../../contract
 import type { QueuePage, ResolvedPage } from "../../../contracts/queue-page.ts";
 import type { ControlGroup } from "../../../contracts/controls.ts";
 import type { StatusChoice } from "../../filters/choices.ts";
-import { createCategoryControl } from "../../../controls/categories/control.svelte.ts";
+import type { CategoryControl } from "../../../contracts/category-control.ts";
 import { categoryAction, categoryEditorGroups } from "../../categories/controls.ts";
 import { searchGroup } from "./search.ts";
 import { statusGroup } from "./status.ts";
@@ -27,16 +26,12 @@ interface HeaderContext {
 }
 
 export function createQueueHeaderViewModel(
-    library: Pick<LibraryView, "categories" | "loading"> & { data: LibraryWriter },
+    library: Pick<LibraryView, "categories" | "loading">,
     feeds: FeedPreferences,
+    categories: CategoryControl,
     integrations: readonly Pick<IntegrationRuntime, "feedControls">[],
     context: HeaderContext,
 ): QueueHeaderViewModel {
-    const categories = createCategoryControl(
-        library.data,
-        () => library.categories,
-        () => feeds.savingCategory,
-    );
     function assignCategory(id: string | null): void {
         const feed = context.activeFeed;
         if (feed) void feeds.assignCategory(feedKey(feed.identity), id);

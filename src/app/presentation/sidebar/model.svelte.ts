@@ -1,4 +1,3 @@
-import type { LibraryWriter } from "../../../data/library/updates/records.ts";
 import { feedKey } from "../../../data/models/feed.ts";
 import type { SidebarViewModel, SidebarEntry, FilterEntry } from "../../contracts/sidebar.ts";
 import type { PageLibrary, QueuePage } from "../../contracts/queue-page.ts";
@@ -7,7 +6,7 @@ import { countUnwatched } from "../../services/library/queries/counts.ts";
 import { groupFeeds, orderFeeds } from "../../services/library/queries/feeds.ts";
 import { priorities } from "../filters/choices.ts";
 import type { ItemView } from "../../contracts/library.ts";
-import { createCategoryControl } from "../../controls/categories/control.svelte.ts";
+import type { CategoryControl } from "../../contracts/category-control.ts";
 import { categoryAction, categoryEditorGroups } from "../categories/controls.ts";
 import { allPage } from "../queue/pages/all.ts";
 import { priorityPage } from "../queue/pages/priority.ts";
@@ -15,7 +14,8 @@ import { categoryPage } from "../queue/pages/category.ts";
 import { feedPage } from "../queue/pages/feed.ts";
 
 export function createSidebarViewModel(
-    library: PageLibrary & { data: LibraryWriter; readonly items: readonly ItemView[] },
+    library: PageLibrary & { readonly items: readonly ItemView[] },
+    categories: CategoryControl,
     selected: () => QueuePage,
     select: (filter: QueuePage) => void,
 ): SidebarViewModel {
@@ -30,11 +30,6 @@ export function createSidebarViewModel(
             count,
         };
     }
-    const categories = createCategoryControl(
-        library.data,
-        () => library.categories,
-        () => false,
-    );
     function selectCategory(id: string | null): void {
         select(categoryPage(id));
     }

@@ -18,6 +18,7 @@ const hooks = registerHooks({
     },
 });
 const { createSidebarViewModel } = await import("../../../../../src/app/presentation/sidebar/model.svelte.ts");
+const { createCategoryControl } = await import("../../../../../src/app/controls/categories/control.svelte.ts");
 hooks.deregister();
 
 test("sidebar uses ordinary entries and groups, retains category tools, and selects page context", () => {
@@ -36,15 +37,18 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     };
     const library = { feeds: [feed], items: [item], categories: [{ id: "science", name: "Science" }] };
     let selected = allPage();
-    const sidebar = createSidebarViewModel(
+    const categoryControl = createCategoryControl(
         {
-            ...library,
-            data: {
-                update: async () => {
-                    throw new Error("Unexpected write");
-                },
+            update: async () => {
+                throw new Error("Unexpected write");
             },
         },
+        () => library.categories,
+        () => false,
+    );
+    const sidebar = createSidebarViewModel(
+        library,
+        categoryControl,
         () => selected,
         (page) => {
             selected = page;
@@ -60,6 +64,8 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     assert.equal(categories.group.filters.length, 1);
     assert.equal(categories.group.filters[0]!.action.actions?.length, 2);
     assert.equal(categories.group.controls?.[0]?.controls[0]?.kind, "input");
+    categories.group.filters[0]!.action.actions![0]!.run();
+    assert.equal(categoryControl.editing?.name, "Science");
     categories.group.filters[0]!.action.run();
     assert.equal(selected.resolve(library)?.title, "Science");
     sidebar.toggle.change(true);

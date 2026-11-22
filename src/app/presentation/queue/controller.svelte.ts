@@ -1,4 +1,4 @@
-import type { LibraryWriter } from "../../../data/library/updates/records.ts";
+import type { CategoryControl } from "../../contracts/category-control.ts";
 import { searchFilter } from "../../services/library/filters/search.ts";
 import { byStatusFilter } from "../../services/library/filters/status.ts";
 import { countStatuses } from "../../../data/library/queries/items.ts";
@@ -30,9 +30,10 @@ export interface QueueController {
 }
 
 export function createQueueController(
-    library: LibraryView & { data: LibraryWriter },
+    library: LibraryView,
     items: ItemActions,
     feeds: FeedPreferences,
+    categories: CategoryControl,
     details: Pick<MetadataControl, "ensure">,
     integrations: readonly Pick<IntegrationRuntime, "feedControls">[],
 ): QueueController {
@@ -68,7 +69,7 @@ export function createQueueController(
         });
     });
     const error = $derived(items.error || feeds.error || library.error);
-    const header = createQueueHeaderViewModel(library, feeds, integrations, {
+    const header = createQueueHeaderViewModel(library, feeds, categories, integrations, {
         get resolved() {
             return resolved;
         },

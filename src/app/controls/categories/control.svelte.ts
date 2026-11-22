@@ -1,17 +1,7 @@
+import type { CategoryControl } from "../../contracts/category-control.ts";
 import type { FeedCategory } from "../../../data/models/feed-category.ts";
 import { addCategory, renameCategory, removeCategory } from "../../../data/library/updates/category.ts";
 import type { LibraryWriter } from "../../../data/library/updates/records.ts";
-
-export interface CategoryControl {
-    newName: string;
-    readonly editing: { id: string; name: string } | null;
-    readonly saving: boolean;
-    readonly error: string;
-    save(rename?: boolean): Promise<void>;
-    remove(id: string): Promise<void>;
-    edit(category: FeedCategory): void;
-    cancel(): void;
-}
 
 export function createCategoryControl(library: LibraryWriter, categories: () => readonly FeedCategory[], isBusy: () => boolean): CategoryControl {
     let newName = $state("");

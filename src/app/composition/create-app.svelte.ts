@@ -1,3 +1,4 @@
+import { createCategoryControl } from "../controls/categories/control.svelte.ts";
 import { libraryStorage, configureRecordMigrations } from "../services/storage/connection.ts";
 import { integrationDefinitions } from "./integrations.ts";
 import { createLibraryRegistry } from "../services/library/registry.ts";
@@ -24,9 +25,19 @@ export function createApp(): DashboardController {
     const feeds = createFeedControls(library.data);
     const metadata = createMetadataControl(library.data, registry, integrations);
     const backup = createBackupControl();
-    const queue = createQueueController(library, items, feeds, metadata, integrations);
+    const queueCategories = createCategoryControl(
+        library.data,
+        () => library.categories,
+        () => feeds.savingCategory,
+    );
+    const sidebarCategories = createCategoryControl(
+        library.data,
+        () => library.categories,
+        () => false,
+    );
+    const queue = createQueueController(library, items, feeds, queueCategories, metadata, integrations);
     const stopActiveFeed = watchActiveFeed(() => queue.activeFeed, integrations);
-    const sidebar = createSidebarViewModel(library, () => queue.selected, queue.select);
+    const sidebar = createSidebarViewModel(library, sidebarCategories, () => queue.selected, queue.select);
     let stopNotifications: (() => void) | undefined;
     return {
         get header() {
