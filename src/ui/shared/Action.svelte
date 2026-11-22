@@ -10,7 +10,7 @@
     let { control, count, accessibleLabel, fill = false }: Props = $props();
 </script>
 
-<div class="flex min-w-0 items-center gap-2" class:w-full={fill}>
+<div class="group/action relative flex min-w-0 items-center gap-2" class:w-full={fill}>
     <button
         class="flex min-w-0 items-center justify-between gap-2 text-left underline decoration-dotted decoration-gray-400 underline-offset-4"
         class:flex-1={fill}
