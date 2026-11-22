@@ -28,7 +28,6 @@ export function nextAccountStatus(previous: BilibiliAccountStatus, page: History
     const repeated = page.nextCursor !== null && seen.has(historyCursorKey(page.nextCursor));
     return {
         ...previous,
-        revision: previous.revision + 1,
         history: {
             ...previous.history,
             latestViewedAt: Math.max(previous.history.latestViewedAt ?? 0, ...page.records.map((record) => record.viewedAt ?? 0)),
@@ -67,10 +66,6 @@ export async function loadHistory(library: Library, input: HistoryLoadRequest): 
     );
     const status = nextAccountStatus(previous, fetched.page, restart);
     const updates = fetched.page.records.map((record) => historyVideoUpdate(record, fetchedAt));
-    await applyVideoUpdates(library, bilibiliAccountKey(account.id), status, updates);
-    return {
-        account: fetched.account,
-        page: fetched.page,
-        accountStatus: status,
-    };
+    const saved = await applyVideoUpdates(library, bilibiliAccountKey(account.id), status, updates);
+    return { account: fetched.account, page: fetched.page, accountStatus: saved };
 }

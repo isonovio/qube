@@ -24,7 +24,7 @@ export function feedVideoPage(page: FeedUploadPage, feed: BilibiliCreator, fetch
     };
 }
 
-export async function fetchFeedVideos(feed: BilibiliCreator, page: number, pageSize: number = 50, signingKeys?: string): Promise<FeedVideoBatch> {
+export async function fetchFeedVideos(feed: BilibiliCreator, page: number, pageSize: number, signingKeys?: string): Promise<FeedVideoBatch> {
     const keys = signingKeys ?? (await fetchWbiKeys());
     const fetchedAt = Date.now();
     return feedVideoPage(await fetchFeedUploads(feed.identity.id, page, pageSize, keys), feed, fetchedAt);
@@ -32,7 +32,7 @@ export async function fetchFeedVideos(feed: BilibiliCreator, page: number, pageS
 
 export function createFeedVideoLoader(): typeof fetchFeedVideos {
     let keys: Promise<string> | undefined;
-    return async (feed, page, pageSize = 50) => {
+    return async (feed, page, pageSize) => {
         keys ??= fetchWbiKeys();
         return fetchFeedVideos(feed, page, pageSize, await keys);
     };

@@ -35,7 +35,6 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
             accountKey({ integration: "bilibili", id: accountId }),
             {
                 ...previous,
-                revision: previous.revision + 1,
                 history: {
                     ...previous.history,
                 },
@@ -90,7 +89,6 @@ test("stale updates and failures roll back membership, metadata, and account sta
             accountKey({ integration: "bilibili", id: "1" }),
             {
                 ...previous,
-                revision: 1,
                 history: {
                     ...previous.history,
                 },
@@ -121,7 +119,6 @@ test("stale updates and failures roll back membership, metadata, and account sta
             accountKey({ integration: "bilibili", id: "1" }),
             {
                 ...current,
-                revision: current.revision + 1,
                 history: {
                     ...current.history,
                 },

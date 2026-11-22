@@ -1,6 +1,7 @@
 import type { Library } from "#src/data/library/library.ts";
 import { type FeedKey, feedKey } from "#src/data/models/feed.ts";
 import { fetchFeedVideos } from "#integrations/bilibili/api/adapters/feed-videos/page.ts";
+import { uploadPageSize } from "#integrations/bilibili/data/models/feed.ts";
 import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
 import { applyFeedVideos } from "#integrations/bilibili/data/updates/feed-video.ts";
 
@@ -13,7 +14,7 @@ export async function loadFeedVideos(library: Library, key: FeedKey, latest: boo
     if (!status?.followed) throw new Error("This feed is no longer followed.");
     const page = latest ? 1 : status.uploads.history?.nextPage;
     if (!page) throw new Error("No older page to load. Load latest videos first.");
-    const result = await fetchPage(feed, page, latest ? 50 : (status.uploads.history?.pageSize ?? 30));
+    const result = await fetchPage(feed, page, latest || !status.uploads.history ? uploadPageSize : status.uploads.history.pageSize);
     await applyFeedVideos(library, feedKey(feed.identity), status.uploads.revision, result);
     return result.videos.length;
 }

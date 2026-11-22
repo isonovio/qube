@@ -106,6 +106,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         page: 1,
         total: 31,
         hasMore: true,
+        pageSize: 30,
     });
     const saved = itemByKey(await storage.snapshot(), videoKey(initial.bvid));
     assert.equal(saved?.status.state, "ignored");
@@ -122,6 +123,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
             page: 1,
             total: 0,
             hasMore: false,
+            pageSize: 30,
         }),
         /changed/,
     );
@@ -131,6 +133,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
             page: 2,
             total: 32,
             hasMore: false,
+            pageSize: 30,
         }),
         /changed/,
     );
@@ -141,6 +144,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
             page: 2,
             total: 31,
             hasMore: false,
+            pageSize: 30,
         }),
         /shifted/,
     );
@@ -151,6 +155,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         page: 2,
         total: 31,
         hasMore: false,
+        pageSize: 30,
     });
     assert.equal(await db.count("itemRecords"), 2);
     assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.history?.nextPage, null);
@@ -272,6 +277,7 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
         page: 1,
         total: 1,
         hasMore: false,
+        pageSize: 30,
     });
     const old = (await db.get("feedRecords", feedId))?.status as BilibiliUpStatus;
     let requests = 0;
@@ -337,6 +343,7 @@ test("older uploads retain the page size of an existing cursor", async (context)
         page: 1,
         total: 31,
         hasMore: true,
+        pageSize: 30,
     });
     const status = (await db.get("feedRecords", feedId))?.status as BilibiliUpStatus;
     Reflect.deleteProperty(status.uploads.history!, "pageSize");

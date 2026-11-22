@@ -33,7 +33,6 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     const previous = (await readAccountStatus(storage, { integration: "bilibili", id: "1" }))!;
     const next = {
         ...previous,
-        revision: previous.revision + 1,
         dynamics: { coverage: { startAt: 0, endAt: 100, olderOffset: null }, pending: null },
     };
     const partial = {
@@ -61,7 +60,7 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
         applyDynamics(
             await testLibrary(storage),
             accountKey({ integration: "bilibili", id: "1" }),
-            { ...next, revision: 2, dynamics: { coverage: { startAt: 0, endAt: 200, olderOffset: null }, pending: null } },
+            { ...next, revision: 1, dynamics: { coverage: { startAt: 0, endAt: 200, olderOffset: null }, pending: null } },
             [fresh, { ...fresh, bvid: "" }],
         ),
         /identity/,

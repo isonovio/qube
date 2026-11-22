@@ -62,7 +62,6 @@ export async function refreshDynamics(library: Library, onPage: (loaded: number)
         const expandsStart = update.mode === "older" || status.dynamics.coverage?.startAt === undefined;
         const next: BilibiliAccountStatus = {
             ...status,
-            revision: status.revision + 1,
             dynamics: {
                 ...status.dynamics,
                 pending: done ? null : { ...update, oldestAt, offset: page.nextOffset, seenOffsets: [...update.seenOffsets, page.nextOffset!] },
@@ -76,8 +75,7 @@ export async function refreshDynamics(library: Library, onPage: (loaded: number)
                     : status.dynamics.coverage,
             },
         };
-        await applyDynamics(library, bilibiliAccountKey(account.id), next, page.videos);
-        status = next;
+        status = await applyDynamics(library, bilibiliAccountKey(account.id), next, page.videos);
         pages++;
         loaded += page.videos.length;
         await onPage(loaded);

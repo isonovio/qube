@@ -7,8 +7,8 @@ import { reconcileHistoryVideo } from "#integrations/bilibili/data/reconciliatio
 
 import { applyAccountUpdate } from "./account.ts";
 
-export async function applyVideoUpdates(library: LibraryWriter, key: AccountKey, status: BilibiliAccountStatus, updates: HistoryVideoUpdate[]): Promise<void> {
-    await applyAccountUpdate(library, key, status, "Account status was updated in another tab. Resume or load recent history again.", async (records) => {
+export async function applyVideoUpdates(library: LibraryWriter, key: AccountKey, status: BilibiliAccountStatus, updates: HistoryVideoUpdate[]): Promise<BilibiliAccountStatus> {
+    return applyAccountUpdate(library, key, status, "Account status was updated in another tab. Resume or load recent history again.", async (records) => {
         for (const update of updates) {
             let created = false;
             const record = await records.item(videoKey(update.snapshot.bvid), (stored) => {

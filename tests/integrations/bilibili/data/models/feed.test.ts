@@ -22,3 +22,10 @@ test("feed adaptation preserves preferences and extensions without initializing 
     const missing = { ...source, uploads: null };
     assert.deepEqual(normalizeFeedStatus(missing), first);
 });
+
+test("an upload cursor saved without a page size is read as thirty rows per page", () => {
+    const legacy = { nextPage: 2, total: 60, seenIds: [] };
+    const status = normalizeFeedStatus({ ...createFeedStatus(), uploads: { revision: 1, fetchedAt: null, headIds: null, history: legacy } });
+    assert.equal(status.uploads.history?.pageSize, 30);
+    assert.equal("pageSize" in legacy, false);
+});

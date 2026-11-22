@@ -43,7 +43,7 @@ function parseUpload(value: unknown): FeedUpload {
     return { bvid: row.data.bvid, title: row.data.title, thumbnailUrl: imageUrl(row.data.pic), publishedAt };
 }
 
-export function normalizeFeedVideos(payload: unknown, page: number, pageSize: number = 30): FeedUploadPage {
+export function normalizeFeedVideos(payload: unknown, page: number, pageSize: number): FeedUploadPage {
     const data = responseData(payload, (code) => `Could not load feed videos (Bilibili code ${code ?? "unknown"}). Try again later.`);
     const { total, rows } = parseList(data, page, pageSize);
     const videos = rows.map(parseUpload);

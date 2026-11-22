@@ -6,8 +6,8 @@ import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-sna
 import { applyAccountUpdate } from "./account.ts";
 import { writeVideoSnapshot } from "./item.ts";
 
-export async function applyDynamics(library: LibraryWriter, key: AccountKey, status: BilibiliAccountStatus, videos: VideoSnapshot[]): Promise<void> {
-    await applyAccountUpdate(library, key, status, "Account data changed during dynamics refresh. Retry refresh.", async (records) => {
+export async function applyDynamics(library: LibraryWriter, key: AccountKey, status: BilibiliAccountStatus, videos: VideoSnapshot[]): Promise<BilibiliAccountStatus> {
+    return applyAccountUpdate(library, key, status, "Account data changed during dynamics refresh. Retry refresh.", async (records) => {
         for (const snapshot of videos) {
             await writeVideoSnapshot(records, snapshot);
         }

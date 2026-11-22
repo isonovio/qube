@@ -8,18 +8,21 @@ import { videoKey } from "#integrations/bilibili/data/models/video.ts";
 
 import { writeVideoSnapshot } from "./item.ts";
 
-export async function applyFeedVideos(library: LibraryWriter, key: FeedKey, revision: number, page: FeedVideoBatch, refresh?: { headIds: ItemKey[] | null }): Promise<void> {
-    await library.update(async (records) => {
-        await records.feed(key, async (record) => {
+// Optimistic write: revision is the upload revision the caller read. The stored status, with its new revision, is returned.
+export async function applyFeedVideos(
+    library: LibraryWriter,
+    key: FeedKey,
+    revision: number,
+    page: FeedVideoBatch,
+    refresh?: { headIds: ItemKey[] | null },
+): Promise<BilibiliUpStatus> {
+    return library.update(async (records) => {
+        const stored = await records.feed(key, async (record) => {
             const status = record ? normalizeFeedStatus(record.status) : undefined;
             if (!status?.followed) throw new Error("This feed is no longer followed.");
             if (status.uploads.revision !== revision) throw new Error("Feed videos changed during loading. Try again.");
             const previous = page.page === 1 || refresh ? undefined : status.uploads.history;
-            if (
-                !refresh &&
-                page.page !== 1 &&
-                (!previous || previous.nextPage !== page.page || previous.total !== page.total || (previous.pageSize ?? 30) !== (page.pageSize ?? 30))
-            ) {
+            if (!refresh && page.page !== 1 && (!previous || previous.nextPage !== page.page || previous.total !== page.total || previous.pageSize !== page.pageSize)) {
                 throw new Error("The upload list changed. Load latest videos to restart pagination.");
             }
             const seenIds = new Set(previous?.seenIds ?? []);
@@ -37,11 +40,12 @@ export async function applyFeedVideos(library: LibraryWriter, key: FeedKey, revi
                     headIds: refresh ? (refresh.headIds ?? status.uploads.headIds) : page.page === 1 ? page.videos.map((video) => videoKey(video.bvid)) : status.uploads.headIds,
                     history: refresh
                         ? status.uploads.history
-                        : { pageSize: page.pageSize ?? 30, nextPage: page.hasMore ? page.page + 1 : null, total: page.total, seenIds: [...seenIds] },
+                        : { pageSize: page.pageSize, nextPage: page.hasMore ? page.page + 1 : null, total: page.total, seenIds: [...seenIds] },
                 },
             };
             return { ...record!, status: next };
         });
         for (const snapshot of page.videos) await writeVideoSnapshot(records, snapshot);
+        return normalizeFeedStatus(stored.status);
     });
 }

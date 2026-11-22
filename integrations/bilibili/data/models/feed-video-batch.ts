@@ -5,5 +5,5 @@ export type FeedVideoBatch = {
     page: number;
     total: number;
     hasMore: boolean;
-    pageSize?: number;
+    pageSize: number;
 };

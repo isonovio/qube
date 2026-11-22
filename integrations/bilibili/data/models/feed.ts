@@ -22,11 +22,18 @@ export type PersistedBilibiliUpStatus = z.infer<typeof bilibiliUpStatusSchema>;
 export type BilibiliUpStatus = PersistedBilibiliUpStatus & { uploads: FeedUploadsStatus };
 export type BilibiliFeedRecord = AppFeedRecord<FeedMetadata, BilibiliUpStatus>;
 
+// Rows requested per page of a creator's upload list.
+export const uploadPageSize = 50;
+const legacyUploadPageSize = 30;
+
 export function createUploadsStatus(): FeedUploadsStatus {
     return { revision: 0, fetchedAt: null, headIds: null, history: null };
 }
 export function normalizeFeedStatus(status: FeedStatus): BilibiliUpStatus {
-    return { ...status, uploads: (status as PersistedBilibiliUpStatus).uploads ?? createUploadsStatus() };
+    const uploads = (status as PersistedBilibiliUpStatus).uploads ?? createUploadsStatus();
+    // Cursors saved before the page size was recorded were all fetched thirty rows at a time.
+    const history = uploads.history && { ...uploads.history, pageSize: uploads.history.pageSize ?? legacyUploadPageSize };
+    return { ...status, uploads: { ...uploads, history } };
 }
 export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | null = null): BilibiliCreator {
     if (!mid || !name.trim()) throw new Error("Invalid Bilibili creator.");

@@ -43,13 +43,12 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
         },
     };
     const next = nextAccountStatus(previous ?? initial, page, restart);
-    await applyVideoUpdates(
+    return applyVideoUpdates(
         await testLibrary(storage),
         accountKey({ integration: "bilibili", id: accountId }),
         next,
         page.records.map((row) => historyVideoUpdate(row, fetchedAt)),
     );
-    return next;
 }
 function page(): HistoryPage {
     return {

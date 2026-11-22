@@ -49,7 +49,6 @@ export async function loadFollowings(
         bilibiliAccountKey(account.id),
         {
             ...previous,
-            revision: previous.revision + 1,
             followings: { ...previous.followings, feedIds: [...feeds.keys()], fetchedAt },
         },
         [...feeds.values()],

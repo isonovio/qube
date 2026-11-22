@@ -36,19 +36,18 @@ export async function refreshHistory(library: Library, onPage: (loaded: number) 
         const base = current.history.pages === 0 ? nextAccountStatus(current, page, true) : current;
         const next: BilibiliAccountStatus = {
             ...base,
-            revision: current.revision + 1,
+            revision: current.revision,
             history: {
                 ...base.history,
                 latestViewedAt: done ? newest : current.history.latestViewedAt,
             },
         };
-        await applyVideoUpdates(
+        current = await applyVideoUpdates(
             library,
             bilibiliAccountKey(account.id),
             next,
             page.records.map((record) => historyVideoUpdate(record, fetchedAt)),
         );
-        current = next;
         await onPage(++loaded);
         if (done || shouldStop()) return;
         cursor = page.nextCursor;
