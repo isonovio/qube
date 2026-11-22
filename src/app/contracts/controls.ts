@@ -1,3 +1,14 @@
+export function action(id: string, label: string, run: ActionControl["run"], available: boolean = true, selected?: boolean): ActionControl {
+    return {
+        kind: "action",
+        id,
+        label,
+        run,
+        available,
+        ...(selected === undefined ? {} : { selected }),
+    };
+}
+
 export interface ActionControl {
     kind: "action";
     id: string;
@@ -39,15 +50,4 @@ export interface ControlGroup {
     title?: string;
     controls: readonly Control[];
     error?: string;
-}
-
-export function action(id: string, label: string, run: ActionControl["run"], available: boolean = true, selected?: boolean): ActionControl {
-    return {
-        kind: "action",
-        id,
-        label,
-        run,
-        available,
-        ...(selected === undefined ? {} : { selected }),
-    };
 }

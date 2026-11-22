@@ -1,4 +1,5 @@
-import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { action } from "#src/app/contracts/controls.ts";
 
 export function searchGroup(value: string, change: (value: string) => void): ControlGroup {
     return {

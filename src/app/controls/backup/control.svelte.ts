@@ -1,10 +1,27 @@
-import type { BackupActions } from "#src/app/contracts/backup.ts";
 import { browseBackupDirectory } from "#src/app/services/backup/directory.ts";
 import { backupErrorMessage } from "#src/app/services/backup/errors.ts";
 import { type BackupService, type BackupStatus, clearOldBackups, disconnectBackupDirectory, selectBackupDirectory, startBackups } from "#src/app/services/backup/service.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { chooseDirectory, folderPickerAvailable } from "#src/data/filesystem/directory.ts";
+
+export interface BackupActions {
+    readonly status: {
+        readonly directory: { readonly name: string } | null;
+        readonly lastSavedAt: number | null;
+        readonly busy: boolean;
+        readonly error: string;
+    };
+    readonly supported: boolean;
+    readonly working: boolean;
+    readonly error: string;
+    readonly message: string;
+    select(): Promise<void>;
+    reconnect(): Promise<void>;
+    clear(): Promise<void>;
+    disconnect(): Promise<void>;
+    openFolder(): Promise<void>;
+}
 
 export function createBackupControl(connection: Pick<StorageConnection, "storage" | "subscribe">, jobs: Jobs): BackupActions & { start(): void; dispose(): void } {
     let status = $state.raw<BackupStatus>({

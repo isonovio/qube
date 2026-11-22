@@ -1,13 +1,13 @@
 <script lang="ts">
     import type { ControlGroup as ControlGroupModel } from "#src/app/contracts/controls.ts";
-    import type { JobViewModel } from "#src/app/contracts/dashboard.ts";
+    import type { ActiveJob } from "#src/app/services/jobs/state.svelte.ts";
     import ControlGroup from "#src/ui/shared/ControlGroup.svelte";
     import Section from "#src/ui/shared/Section.svelte";
 
     import ActiveJobs from "./ActiveJobs.svelte";
     interface Props {
         groups: readonly ControlGroupModel[];
-        jobs: readonly JobViewModel[];
+        jobs: readonly ActiveJob[];
     }
     let { groups, jobs }: Props = $props();
 </script>

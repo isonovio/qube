@@ -1,7 +1,6 @@
+import type { FeedView } from "#src/app/contracts/library.ts";
+import type { ItemFilter } from "#src/app/services/library/filters/item-filter.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
-
-import type { ItemFilter } from "./item-filter.ts";
-import type { FeedView } from "./library.ts";
 
 export interface PageLibrary {
     feeds: readonly FeedView[];

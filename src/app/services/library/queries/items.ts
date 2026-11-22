@@ -1,5 +1,5 @@
-import type { ItemFilter } from "#src/app/contracts/item-filter.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
+import type { ItemFilter } from "#src/app/services/library/filters/item-filter.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 export function filterItems(items: readonly ItemView[], ...filters: readonly ItemFilter[]): ItemView[] {

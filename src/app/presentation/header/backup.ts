@@ -1,6 +1,7 @@
-import type { BackupActions } from "#src/app/contracts/backup.ts";
-import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
-import type { RestoreControl } from "#src/app/contracts/restore.ts";
+import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { action } from "#src/app/contracts/controls.ts";
+import type { BackupActions } from "#src/app/controls/backup/control.svelte.ts";
+import type { RestoreControl } from "#src/app/controls/restore/control.svelte.ts";
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
 
 import { restorePreviewControls } from "./restore.ts";

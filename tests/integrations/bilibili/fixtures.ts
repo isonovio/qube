@@ -1,5 +1,5 @@
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
-import { type BilibiliVideoMetadata, type BilibiliVideoStatus } from "#integrations/bilibili/data/models/video.ts";
+import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "#integrations/bilibili/data/models/video.ts";
 import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
 export function snapshot(fetchedAt: number = 1000): VideoSnapshot {
     return {

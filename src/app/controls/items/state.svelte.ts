@@ -1,7 +1,13 @@
-import type { ItemActions } from "#src/app/contracts/item-actions.ts";
 import { setItemState, setItemStates } from "#src/data/library/updates/item.ts";
 import type { LibraryWriter } from "#src/data/library/updates/records.ts";
 import type { ItemKey, ItemState } from "#src/data/models/item.ts";
+
+export interface ItemActions {
+    readonly pending: readonly ItemKey[];
+    readonly error: string;
+    updateState(key: ItemKey, state: ItemState): Promise<void>;
+    updateStateMany(keys: ItemKey[], state: ItemState): Promise<void>;
+}
 
 export function createItemControls(library: LibraryWriter): ItemActions {
     let pending = $state<ItemKey[]>([]);

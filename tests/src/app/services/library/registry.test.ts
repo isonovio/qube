@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { deleteDB } from "idb";
 
-import type { LibraryProvider } from "#src/app/contracts/library-provider.ts";
+import type { LibraryProvider } from "#src/app/contracts/integration.ts";
 import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import { itemByKey } from "#src/data/library/queries/items.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";

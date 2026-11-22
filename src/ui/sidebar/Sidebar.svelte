@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { SidebarViewModel } from "#src/app/contracts/sidebar.ts";
+    import type { SidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
     import CollapsibleSection from "#src/ui/shared/CollapsibleSection.svelte";
     import Control from "#src/ui/shared/Control.svelte";
     import ControlGroup from "#src/ui/shared/ControlGroup.svelte";

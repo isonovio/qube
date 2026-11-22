@@ -1,18 +1,23 @@
-import type { CategoryControl } from "#src/app/contracts/category-control.ts";
 import type { ControlGroup } from "#src/app/contracts/controls.ts";
-import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
 import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
-import type { FeedView, LibraryView } from "#src/app/contracts/library.ts";
-import type { QueueHeaderSection, QueueHeaderViewModel } from "#src/app/contracts/queue.ts";
-import type { QueuePage, ResolvedPage } from "#src/app/contracts/queue-page.ts";
+import type { FeedView } from "#src/app/contracts/library.ts";
+import type { CategoryControl } from "#src/app/controls/categories/control.svelte.ts";
+import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
 import { categoryAction, categoryEditorGroups } from "#src/app/presentation/categories/controls.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
+import type { QueuePage, ResolvedPage } from "#src/app/presentation/queue/pages/page.ts";
+import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 
 import { membersGroup } from "./members.ts";
 import { priorityGroup } from "./priority.ts";
 import { searchGroup } from "./search.ts";
 import { statusGroup } from "./status.ts";
+
+export type QueueHeaderSection = { kind: "title"; id: string; title: string; url?: string; thumbnailUrl: string | null } | { kind: "controls"; id: string; group: ControlGroup };
+export interface QueueHeaderViewModel {
+    readonly sections: readonly QueueHeaderSection[];
+}
 
 interface HeaderContext {
     readonly resolved: ResolvedPage | null;

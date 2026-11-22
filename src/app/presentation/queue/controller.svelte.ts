@@ -1,15 +1,17 @@
-import type { CategoryControl } from "#src/app/contracts/category-control.ts";
-import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
 import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
-import type { ItemActions } from "#src/app/contracts/item-actions.ts";
-import type { FeedView, LibraryView } from "#src/app/contracts/library.ts";
-import type { MetadataControl } from "#src/app/contracts/metadata.ts";
-import type { QueueViewModel } from "#src/app/contracts/queue.ts";
-import type { QueuePage } from "#src/app/contracts/queue-page.ts";
-import { type StatusChoice } from "#src/app/presentation/filters/choices.ts";
+import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
+import type { CategoryControl } from "#src/app/controls/categories/control.svelte.ts";
+import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
+import type { ItemActions } from "#src/app/controls/items/state.svelte.ts";
+import type { MetadataControl } from "#src/app/controls/metadata/control.ts";
+import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
+import type { QueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
+import type { ItemCardViewModel } from "#src/app/presentation/queue/items/card.ts";
+import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
 import { searchFilter } from "#src/app/services/library/filters/search.ts";
 import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
 import { filterItems, sortItems } from "#src/app/services/library/queries/items.ts";
+import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
@@ -20,6 +22,16 @@ import { createItemCardViewModel } from "./items/card.ts";
 import { allPage } from "./pages/all.ts";
 import { feedPage } from "./pages/feed.ts";
 import { createSelectionController } from "./selection.svelte.ts";
+
+export interface QueueViewModel {
+    readonly header: QueueHeaderViewModel;
+    readonly records: readonly ItemView[];
+    readonly key: string;
+    readonly error: string;
+    readonly emptyText: string;
+    recordKey(record: ItemView): string;
+    card(record: ItemView): ItemCardViewModel;
+}
 
 export interface QueueController {
     readonly model: QueueViewModel;

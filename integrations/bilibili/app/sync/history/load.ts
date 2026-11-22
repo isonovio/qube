@@ -3,7 +3,7 @@ import type { AccountKey } from "#src/data/models/account.ts";
 import { historyVideoUpdate } from "#integrations/bilibili/api/adapters/history/convert.ts";
 import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
 import { historyCursorKey, type HistoryPage } from "#integrations/bilibili/api/endpoints/history.ts";
-import { type BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
+import type { BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
 import { fetchAccountHistoryPage } from "#integrations/bilibili/app/accounts/history-page.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";

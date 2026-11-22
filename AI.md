@@ -57,12 +57,12 @@ src/data/library       in-memory collections, sync queries, transactional update
 src/data/storage       IndexedDB implementation of those contracts, write tracking
 src/data/snapshot      snapshot format, pure arithmetic, library capture and restore preparation
 src/data/filesystem    generic file and folder helpers (no domain knowledge)
-src/app/contracts      interfaces between layers (views, view models, controls, integration)
+src/app/contracts      the few types shared across a boundary: control descriptors, views, playback view, integration contract
 src/app/services       storage connection, cross-tab notifications, reactive library, jobs, backup, export, restore, filters and queries
 src/app/controls       stateful user actions (items, feeds, categories, backup, export, restore, metadata)
 src/app/presentation   builds view models for header, sidebar, queue and cards
 src/app/composition    createApp, plus the single file that imports concrete integrations
-src/ui                 Svelte components that render contracts
+src/ui                 Svelte components that render view models and control descriptors
 integrations/bilibili  api/ (transport, endpoints, schemas, adapters), data/ (models, queries, reconciliation, updates), app/ (sync, controls, presentation, runtime)
 tests/src, tests/integrations   mirror both source roots, `.test.ts` suffix
 ```
@@ -71,9 +71,9 @@ Dependency rules. Those for `src/` are enforced by `tests/src/app/composition/bo
 
 - `data` imports only `data`. `models` imports only `models`. `library` imports only `library` and `models`. `storage` implements contracts owned by `library`.
 - Snapshot `arithmetic` and `format` are pure: no library, storage, filesystem or browser APIs. `filesystem` knows nothing about snapshots or backups.
-- `app/contracts` imports only contracts, data models, and a short allow-list of data contracts.
+- `app/contracts` imports only contracts, data models, and a short allow-list of types (library and storage contracts, the job registry).
 - `app/services` and `app/controls` never import `presentation` or `composition`. Export and restore never import the backup service.
-- `ui` imports only `ui` and `app/contracts`.
+- `ui` imports other `ui` modules, and from `app` only with `import type`; it imports nothing from `data` or integrations. This one is a lint rule, not part of the boundary test.
 - Only `src/app/composition/integrations.ts` imports a concrete integration. Integrations may import core models, library contracts, app contracts and the job and lock helpers.
 - Inside Bilibili: `data` never imports `api` or `app`; `api` never imports `app`; adapters may use `data/models` types.
 
@@ -128,6 +128,8 @@ Reading:
 ## App layer
 
 Naming: a View is an integration-neutral projection of a record; a ViewModel describes rendering; a Controller owns interaction state and lifecycle; a Service is a shared capability; a Control is a user-action owner. Factories are named `createX` and exported factories declare their return type. Stateful modules are closures over Svelte `$state` and use the `.svelte.ts` suffix.
+
+Where types live: what a factory provides is an explicit interface declared in the same module as the factory (`ItemActions` beside `createItemControls`, `QueueViewModel` beside `createQueueController`, `SidebarViewModel` beside `createSidebarViewModel`, `DashboardController` beside `createApp`). A type shared by several producers sits beside them (`QueuePage` in `presentation/queue/pages/page.ts`, `ItemFilter` in `services/library/filters/item-filter.ts`, `RestoreCandidate` in `services/restore/candidate.ts`). Only `src/data/models` and `src/app/contracts` are central, and the latter holds just the cross-boundary types.
 
 - Control descriptors (`contracts/controls.ts`): `ActionControl`, `TextControl`, `InputControl`, `ToggleControl`, grouped into `ControlGroup { id, title?, controls, error? }`. Header, sidebar and queue header are all lists of these; the UI renders them generically, so integrations add buttons without touching UI code. `action(id, label, run, available, selected)` builds an action.
 - Integration contract (`contracts/integration.ts`): `IntegrationDefinition { snapshotValidator, recordMigration?, library: LibraryProvider, create(library, jobs) }`. The runtime provides `id`, `controls()`, `feedControls(identity)`, `openFeed(identity | null)`, `needsMetadata(record)`, `loadMetadata(record)`, `start()`, `dispose()`. `LibraryProvider` provides `projectItem(record)` and `feedLoadState(record)`.
@@ -253,7 +255,7 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 - Do not persist derived views, credentials, or raw API rows.
 - Nothing is deleted by sync. Unfollowed feeds and their items are retained; only category removal and whole-library restore remove records.
 - Automatic operations never prompt for permission, approve an account, or start a new backup chain.
-- UI components render contracts and own DOM concerns only; business rules live in controls, services and integrations.
+- UI components render view models and control descriptors and own DOM concerns only; business rules live in controls, services and integrations.
 
 ## Testing
 
@@ -269,7 +271,6 @@ These exist today; avoid copying them into new code. The cleanup order is in TOD
 - The four collections are enumerated by hand in roughly ten modules.
 - Controls repeat the same busy flag, error message and getter boilerplate.
 - State is often a combination of flags with more than one owner (for example backup busy and error in both the service and the control; Bilibili `busy` + `pending` + `pendingMode` + `error`). New state should be one typed union with one owner.
-- Interfaces for single factories sit in `src/app/contracts`, away from the factory. New types go beside the code that creates or uses them; only `src/data/models` and genuinely shared boundary types stay central.
 - Dependencies are often injected as bags of getter and setter callbacks (`CardContext`, `HeaderContext`, `isBusy` / `setBusy`), which hides the call path. Inject a typed object instead.
 - Several functions mix levels of logic in one long body (`normalizeDynamics`, `normalizeHistory`, the sidebar `entries` getter, `prepareRestore`).
 - Bilibili endpoint validation is split between Zod and hand-written checks, with small normalizers (thumbnail URL, BVID pattern, time bounds) duplicated.

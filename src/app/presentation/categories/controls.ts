@@ -1,5 +1,6 @@
-import type { CategoryControl } from "#src/app/contracts/category-control.ts";
-import { action, type ActionControl, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { ActionControl, ControlGroup } from "#src/app/contracts/controls.ts";
+import { action } from "#src/app/contracts/controls.ts";
+import type { CategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
 
 export function categoryAction(

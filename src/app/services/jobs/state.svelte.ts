@@ -1,7 +1,9 @@
 export type Job = { label: string; stop?: () => void };
 
+export type ActiveJob = Job & { id: string };
+
 export interface Jobs {
-    readonly active: readonly (Job & { id: string })[];
+    readonly active: readonly ActiveJob[];
     set(id: string, job: Job | null): void;
 }
 

@@ -1,9 +1,9 @@
-import type { QueuePage } from "#src/app/contracts/queue-page.ts";
 import { byFeedFilter } from "#src/app/services/library/filters/feed.ts";
 import { feedByKey } from "#src/data/library/queries/feeds.ts";
 import type { FeedKey } from "#src/data/models/feed.ts";
 
 import { allPage } from "./all.ts";
+import type { QueuePage } from "./page.ts";
 
 export function feedPage(key: FeedKey): QueuePage {
     return {

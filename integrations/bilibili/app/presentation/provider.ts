@@ -1,4 +1,4 @@
-import type { LibraryProvider } from "#src/app/contracts/library-provider.ts";
+import type { LibraryProvider } from "#src/app/contracts/integration.ts";
 import { normalizeFeedStatus } from "#integrations/bilibili/data/models/feed.ts";
 import { asBilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
 

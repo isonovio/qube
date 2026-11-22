@@ -1,6 +1,17 @@
-import type { RestoreCandidate, RestoreControl, RestoreSelection } from "#src/app/contracts/restore.ts";
 import { createJobControl } from "#src/app/services/jobs/control.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
+import type { RestoreCandidate, RestoreSelection } from "#src/app/services/restore/candidate.ts";
+import type { PreparedRestore } from "#src/data/snapshot/library/restore.ts";
+
+export interface RestoreControl {
+    readonly busy: boolean;
+    readonly error: string;
+    readonly preview: (PreparedRestore["preview"] & { name: string }) | null;
+    select(): Promise<void>;
+    restore(): Promise<void>;
+    cancel(): void;
+    dispose(): void;
+}
 
 export function createRestoreControl(jobs: Jobs, select: () => Promise<RestoreSelection | null>, reload: () => void, jobId = "restore"): RestoreControl {
     let busy = $state(false);

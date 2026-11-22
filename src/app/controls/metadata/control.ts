@@ -1,10 +1,14 @@
 import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
-import type { LibraryRegistry } from "#src/app/contracts/library-provider.ts";
-import type { MetadataControl } from "#src/app/contracts/metadata.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
+import type { LibraryRegistry } from "#src/app/services/library/registry.ts";
 import { createMetadataQueue } from "#src/app/services/metadata/queue.ts";
 import type { Library } from "#src/data/library/library.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import { type AppItemRecord, itemKey } from "#src/data/models/item.ts";
+
+export interface MetadataControl {
+    ensure(record: Pick<AppItemRecord, "identity">, retry?: boolean): Promise<void>;
+    dispose(): void;
+}
 
 export function createMetadataControl(
     library: Library,

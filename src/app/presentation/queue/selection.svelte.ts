@@ -1,4 +1,5 @@
-import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { action } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
 import { selectedItemsFilter } from "#src/app/services/library/filters/selected.ts";
 import { filterItems } from "#src/app/services/library/queries/items.ts";

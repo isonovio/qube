@@ -6,7 +6,6 @@ export interface PlaybackSegmentView {
     readonly total: number | null;
     readonly fraction: number | null;
 }
-
 export interface PlaybackView {
     readonly segments: readonly PlaybackSegmentView[];
     readonly watched: number | null;

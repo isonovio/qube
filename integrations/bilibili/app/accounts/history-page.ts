@@ -1,7 +1,7 @@
 import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
 import { fetchHistoryPage, type HistoryPage } from "#integrations/bilibili/api/endpoints/history.ts";
-import { type BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
-import { type HistoryCursor } from "#integrations/bilibili/data/models/history-cursor.ts";
+import type { BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
+import type { HistoryCursor } from "#integrations/bilibili/data/models/history-cursor.ts";
 
 import { UnknownAccountError } from "./unknown-account.ts";
 

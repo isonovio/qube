@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { ItemCardViewModel } from "#src/app/contracts/cards.ts";
+    import type { ItemCardViewModel } from "#src/app/presentation/queue/items/card.ts";
 
     import { itemColors } from "./colors.ts";
     import ItemPlayback from "./ItemPlayback.svelte";

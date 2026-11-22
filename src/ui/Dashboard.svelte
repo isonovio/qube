@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { DashboardController } from "#src/app/contracts/dashboard.ts";
+    import type { DashboardController } from "#src/app/composition/create-app.svelte.ts";
 
     import Header from "./header/Header.svelte";
     import Queue from "./queue/Queue.svelte";

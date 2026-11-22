@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { QueueViewModel } from "#src/app/contracts/queue.ts";
+    import type { QueueViewModel } from "#src/app/presentation/queue/controller.svelte.ts";
     import VirtualGrid from "#src/ui/shared/VirtualGrid.svelte";
 
     import ItemCard from "./ItemCard.svelte";

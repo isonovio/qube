@@ -1,5 +1,4 @@
-import type { FeedView, ItemView, LibraryView } from "#src/app/contracts/library.ts";
-import type { LibraryRegistry } from "#src/app/contracts/library-provider.ts";
+import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { emptyLibrary } from "#src/data/library/collections.ts";
@@ -7,7 +6,18 @@ import { createLibrary, type Library } from "#src/data/library/library.ts";
 import { sortedCategories } from "#src/data/library/queries/categories.ts";
 import { createLibraryState, type LibraryState } from "#src/data/library/state.ts";
 import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import type { FeedCategory } from "#src/data/models/feed-category.ts";
 import type { AppItemRecord } from "#src/data/models/item.ts";
+
+import type { LibraryRegistry } from "./registry.ts";
+
+export interface LibraryView {
+    readonly items: readonly ItemView[];
+    readonly feeds: readonly FeedView[];
+    readonly categories: readonly FeedCategory[];
+    readonly loading: boolean;
+    readonly error: string;
+}
 
 export function createLibraryService(
     registry: LibraryRegistry,

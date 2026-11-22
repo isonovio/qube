@@ -1,6 +1,17 @@
-import type { PlaybackViewModel } from "#src/app/contracts/cards.ts";
 import type { PlaybackView } from "#src/app/contracts/playback.ts";
 import { formatDuration } from "#src/app/presentation/format/duration.ts";
+
+export interface PlaybackViewModel {
+    readonly text: string;
+    readonly segments: readonly PlaybackSegmentViewModel[];
+}
+export interface PlaybackSegmentViewModel {
+    id: string;
+    label: string;
+    weight: number;
+    fraction: number | null;
+    text: string;
+}
 
 export function createPlaybackViewModel(playback: PlaybackView): PlaybackViewModel | null {
     const parts = playback.segments;

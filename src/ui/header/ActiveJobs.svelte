@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type { JobViewModel } from "#src/app/contracts/dashboard.ts";
+    import type { ActiveJob } from "#src/app/services/jobs/state.svelte.ts";
     import Section from "#src/ui/shared/Section.svelte";
     interface Props {
-        jobs: readonly JobViewModel[];
+        jobs: readonly ActiveJob[];
     }
     let { jobs }: Props = $props();
 </script>

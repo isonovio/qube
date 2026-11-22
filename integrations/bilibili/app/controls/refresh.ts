@@ -1,11 +1,12 @@
-import type { ControlContext } from "#src/app/contracts/context.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import { refreshDynamics } from "#integrations/bilibili/app/sync/dynamics/refresh.ts";
 import { loadFollowings } from "#integrations/bilibili/app/sync/followings/load.ts";
 import { refreshHistory } from "#integrations/bilibili/app/sync/history/refresh.ts";
 
-export interface RefreshContext extends ControlContext {
+export interface RefreshContext {
+    shouldStop(): boolean;
+    progress(message: string): void;
     failed(message: string): void;
 }
 

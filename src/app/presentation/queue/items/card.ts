@@ -1,12 +1,32 @@
-import type { ItemCardViewModel } from "#src/app/contracts/cards.ts";
-import { action } from "#src/app/contracts/controls.ts";
+import { action, type ActionControl } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
 import type { FeedKey } from "#src/data/models/feed.ts";
 import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
-import { createPlaybackViewModel } from "./playback-model.ts";
+import { createPlaybackViewModel, type PlaybackViewModel } from "./playback-model.ts";
+
+export interface ItemCardViewModel {
+    id: string;
+    title: string;
+    url: string;
+    thumbnailUrl: string | null;
+    date: string;
+    tint: "none" | "recent" | "today" | "week";
+    tone: "normal" | "watched" | "later" | "ignored";
+    feeds: readonly { id: string; name: string; select?: () => void }[];
+    actions: readonly ActionControl[];
+    playback: PlaybackViewModel | null;
+    selecting: boolean;
+    selected: boolean;
+    available: boolean;
+    toggleSelection(): void;
+    loadingDetails: boolean;
+    detailError: string;
+    retry: ActionControl;
+    visible(value: boolean): void;
+}
 
 export interface CardContext {
     now(): number;

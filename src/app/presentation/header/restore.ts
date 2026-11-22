@@ -1,5 +1,6 @@
-import { action, type Control } from "#src/app/contracts/controls.ts";
-import type { RestoreControl } from "#src/app/contracts/restore.ts";
+import type { Control } from "#src/app/contracts/controls.ts";
+import { action } from "#src/app/contracts/controls.ts";
+import type { RestoreControl } from "#src/app/controls/restore/control.svelte.ts";
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
 
 export function restorePreviewControls(control: RestoreControl, available = true): Control[] {

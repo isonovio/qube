@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { FilterEntry } from "#src/app/contracts/sidebar.ts";
+    import type { FilterEntry } from "#src/app/presentation/sidebar/model.svelte.ts";
 
     import Action from "./Action.svelte";
     interface Props {

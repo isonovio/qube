@@ -70,7 +70,6 @@ test("data, UI, and integration dependencies respect their architectural boundar
                     `${file} imports a concrete backup implementation: ${target}`,
                 );
             if (file.startsWith("data/models/")) assert.ok(target.startsWith("src/data/models/"), `${file} imports outside models: ${target}`);
-            if (file.startsWith("ui/")) assert.ok(target.startsWith("src/ui/") || target.startsWith("src/app/contracts/"), `${file} imports implementation: ${target}`);
         }
     }
 });

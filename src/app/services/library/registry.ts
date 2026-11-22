@@ -1,4 +1,12 @@
-import type { LibraryProvider, LibraryRegistry } from "#src/app/contracts/library-provider.ts";
+import type { LibraryProvider } from "#src/app/contracts/integration.ts";
+import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+
+export interface LibraryRegistry {
+    projectItem(record: AppItemRecord): ItemView;
+    projectFeed(record: AppFeedRecord): FeedView;
+}
 
 export function createLibraryRegistry(providers: readonly LibraryProvider[]): LibraryRegistry {
     return {

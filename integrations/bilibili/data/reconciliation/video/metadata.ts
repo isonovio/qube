@@ -1,5 +1,5 @@
 import { feedKey } from "#src/data/models/feed.ts";
-import { type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "#integrations/bilibili/data/models/video.ts";
+import type { BilibiliPart, BilibiliVideoMetadata, PartMetadata } from "#integrations/bilibili/data/models/video.ts";
 import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
 
 function validTime(value: number): boolean {

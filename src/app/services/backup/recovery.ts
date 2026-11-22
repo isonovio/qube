@@ -1,4 +1,4 @@
-import type { RestoreSelection } from "#src/app/contracts/restore.ts";
+import type { RestoreSelection } from "#src/app/services/restore/candidate.ts";
 import { chooseDirectory, directoryFiles } from "#src/data/filesystem/directory.ts";
 import type { Storage } from "#src/data/library/access.ts";
 import type { SnapshotValidator } from "#src/data/snapshot/library/restore.ts";

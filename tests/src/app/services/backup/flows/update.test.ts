@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test";
 import { deleteDB } from "idb";
 
 import { type BackupUpdateAccess, updateBackup } from "#src/app/services/backup/flows/update.ts";
-import { type Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
+import type { Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
 import { prepare } from "#src/app/services/backup/planning/prepare.ts";
 import { createBackupQueue } from "#src/app/services/backup/queue.ts";
 import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";

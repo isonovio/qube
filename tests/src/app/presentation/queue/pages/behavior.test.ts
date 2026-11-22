@@ -1,9 +1,9 @@
-import type { ItemView } from "#src/app/contracts/library.ts";
-import type { QueuePage } from "#src/app/contracts/queue-page.ts";
+import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import { allPage } from "#src/app/presentation/queue/pages/all.ts";
 import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
 import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
+import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
 import { priorityPage } from "#src/app/presentation/queue/pages/priority.ts";
 import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
 import { filterItems as applyFilters, sortItems } from "#src/app/services/library/queries/items.ts";
@@ -20,7 +20,6 @@ function videoTime(record: ItemView): number | null {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { FeedView } from "#src/app/contracts/library.ts";
 import { priorities } from "#src/app/presentation/filters/choices.ts";
 import { countUnwatched } from "#src/app/services/library/queries/counts.ts";
 import { groupFeeds } from "#src/app/services/library/queries/feeds.ts";

@@ -2,7 +2,7 @@ import type { Library } from "#src/data/library/library.ts";
 import { type FeedKey, feedKey } from "#src/data/models/feed.ts";
 import { fetchFollowedFeedPage } from "#integrations/bilibili/api/adapters/followings/page.ts";
 import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
-import { type BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
+import type { BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import { bilibiliAccountKey } from "#integrations/bilibili/data/models/account.ts";
 import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";

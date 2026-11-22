@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { PlaybackViewModel } from "#src/app/contracts/cards.ts";
+    import type { PlaybackViewModel } from "#src/app/presentation/queue/items/playback-model.ts";
     interface Props {
         model: PlaybackViewModel;
     }

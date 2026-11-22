@@ -1,6 +1,7 @@
-import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
-import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
+import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { action } from "#src/app/contracts/controls.ts";
 import type { FeedView } from "#src/app/contracts/library.ts";
+import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
 import { priorities } from "#src/app/presentation/filters/choices.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 

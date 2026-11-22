@@ -31,6 +31,7 @@ export default defineConfig(
         plugins: { "simple-import-sort": simpleImportSort },
         rules: {
             "simple-import-sort/imports": ["error", { groups: importGroups }],
+            "@typescript-eslint/no-import-type-side-effects": "error",
             "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true }],
             "no-empty": ["error", { allowEmptyCatch: true }],
             // Sets here are immutable derived values or deliberately non-reactive bookkeeping.
@@ -42,6 +43,20 @@ export default defineConfig(
                 { selector: `ExportNamedDeclaration${localImport}`, message: explicitExtension },
                 { selector: `ExportAllDeclaration${localImport}`, message: explicitExtension },
                 { selector: `ImportExpression${localImport}`, message: explicitExtension },
+            ],
+        },
+    },
+    {
+        files: ["src/ui/**"],
+        rules: {
+            "@typescript-eslint/no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        { regex: "^#src/app/", allowTypeImports: true, message: "UI modules take types from the app layer, never values." },
+                        { regex: "^#(src/data|integrations|tests)/", message: "UI modules depend only on app-layer types and other UI modules." },
+                    ],
+                },
             ],
         },
     },

@@ -1,5 +1,4 @@
-import { action } from "#src/app/contracts/controls.ts";
-import type { DashboardController } from "#src/app/contracts/dashboard.ts";
+import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
 import { createBackupControl } from "#src/app/controls/backup/control.svelte.ts";
 import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import { createExportControl } from "#src/app/controls/export/control.svelte.ts";
@@ -10,17 +9,26 @@ import { createMetadataControl } from "#src/app/controls/metadata/control.ts";
 import { createRestoreControl } from "#src/app/controls/restore/control.svelte.ts";
 import { backupGroup } from "#src/app/presentation/header/backup.ts";
 import { snapshotGroup } from "#src/app/presentation/header/snapshot.ts";
-import { createQueueController } from "#src/app/presentation/queue/controller.svelte.ts";
-import { createSidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
+import { createQueueController, type QueueViewModel } from "#src/app/presentation/queue/controller.svelte.ts";
+import { createSidebarViewModel, type SidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
 import { selectBackupRecovery } from "#src/app/services/backup/recovery.ts";
 import { createSnapshotExport } from "#src/app/services/export/snapshot.ts";
-import { createJobs } from "#src/app/services/jobs/state.svelte.ts";
+import { type ActiveJob, createJobs } from "#src/app/services/jobs/state.svelte.ts";
 import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import { createLibraryService } from "#src/app/services/library/state.svelte.ts";
 import { selectSnapshotRestore } from "#src/app/services/restore/snapshot.ts";
 import { createStorageConnection } from "#src/app/services/storage/connection.ts";
 
 import { integrationDefinitions } from "./integrations.ts";
+
+export interface DashboardController {
+    header: readonly ControlGroup[];
+    jobs: readonly ActiveJob[];
+    sidebar: SidebarViewModel;
+    queue: QueueViewModel;
+    start(): void;
+    dispose(): void;
+}
 
 export function createApp(): DashboardController {
     const jobs = createJobs();

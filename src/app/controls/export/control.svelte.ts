@@ -1,8 +1,15 @@
-import type { ExportControl } from "#src/app/contracts/export.ts";
 import type { SnapshotExport } from "#src/app/services/export/snapshot.ts";
 import { createJobControl } from "#src/app/services/jobs/control.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import { downloadFile } from "#src/data/filesystem/download.ts";
+
+export interface ExportControl {
+    readonly busy: boolean;
+    readonly error: string;
+    readonly message: string;
+    exportSnapshot(): Promise<void>;
+    dispose(): void;
+}
 
 export function createExportControl(jobs: Jobs, prepare: () => Promise<SnapshotExport>): ExportControl {
     let busy = $state(false);

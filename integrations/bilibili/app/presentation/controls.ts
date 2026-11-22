@@ -1,4 +1,5 @@
-import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { action } from "#src/app/contracts/controls.ts";
 import type { BilibiliControl } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
 import type { FeedVideoControl } from "#integrations/bilibili/app/controls/feed-controller.svelte.ts";
 import type { BilibiliUpStatus } from "#integrations/bilibili/data/models/feed.ts";

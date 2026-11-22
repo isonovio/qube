@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { QueueViewModel } from "#src/app/contracts/queue.ts";
+    import type { QueueViewModel } from "#src/app/presentation/queue/controller.svelte.ts";
 
     import Header from "./header/Header.svelte";
     import Items from "./items/Items.svelte";

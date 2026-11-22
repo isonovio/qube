@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
 import { refreshDynamics } from "#integrations/bilibili/app/sync/dynamics/refresh.ts";
-import { type BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
 import { accountLibrary } from "#tests/integrations/bilibili/library.ts";
 const now = 1800000000000;
 const day = 86400000;

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { deleteDB } from "idb";
 
-import { type CommittedUpdate } from "#src/data/library/changes.ts";
+import type { CommittedUpdate } from "#src/data/library/changes.ts";
 import { setItemStates } from "#src/data/library/updates/item.ts";
 import { type ItemKey, itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";

@@ -1,4 +1,4 @@
-import type { RestoreCandidate } from "#src/app/contracts/restore.ts";
+import type { RestoreCandidate } from "#src/app/services/restore/candidate.ts";
 import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
 import type { Storage } from "#src/data/library/access.ts";
 import { restoreSnapshot } from "#src/data/snapshot/library/apply.ts";
