@@ -1,11 +1,6 @@
 import type { WriteAccess } from "#src/data/library/access.ts";
 import type { CommittedUpdate, RecordChanges } from "#src/data/library/changes.ts";
-import { accountKey, type AppAccountRecord } from "#src/data/models/account.ts";
-import type { AppFeedRecord } from "#src/data/models/feed.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import type { FeedCategory } from "#src/data/models/feed-category.ts";
-import type { AppItemRecord } from "#src/data/models/item.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import { collectionKinds } from "#src/data/library/collection-kinds.ts";
 
 function collection<T>(key: (record: T) => string) {
     const records = new Map<string, T>();
@@ -27,10 +22,10 @@ function collection<T>(key: (record: T) => string) {
 }
 
 export function trackWrites(access: WriteAccess) {
-    const items = collection<AppItemRecord>((record) => itemKey(record.identity));
-    const feeds = collection<AppFeedRecord>((record) => feedKey(record.identity));
-    const accounts = collection<AppAccountRecord>((record) => accountKey(record.identity));
-    const categories = collection<FeedCategory>((record) => record.id);
+    const items = collection(collectionKinds.items.key);
+    const feeds = collection(collectionKinds.feeds.key);
+    const accounts = collection(collectionKinds.accounts.key);
+    const categories = collection(collectionKinds.categories.key);
     const tracked: WriteAccess = {
         ...access,
         async saveItemRecord(record) {

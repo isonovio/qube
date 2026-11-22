@@ -4,6 +4,7 @@ import type { FeedCategory } from "#src/data/models/feed-category.ts";
 import type { AppItemRecord, ItemKey } from "#src/data/models/item.ts";
 
 import type { CommittedUpdate } from "./changes.ts";
+import type { RecordsByCollection } from "./collection-kinds.ts";
 import type { LibraryCollections } from "./collections.ts";
 
 export interface ReadAccess {
@@ -29,7 +30,7 @@ export interface WriteAccess extends ReadAccess {
 export interface Storage {
     snapshot(): Promise<LibraryCollections>;
     // Replacement invalidates writes from all existing storage sessions, including this one.
-    replace(records: Omit<LibraryCollections, "revision">): Promise<void>;
+    replace(records: RecordsByCollection): Promise<void>;
     revision(): Promise<number>;
     subscribe(listener: (update: CommittedUpdate) => void): () => void;
     write<T>(operation: (access: WriteAccess) => Promise<T>): Promise<T>;

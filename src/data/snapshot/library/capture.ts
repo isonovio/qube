@@ -1,37 +1,16 @@
 import type { Storage } from "#src/data/library/access.ts";
-import type { CommittedUpdate } from "#src/data/library/changes.ts";
-import type { LibraryCollections } from "#src/data/library/collections.ts";
-import { accountKey } from "#src/data/models/account.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import type { ChangesByCollection } from "#src/data/library/changes.ts";
+import { eachCollection, type RecordsByCollection, recordsByCollection } from "#src/data/library/collection-kinds.ts";
 import { recordKey, type SnapshotRecord } from "#src/data/snapshot/models/record.ts";
 
-export function snapshotRecords(library: LibraryCollections): SnapshotRecord[] {
-    return [
-        ...library.items.map((value) => ({ collection: "itemRecords" as const, id: itemKey(value.identity), value })),
-        ...library.feeds.map((value) => ({ collection: "feedRecords" as const, id: feedKey(value.identity), value })),
-        ...library.accounts.map((value) => ({ collection: "accountRecords" as const, id: accountKey(value.identity), value })),
-        ...library.categories.map((value) => ({ collection: "categories" as const, id: value.id, value })),
-    ];
+export function snapshotRecords(library: RecordsByCollection): SnapshotRecord[] {
+    return eachCollection((name, kind) => library[name].map((value) => ({ collection: kind.store, id: kind.key(value), value }))).flat();
 }
 
-export function deltaRecords(update: CommittedUpdate): { records: SnapshotRecord[]; deleted: string[] } {
+export function deltaRecords(update: ChangesByCollection): { records: SnapshotRecord[]; deleted: string[] } {
     return {
-        records: snapshotRecords({
-            revision: update.revision,
-            items: update.items.upserts,
-            feeds: update.feeds.upserts,
-            accounts: update.accounts.upserts,
-            categories: update.categories.upserts,
-        }),
-        deleted: (
-            [
-                ["itemRecords", update.items.deleted],
-                ["feedRecords", update.feeds.deleted],
-                ["accountRecords", update.accounts.deleted],
-                ["categories", update.categories.deleted],
-            ] as const
-        ).flatMap(([collection, ids]) => ids.map((id) => recordKey({ collection, id }))),
+        records: snapshotRecords(recordsByCollection((name) => update[name].upserts)),
+        deleted: eachCollection((name, kind) => update[name].deleted.map((id) => recordKey({ collection: kind.store, id }))).flat(),
     };
 }
 

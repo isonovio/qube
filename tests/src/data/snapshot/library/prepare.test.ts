@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { emptyLibrary } from "#src/data/library/collections.ts";
+import { emptyLibrary, type LibraryCollections } from "#src/data/library/collections.ts";
 import { createFeedStatus } from "#src/data/models/feed.ts";
 import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
 import { checksum } from "#src/data/snapshot/format/checksum.ts";
@@ -10,26 +10,25 @@ import { prepareRestore } from "#src/data/snapshot/library/prepare.ts";
 import type { SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
 import { itemRecord } from "#tests/src/data/fixtures.ts";
 
+function library(): LibraryCollections {
+    return {
+        ...emptyLibrary(),
+        revision: 100,
+        items: [itemRecord()],
+        feeds: [
+            {
+                identity: { integration: "example", id: "feed" },
+                metadata: { name: "Feed", url: "https://example.com", thumbnailUrl: null },
+                status: { ...createFeedStatus(), categoryId: "category" },
+            },
+        ],
+        accounts: [{ identity: { integration: "example", id: "account" }, metadata: { name: null }, status: { source: { cursor: "saved" } } }],
+        categories: [{ id: "category", name: "Category" }],
+    };
+}
+
 function file() {
-    return createSnapshot(
-        snapshotRecords({
-            ...emptyLibrary(),
-            revision: 100,
-            items: [itemRecord()],
-            feeds: [
-                {
-                    identity: { integration: "example", id: "feed" },
-                    metadata: { name: "Feed", url: "https://example.com", thumbnailUrl: null },
-                    status: { ...createFeedStatus(), categoryId: "category" },
-                },
-            ],
-            accounts: [{ identity: { integration: "example", id: "account" }, metadata: { name: null }, status: { source: { cursor: "saved" } } }],
-            categories: [{ id: "category", name: "Category" }],
-        }),
-        "00000000-0000-0000-0000-000000000000",
-        1,
-        1234,
-    ).file;
+    return createSnapshot(snapshotRecords(library()), "00000000-0000-0000-0000-000000000000", 1, 1234).file;
 }
 const validators: SnapshotValidator[] = [{ integration: "example", validate() {} }];
 

@@ -96,6 +96,10 @@ Every aggregate is `{ identity, metadata, status }` with `identity = { integrati
 - Schemas are Zod Mini `looseObject`s defined beside their models; TypeScript types are inferred from them. Unknown extension fields are preserved, which is how integrations keep their own fields on core records.
 - Metadata describes the thing; status describes the user's relation to it and the integration's sync cursors. Derived views are never persisted.
 
+The library has four collections: `items`, `feeds`, `accounts`, `categories`. `src/data/library/collection-kinds.ts` is the one place that lists them. `collectionKinds` gives each one its store name (the same in IndexedDB and in snapshot files), a label for messages, its schema and its key function. `RecordsByCollection` (the four arrays; `LibraryCollections` adds `revision`) and `ChangesByCollection` (`CommittedUpdate` adds `revision` and `replacement`) are mapped from it. Code that does the same thing to every collection goes through `eachCollection`, `recordsByCollection` or `changesByCollection`, whose callbacks are generic in the collection name so they need no casts: applying a committed update, building snapshot and increment records, parsing a snapshot for restore, and clearing the stores for a replacement all work this way.
+
+Three kinds of code name the collections explicitly on purpose. `ReadAccess` and `WriteAccess` have one named method per collection, because that is the typed surface the rest of the code calls (so write tracking and the saves in a replacement name them too). `LibrarySchema`, `storeNames` and `create.ts` describe database version 13 and must not follow a table that can change. `committedUpdateSchema` and the snapshot format's collection list are wire formats, written out so a change to them is visible in review.
+
 ## Storage and update flow
 
 IndexedDB database `qube`, version 13. Stores: `metadata` (numeric values under `revision`, `generation`, and `integration:<id>:records`), `itemRecords`, `feedRecords`, `accountRecords` (out-of-line keys equal to the identity key), and `categories` (keyPath `id`). Older database versions are rejected without mutation. There is no schema migration code.
@@ -278,7 +282,6 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 
 These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
 
-- The four collections are enumerated by hand in roughly ten modules.
 - Dependencies are passed as the typed objects that own them, narrowed with `Pick` or a small structural type (the card builder takes the item control, the selection controller, the visible-metadata service and a `CardScope`; the sidebar and the active-feed watcher take the queue). Two places still take loose callbacks: `createLibrary(collections, ready, storage)` in the data layer and the `HeaderContext` getters the queue controller hands to its header builder.
 
 ## References

@@ -1,17 +1,19 @@
-import type { AppAccountRecord } from "#src/data/models/account.ts";
-import type { AppFeedRecord } from "#src/data/models/feed.ts";
-import type { FeedCategory } from "#src/data/models/feed-category.ts";
-import type { AppItemRecord } from "#src/data/models/item.ts";
+import { type CollectionKind, type CollectionName, type CollectionRecords, eachCollection } from "./collection-kinds.ts";
 
 export interface RecordChanges<T> {
     upserts: T[];
     deleted: string[];
 }
-export interface CommittedUpdate {
+
+export type ChangesByCollection = { [N in CollectionName]: RecordChanges<CollectionRecords[N]> };
+
+export interface CommittedUpdate extends ChangesByCollection {
     revision: number;
     replacement?: true;
-    items: RecordChanges<AppItemRecord>;
-    feeds: RecordChanges<AppFeedRecord>;
-    accounts: RecordChanges<AppAccountRecord>;
-    categories: RecordChanges<FeedCategory>;
+}
+
+export function changesByCollection(
+    build: <N extends CollectionName>(name: N, kind: CollectionKind<CollectionRecords[N]>) => RecordChanges<CollectionRecords[N]>,
+): ChangesByCollection {
+    return Object.fromEntries(eachCollection((name, kind) => [name, build(name, kind)])) as ChangesByCollection;
 }

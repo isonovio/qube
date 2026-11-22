@@ -1,5 +1,6 @@
+import type { RecordsByCollection } from "#src/data/library/collection-kinds.ts";
 import { feedKey } from "#src/data/models/feed.ts";
-import type { RestoreRecords, SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
+import type { SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
 import { accountStatusSchema } from "#integrations/bilibili/data/models/account.ts";
 import { bilibiliUpStatusSchema } from "#integrations/bilibili/data/models/feed.ts";
 import { integrationId, isBilibili } from "#integrations/bilibili/data/models/integration.ts";
@@ -11,7 +12,7 @@ function unique(values: readonly string[], description: string): void {
     if (new Set(values).size !== values.length) throw new Error(`Duplicate Bilibili ${description}.`);
 }
 
-function validateBilibiliSnapshot(records: RestoreRecords): void {
+function validateBilibiliSnapshot(records: RecordsByCollection): void {
     const feeds = new Set(records.feeds.map((record) => feedKey(record.identity)));
     for (const record of records.items) {
         const metadata = videoMetadataSchema.safeParse(record.metadata);

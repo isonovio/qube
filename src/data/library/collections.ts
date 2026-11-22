@@ -1,23 +1,12 @@
-import type { AppAccountRecord } from "#src/data/models/account.ts";
-import { accountKey } from "#src/data/models/account.ts";
-import type { AppFeedRecord } from "#src/data/models/feed.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import type { FeedCategory } from "#src/data/models/feed-category.ts";
-import type { AppItemRecord } from "#src/data/models/item.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import type { ChangesByCollection, CommittedUpdate, RecordChanges } from "./changes.ts";
+import { type RecordsByCollection, recordsByCollection } from "./collection-kinds.ts";
 
-import type { CommittedUpdate, RecordChanges } from "./changes.ts";
-
-export interface LibraryCollections {
+export interface LibraryCollections extends RecordsByCollection {
     revision: number;
-    items: AppItemRecord[];
-    feeds: AppFeedRecord[];
-    accounts: AppAccountRecord[];
-    categories: FeedCategory[];
 }
 
 export function emptyLibrary(): LibraryCollections {
-    return { revision: 0, items: [], feeds: [], accounts: [], categories: [] };
+    return { revision: 0, ...recordsByCollection(() => []) };
 }
 
 function applyRecords<T>(previous: T[], changes: RecordChanges<T>, key: (record: T) => string): T[] {
@@ -33,14 +22,12 @@ function applyRecords<T>(previous: T[], changes: RecordChanges<T>, key: (record:
     return result.concat([...replacements.values()]);
 }
 
+function applyChanges(records: RecordsByCollection, changes: ChangesByCollection): RecordsByCollection {
+    return recordsByCollection((name, kind) => applyRecords(records[name], changes[name], kind.key));
+}
+
 export function applyCommittedUpdate(library: LibraryCollections, update: CommittedUpdate): LibraryCollections {
     if (update.revision <= library.revision) return library;
     if (update.revision !== library.revision + 1) throw new Error("Library changes have a gap. Reload a snapshot.");
-    return {
-        revision: update.revision,
-        items: applyRecords(library.items, update.items, (record) => itemKey(record.identity)),
-        feeds: applyRecords(library.feeds, update.feeds, (record) => feedKey(record.identity)),
-        accounts: applyRecords(library.accounts, update.accounts, (record) => accountKey(record.identity)),
-        categories: applyRecords(library.categories, update.categories, (record) => record.id),
-    };
+    return { revision: update.revision, ...applyChanges(library, update) };
 }
