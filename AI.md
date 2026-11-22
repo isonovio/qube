@@ -279,7 +279,6 @@ These exist today; avoid copying them into new code. The cleanup order is in TOD
 
 - The four collections are enumerated by hand in roughly ten modules.
 - Dependencies are passed as the typed objects that own them, narrowed with `Pick` or a small structural type (the card builder takes the item control, the selection controller, the visible-metadata service and a `CardScope`; the sidebar and the active-feed watcher take the queue). Two places still take loose callbacks: `createLibrary(collections, ready, storage)` in the data layer and the `HeaderContext` getters the queue controller hands to its header builder.
-- Two functions still mix levels of logic in one long body: `prepareRestore` and `reconcileVideoStatus`.
 
 ## References
 

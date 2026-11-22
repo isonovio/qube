@@ -1,13 +1,10 @@
 import { feedKey } from "#src/data/models/feed.ts";
+import { isTimestamp } from "#integrations/bilibili/data/models/timestamp.ts";
 import type { BilibiliPart, BilibiliVideoMetadata, PartMetadata } from "#integrations/bilibili/data/models/video.ts";
 import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
 
-function validTime(value: number): boolean {
-    return Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
-}
-
 function validateSnapshot(snapshot: VideoSnapshot): void {
-    if (!snapshot.bvid || !validTime(snapshot.fetchedAt) || (snapshot.metadata.publishedAt !== null && !validTime(snapshot.metadata.publishedAt))) {
+    if (!snapshot.bvid || !isTimestamp(snapshot.fetchedAt) || (snapshot.metadata.publishedAt !== null && !isTimestamp(snapshot.metadata.publishedAt))) {
         throw new Error("Invalid video snapshot identity or timestamp.");
     }
     if (snapshot.partsComplete && snapshot.parts.length === 0) {
@@ -16,7 +13,7 @@ function validateSnapshot(snapshot: VideoSnapshot): void {
     if (snapshot.creatorsComplete && snapshot.creators.length === 0) {
         throw new Error("A complete creator snapshot must contain at least one creator.");
     }
-    if (snapshot.activityAt !== undefined && !validTime(snapshot.activityAt)) throw new Error("Invalid dynamic activity timestamp.");
+    if (snapshot.activityAt !== undefined && !isTimestamp(snapshot.activityAt)) throw new Error("Invalid dynamic activity timestamp.");
     const partIds = new Set<string>();
     const positions = new Set<number>();
     for (const part of snapshot.parts) {
