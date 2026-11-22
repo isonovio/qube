@@ -4,6 +4,8 @@
 
 The user confirmed behavior after the five-step simplification sequence. Removed its browser-verification checkpoints from TODO.md; remaining planned work is manual export/restore and the existing backlog. Earlier pending-verification notes below are historical and superseded by this confirmation.
 
+The user also confirmed behavior for all three follow-up simplifications: centralized feed-status adaptation, direct followed-feed conversion, and injected category controls. Their verification checkpoints have been removed from TODO.md.
+
 Follow-up suggestions (the user subsequently authorized and implemented items 1–3):
 
 - Implemented Bilibili feed-status adaptation: normalizeFeedStatus in data/models/feed.ts now owns the uploads cast/default used by savedFeed, applyFeedVideos and the provider. It preserves existing preferences, cursors and extensions, supplies independent defaults for missing uploads, and does not mutate the source. Transactional reads, revision/pagination checks and integration checks remain with their callers. No persisted-shape change or migration. All 239 tests, type checking and production build pass; focused coverage checks defaults, source immutability and extension retention.
