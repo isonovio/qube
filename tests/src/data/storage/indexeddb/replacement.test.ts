@@ -99,11 +99,7 @@ test("stale jobs and other dashboards cannot write or restore after replacement 
     const { storage, remote, db } = await fixture(context);
     let resolvedStorage = remote;
     const before = await remote.snapshot();
-    const library = createLibrary(
-        () => before,
-        async () => {},
-        async () => resolvedStorage,
-    );
+    const library = createLibrary({ collections: before, ready: async () => {}, storage: async () => resolvedStorage });
     await library.ready();
     await storage.replace(emptyLibrary());
     resolvedStorage = createStorage(db);

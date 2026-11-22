@@ -4,25 +4,19 @@ import type { CategoryControl } from "#src/app/controls/categories/control.svelt
 import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
 import type { ItemActions } from "#src/app/controls/items/state.svelte.ts";
 import type { MetadataControl } from "#src/app/controls/metadata/control.ts";
-import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import type { QueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
 import type { CardScope, ItemCardViewModel } from "#src/app/presentation/queue/items/card.ts";
-import { allPage, fallbackPage, feedPage, pageId, type QueuePage } from "#src/app/presentation/queue/pages/page.ts";
-import { resolvePage } from "#src/app/presentation/queue/pages/resolve.ts";
-import { searchFilter } from "#src/app/queries/items.ts";
-import { byStatusFilter } from "#src/app/queries/items.ts";
-import { filterItems, sortItems } from "#src/app/queries/items.ts";
+import { fallbackPage, feedPage, pageId, type QueuePage } from "#src/app/presentation/queue/pages/page.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
 import { failureMessage } from "#src/app/services/operations/operation.svelte.ts";
 import { minute } from "#src/data/duration.ts";
-import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 import { createQueueHeaderViewModel } from "./header/model.ts";
 import { createItemCardViewModel } from "./items/card.ts";
-import { createSelectionController } from "./selection.svelte.ts";
+import { createQueueState } from "./state.svelte.ts";
 
 export interface QueueViewModel {
     readonly header: QueueHeaderViewModel;
@@ -51,19 +45,10 @@ export function createQueueController(
     details: Pick<MetadataControl, "ensure">,
     integrations: readonly Pick<IntegrationRuntime, "feedControls">[],
 ): QueueController {
-    let selected = $state.raw<QueuePage>(allPage());
-    let status = $state<StatusChoice>("unwatched");
-    let search = $state("");
     let now = $state(Date.now());
     let timer: ReturnType<typeof setInterval> | undefined;
-    const resolved = $derived(resolvePage(selected, library));
-    const activeFeed = $derived(resolved?.sections.find((section) => section.kind === "feed")?.feed ?? null);
-    const scoped = $derived(resolved ? filterItems(library.items, resolved.filter) : []);
-    const matches = $derived(filterItems(scoped, searchFilter(search)));
-    const counts = $derived(countStatuses({ items: matches }));
-    const visible = $derived(sortItems(filterItems(matches, byStatusFilter(status))));
+    const queue = createQueueState(library, items);
     const followed = $derived(new Set(library.feeds.filter((feed) => feed.status.followed).map((feed) => feedKey(feed.identity))));
-    const selection = createSelectionController(() => visible, items);
     const metadata = createVisibleMetadata(library, details);
     const scope: CardScope = {
         get now() {
@@ -72,78 +57,45 @@ export function createQueueController(
         get followed() {
             return followed;
         },
-        openFeed: (key) => select(feedPage(key)),
+        openFeed: (key) => queue.select(feedPage(key)),
     };
-    function select(page: QueuePage): void {
-        selected = page;
-        selection.reset();
-    }
-    function searchFor(value: string): void {
-        search = value;
-        selection.reset();
-    }
     const loading = $derived(library.status.phase === "loading");
     const error = $derived(items.error || failureMessage(feeds.priority) || failureMessage(feeds.category) || (library.status.phase === "failed" ? library.status.message : ""));
     const cleanup = $effect.root(() => {
         $effect(() => {
-            if (!loading && !resolved) select(fallbackPage(selected));
+            if (!loading && !queue.resolved) queue.select(fallbackPage(queue.page));
         });
     });
-    const header = createQueueHeaderViewModel(library, feeds, categories, integrations, {
-        get resolved() {
-            return resolved;
-        },
-        get activeFeed() {
-            return activeFeed;
-        },
-        get search() {
-            return search;
-        },
-        get status() {
-            return status;
-        },
-        get counts() {
-            return counts;
-        },
-        get selection() {
-            return selection.controls;
-        },
-        select,
-        searchFor,
-        selectStatus(value) {
-            status = value;
-            selection.reset();
-        },
-    });
+    const header = createQueueHeaderViewModel(library, feeds, categories, integrations, queue);
     const model: QueueViewModel = {
         header,
         get records() {
-            return visible;
+            return queue.visible;
         },
         get key() {
-            return JSON.stringify([pageId(selected), status, search]);
+            return JSON.stringify([pageId(queue.page), queue.status, queue.search]);
         },
         get error() {
             return error;
         },
         get emptyText() {
-            return loading || error || visible.length
+            return loading || error || queue.visible.length
                 ? ""
                 : followed.size
                   ? "No saved videos match the selected filters and search."
                   : "No followed feeds loaded. Load followed feeds to get started.";
         },
         recordKey: (record) => itemKey(record.identity),
-        card: (record) => createItemCardViewModel(record, scope, items, selection, metadata),
+        card: (record) => createItemCardViewModel(record, scope, items, queue.selection, metadata),
     };
     return {
         model,
-        select,
+        select: queue.select,
         get activeFeed() {
-            return activeFeed;
+            return queue.activeFeed;
         },
         get selected() {
-            return selected;
+            return queue.page;
         },
         start(): void {
             metadata.start();

@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ActionControl, ControlGroup, InputControl } from "#src/app/contracts/controls.ts";
-import type { FeedView } from "#src/app/contracts/library.ts";
+import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
-import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import { createQueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
-import { allPage, categoryPage, feedPage, type QueuePage } from "#src/app/presentation/queue/pages/page.ts";
-import { resolvePage } from "#src/app/presentation/queue/pages/resolve.ts";
+import { allPage, categoryPage, feedPage } from "#src/app/presentation/queue/pages/page.ts";
+import { createQueueState } from "#src/app/presentation/queue/state.svelte.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 
@@ -18,40 +17,25 @@ function fixture() {
         metadata: { name: "Creator", url: "https://example.com/creator", thumbnailUrl: "avatar.png" },
         status: { priority: 2, categoryId: "science", followed: true, itemsLoadState: "partial" },
     };
-    const library: LibraryView = { items: [], feeds: [feed], categories: [{ id: "science", name: "Science" }], status: { phase: "ready" } };
-    const preferences: FeedPreferences = { priority: { phase: "idle" }, category: { phase: "idle" }, assignPriority: async () => {}, assignCategory: async () => {} };
-    let page: QueuePage = feedPage(feedKey(feed.identity));
-    let search = "";
-    let status: StatusChoice = "unwatched";
-    let resets = 0;
-    const counts = { all: 3, unwatched: 2, watched: 1, watch_later: 0, ignored: 0 };
-    const context = {
-        get resolved() {
-            return resolvePage(page, library);
-        },
-        get activeFeed() {
-            return context.resolved?.sections.find((section) => section.kind === "feed")?.feed ?? null;
-        },
-        get search() {
-            return search;
-        },
-        get status() {
-            return status;
-        },
-        counts,
-        selection: { id: "selection", controls: [] } as ControlGroup,
-        select(value: QueuePage) {
-            page = value;
-        },
-        searchFor(value: string) {
-            search = value;
-            resets++;
-        },
-        selectStatus(value: StatusChoice) {
-            status = value;
-            resets++;
-        },
+    function item(id: string, state: ItemView["status"]["state"]): ItemView {
+        return {
+            identity: { integration: "example", id },
+            metadata: { title: id, url: "", thumbnailUrl: null, publishedAt: null },
+            status: { state },
+            feeds: [{ key: feedKey(feed.identity), name: feed.metadata.name }],
+            sortTime: null,
+            playback: { segments: [], watched: null, total: null },
+        };
+    }
+    const library = {
+        items: [item("first", "unwatched"), item("second", "unwatched"), item("third", "watched")],
+        feeds: [feed],
+        categories: [{ id: "science", name: "Science" }],
+        status: { phase: "ready" } as LibraryView["status"],
     };
+    const preferences: FeedPreferences = { priority: { phase: "idle" }, category: { phase: "idle" }, assignPriority: async () => {}, assignCategory: async () => {} };
+    const queue = createQueueState(library, { pending: [], updateStateMany: async () => {} });
+    queue.select(feedPage(feedKey(feed.identity)));
     const categories = createCategoryControl({
         update: async () => {
             throw new Error("Unexpected write");
@@ -70,7 +54,7 @@ function fixture() {
                 },
             },
         ],
-        context,
+        queue,
     );
     function group(id: string): ControlGroup {
         const section = header.sections.find((section) => section.id === id);
@@ -81,12 +65,10 @@ function fixture() {
     return {
         header,
         categories,
-        context,
-        counts,
+        queue,
+        library,
+        item,
         group,
-        get resets() {
-            return resets;
-        },
     };
 }
 
@@ -94,7 +76,7 @@ test("header assembles title, separate priority row, generic categories, integra
     const f = fixture();
     assert.deepEqual(
         f.header.sections.map((section) => section.id),
-        ["title", "feed-priority", "feed-categories", "load-feed", "queue-search", "watch-status", "selection"],
+        ["title", "feed-priority", "feed-categories", "load-feed", "queue-search", "watch-status", "Queue selection"],
     );
     const title = f.header.sections[0];
     assert.equal(title?.kind, "title");
@@ -119,7 +101,7 @@ test("secondary category actions preserve editing state across rebuilt section d
     assert.equal(f.categories.renaming?.name, "Science");
     input.change("New name");
     assert.equal(f.categories.renaming?.name, "New name");
-    f.context.searchFor("title");
+    f.queue.searchFor("title");
     assert.equal((f.group("rename-category").controls[0] as InputControl).value, "New name");
     (f.group("rename-category").controls[2] as ActionControl).run();
     assert.equal(
@@ -128,31 +110,43 @@ test("secondary category actions preserve editing state across rebuilt section d
     );
 });
 
-test("search and status controls read current values and counts and invoke the supplied selection-reset actions", () => {
+test("search and status controls read current values and counts, and changing either resets the selection", () => {
     const f = fixture();
-    const input = f.group("queue-search").controls[1] as InputControl;
-    input.change("Exact");
-    assert.equal((f.group("queue-search").controls[1] as InputControl).value, "Exact");
-    f.counts.watched = 4;
-    const watched = f.group("watch-status").controls.find((control) => control.id === "watched") as ActionControl;
-    assert.equal(watched.label, "Watched (4)");
-    watched.run();
-    assert.equal((f.group("watch-status").controls.find((control) => control.id === "watched") as ActionControl).selected, true);
-    assert.equal(f.resets, 2);
+    const watched = () => f.group("watch-status").controls.find((control) => control.id === "watched") as ActionControl;
+    const startSelecting = () => void (f.group("Queue selection").controls[0] as ActionControl).run();
+    assert.equal(watched().label, "Watched (1)");
+    f.library.items = [...f.library.items, f.item("fourth", "watched")];
+    assert.equal(watched().label, "Watched (2)");
+
+    startSelecting();
+    assert.equal(f.queue.selection.selecting, true);
+    (f.group("queue-search").controls[1] as InputControl).change("th");
+    assert.equal((f.group("queue-search").controls[1] as InputControl).value, "th");
+    assert.equal(watched().label, "Watched (2)");
+    assert.equal(f.queue.selection.selecting, false);
+
+    startSelecting();
+    void watched().run();
+    assert.equal(watched().selected, true);
+    assert.deepEqual(
+        f.queue.visible.map((record) => record.identity.id),
+        ["fourth", "third"],
+    );
+    assert.equal(f.queue.selection.selecting, false);
 });
 
 test("changing pages removes feed-only controls and shows category members or the all-page header", () => {
     const f = fixture();
-    f.context.select(categoryPage("science"));
+    f.queue.select(categoryPage("science"));
     assert.deepEqual(
         f.header.sections.map((section) => section.id),
-        ["title", "category-members", "queue-search", "watch-status", "selection"],
+        ["title", "category-members", "queue-search", "watch-status", "Queue selection"],
     );
     (f.group("category-members").controls[0] as ActionControl).run();
     assert.ok(f.header.sections.some((section) => section.id === "feed-priority"));
-    f.context.select(allPage());
+    f.queue.select(allPage());
     assert.deepEqual(
         f.header.sections.map((section) => section.id),
-        ["title", "queue-search", "watch-status", "selection"],
+        ["title", "queue-search", "watch-status", "Queue selection"],
     );
 });

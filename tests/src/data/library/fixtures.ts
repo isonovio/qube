@@ -19,11 +19,13 @@ export async function testLibrary(storage: Storage): Promise<Library> {
                 throw error;
             },
         });
-        library = createLibrary(
-            () => collections,
-            state.ready,
-            async () => storage,
-        );
+        library = createLibrary({
+            get collections() {
+                return collections;
+            },
+            ready: state.ready,
+            storage: async () => storage,
+        });
         clients.set(storage, library);
         after(() => state.dispose());
     }

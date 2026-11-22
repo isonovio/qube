@@ -1,12 +1,9 @@
 import type { ControlGroup } from "#src/app/contracts/controls.ts";
 import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
-import type { FeedView } from "#src/app/contracts/library.ts";
 import type { CategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
 import { categoryAction, categoryEditorGroups } from "#src/app/presentation/categories/controls.ts";
-import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
-import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
-import type { ResolvedPage } from "#src/app/presentation/queue/pages/resolve.ts";
+import type { QueueState } from "#src/app/presentation/queue/state.svelte.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { isRunning } from "#src/app/services/operations/operation.svelte.ts";
 import { feedKey } from "#src/data/models/feed.ts";
@@ -21,42 +18,30 @@ export interface QueueHeaderViewModel {
     readonly sections: readonly QueueHeaderSection[];
 }
 
-interface HeaderContext {
-    readonly resolved: ResolvedPage | null;
-    readonly activeFeed: FeedView | null;
-    readonly search: string;
-    readonly status: StatusChoice;
-    readonly counts: Readonly<Record<StatusChoice, number>>;
-    readonly selection: ControlGroup;
-    select(page: QueuePage): void;
-    searchFor(value: string): void;
-    selectStatus(status: StatusChoice): void;
-}
-
 export function createQueueHeaderViewModel(
     library: Pick<LibraryView, "categories" | "status">,
     feeds: FeedPreferences,
     categories: CategoryControl,
     integrations: readonly Pick<IntegrationRuntime, "feedControls">[],
-    context: HeaderContext,
+    queue: QueueState,
 ): QueueHeaderViewModel {
     function assignCategory(id: string | null): void {
-        const feed = context.activeFeed;
+        const feed = queue.activeFeed;
         if (feed) void feeds.assignCategory(feedKey(feed.identity), id);
     }
     return {
         get sections() {
-            const page = context.resolved;
+            const page = queue.resolved;
             const sections: QueueHeaderSection[] = [
                 { kind: "title", id: "title", title: page?.title ?? "All followed feeds", url: page?.url, thumbnailUrl: page?.thumbnailUrl ?? null },
             ];
             function append(group: ControlGroup, id: string = group.id): void {
                 sections.push({ kind: "controls", id, group });
             }
-            const feed = context.activeFeed;
+            const feed = queue.activeFeed;
             if (feed) append(priorityGroup(feed, feeds));
             for (const section of page?.sections ?? []) {
-                if (section.kind === "members") append(membersGroup(section.feeds, context.select));
+                if (section.kind === "members") append(membersGroup(section.feeds, queue.select));
                 else {
                     const [create, ...editing] = categoryEditorGroups(categories, isRunning(feeds.category));
                     append({
@@ -74,9 +59,9 @@ export function createQueueHeaderViewModel(
                     for (const integration of integrations) for (const group of integration.feedControls(section.feed.identity)) append(group);
                 }
             }
-            append(searchGroup(context.search, context.searchFor));
-            append(statusGroup(context.status, context.counts, library.status.phase === "loading", context.selectStatus));
-            append(context.selection);
+            append(searchGroup(queue.search, queue.searchFor));
+            append(statusGroup(queue.status, queue.counts, library.status.phase === "loading", queue.selectStatus));
+            append(queue.selection.controls);
             return sections;
         },
     };

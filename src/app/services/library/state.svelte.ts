@@ -3,7 +3,7 @@ import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import { errorMessage } from "#src/app/services/operations/operation.svelte.ts";
 import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { emptyLibrary } from "#src/data/library/collections.ts";
-import { createLibrary, type Library } from "#src/data/library/library.ts";
+import { createLibrary, type Library, type LibrarySource } from "#src/data/library/library.ts";
 import { sortedCategories } from "#src/data/library/queries/categories.ts";
 import { createLibraryState, type LibraryState } from "#src/data/library/state.ts";
 import type { AppFeedRecord } from "#src/data/models/feed.ts";
@@ -99,15 +99,18 @@ export function createLibraryService(
             throw cause;
         }
     }
-    const data = createLibrary(
-        () => collections,
-        async () => {
+    const source: LibrarySource = {
+        get collections() {
+            return collections;
+        },
+        async ready() {
             await initialize();
             if (destroyed) throw new Error("Library is disposed.");
             await library!.ready();
         },
-        connection.storage,
-    );
+        storage: connection.storage,
+    };
+    const data = createLibrary(source);
     const cleanup = $effect.root(() => {
         $effect(() => {
             jobs.set("library", status.phase === "loading" ? { label: "Load library" } : null);

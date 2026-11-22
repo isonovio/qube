@@ -16,11 +16,23 @@ export interface Library extends LibraryWriter {
     feed(key: FeedKey): AppFeedRecord | null;
 }
 
-export function createLibrary(collections: () => LibraryCollections, ready: () => Promise<void>, storage: () => Promise<Storage>): Library {
+// What a library reads from and writes through. The app's library service provides one; tests build one over a storage.
+export interface LibrarySource {
+    // The collections as last loaded. Reads are synchronous and never wait.
+    readonly collections: LibraryCollections;
+    // Resolves once the collections reflect every commit known so far.
+    ready(): Promise<void>;
+    // Opens the storage that writes go through.
+    storage(): Promise<Storage>;
+}
+
+export function createLibrary(source: LibrarySource): Library {
+    // The first storage that opens is kept for good: one opened later would belong to a newer generation,
+    // and writes that started against the old library must not land in a replaced one.
     let session: Promise<Storage> | undefined;
     async function initialize(): Promise<void> {
-        await ready();
-        session ??= storage().catch((error) => {
+        await source.ready();
+        session ??= source.storage().catch((error) => {
             session = undefined;
             throw error;
         });
@@ -28,9 +40,9 @@ export function createLibrary(collections: () => LibraryCollections, ready: () =
     }
     return {
         ready: initialize,
-        item: (key) => itemByKey(collections(), key),
-        account: (key) => accountByKey(collections(), key),
-        feed: (key) => feedByKey(collections(), key),
+        item: (key) => itemByKey(source.collections, key),
+        account: (key) => accountByKey(source.collections, key),
+        feed: (key) => feedByKey(source.collections, key),
         async update(reconcile) {
             await initialize();
             return updateRecords(await session!, reconcile);
