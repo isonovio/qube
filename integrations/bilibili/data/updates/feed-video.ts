@@ -1,5 +1,5 @@
 import { videoKey } from "../models/video.ts";
-import { createUploadsStatus } from "../models/feed.ts";
+import { normalizeFeedStatus } from "../models/feed.ts";
 import { feedKey } from "../../../../src/data/models/feed.ts";
 import type { LibraryWriter } from "../../../../src/data/library/updates/records.ts";
 import type { FeedVideoBatch } from "../models/feed-video-batch.ts";
@@ -9,7 +9,7 @@ import { writeVideoSnapshot } from "./item.ts";
 export async function applyFeedVideos(library: LibraryWriter, feedId: string, revision: number, page: FeedVideoBatch, refresh?: { headIds: string[] | null }): Promise<void> {
     await library.update(async (records) => {
         await records.feed(feedId, async (record) => {
-            const status = record ? { ...record.status, uploads: (record.status as Partial<BilibiliUpStatus>).uploads ?? createUploadsStatus() } : undefined;
+            const status = record ? normalizeFeedStatus(record.status) : undefined;
             if (!status?.followed) throw new Error("This feed is no longer followed.");
             if ((status.uploads.revision ?? 0) !== revision) throw new Error("Feed videos changed during loading. Try again.");
             const previous = page.page === 1 || refresh ? undefined : status.uploads.history;

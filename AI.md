@@ -4,9 +4,9 @@
 
 The user confirmed behavior after the five-step simplification sequence. Removed its browser-verification checkpoints from TODO.md; remaining planned work is manual export/restore and the existing backlog. Earlier pending-verification notes below are historical and superseded by this confirmation.
 
-Further suggestions only, not authorized implementation:
+Follow-up suggestions (the user subsequently authorized and implemented item 1):
 
-- Centralize Bilibili feed-status adaptation: savedFeed, applyFeedVideos and the provider each repeat the uploads cast/default logic. Reuse one source-status adapter, parallel to account normalization, while keeping transactional and in-memory reads distinct.
+- Implemented Bilibili feed-status adaptation: normalizeFeedStatus in data/models/feed.ts now owns the uploads cast/default used by savedFeed, applyFeedVideos and the provider. It preserves existing preferences, cursors and extensions, supplies independent defaults for missing uploads, and does not mutate the source. Transactional reads, revision/pagination checks and integration checks remain with their callers. No persisted-shape change or migration. All 239 tests, type checking and production build pass; focused coverage checks defaults, source immutability and extension retention.
 - Finish the followed-feed API conversion boundary: normalizeFollowings creates Following DTOs and loadFollowings converts those again into BilibiliCreator. A single adapter from schema-validated fields to creators can remove that intermediate shape and keep conversion out of the pagination workflow.
 - Presentation currently receives LibraryView plus data:LibraryWriter merely to construct category controls. Consider passing separately created CategoryControl instances to the sidebar/header, keeping their editor state independent and leaving writer wiring with control composition. This is a local dependency cleanup, not a reason to add a generic context/DI framework.
 - feed.ts mixes access-level metadata writes with LibraryWriter-level preference updates. Clarify this small boundary when next editing feed writes; preserve freshness/onlyMissing no-op behavior rather than forcing every helper through an extra generic abstraction.

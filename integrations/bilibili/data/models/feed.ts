@@ -20,6 +20,9 @@ export interface BilibiliUpStatus extends FeedStatus {
 export function createUploadsStatus(): FeedUploadsStatus {
     return { revision: 0, fetchedAt: null, headIds: null, history: null };
 }
+export function normalizeFeedStatus(status: FeedStatus): BilibiliUpStatus {
+    return { ...status, uploads: (status as Partial<BilibiliUpStatus>).uploads ?? createUploadsStatus() };
+}
 export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | null = null): BilibiliCreator {
     if (!mid || !name.trim()) throw new Error("Invalid Bilibili creator.");
     return { identity: upIdentity(mid), metadata: { url: `https://space.bilibili.com/${encodeURIComponent(mid)}`, name, thumbnailUrl } };

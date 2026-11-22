@@ -1,3 +1,4 @@
+- [ ] Verify centralized Bilibili feed-status adaptation: opening an unloaded feed, loading more videos, and partial/completed feed indicators.
 - [ ] Add manual export and restore UI for Qube snapshots and incremental backup chains.
 
 ## Backlog
