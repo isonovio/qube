@@ -1,5 +1,5 @@
 import { testWriter } from "../../../../src/data/library/fixtures.ts";
-import { testLibrary, readAccountStatus } from "../../library.ts";
+import { testLibrary } from "../../library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { itemById } from "../../../../../src/data/library/queries/items.ts";
 import "fake-indexeddb/auto";

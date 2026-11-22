@@ -2,7 +2,7 @@ import { accountLibrary } from "../../../library.ts";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { refreshDynamics } from "../../../../../../integrations/bilibili/app/sync/dynamics/refresh.ts";
-import { normalizeAccountStatus, type BilibiliAccountStatus } from "../../../../../../integrations/bilibili/data/models/account.ts";
+import { type BilibiliAccountStatus } from "../../../../../../integrations/bilibili/data/models/account.ts";
 const now = 1800000000000;
 const day = 86400000;
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };

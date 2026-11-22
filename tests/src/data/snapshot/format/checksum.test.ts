@@ -10,6 +10,7 @@ test("canonical JSON and SHA-256 remain compatible with existing checksums", () 
 test("undefined and sparse array elements hash as null, while undefined object properties are omitted", () => {
     assert.equal(canonical([undefined]), "[null]");
     assert.equal(canonical(new Array(2)), "[null,null]");
+    // eslint-disable-next-line no-sparse-arrays
     assert.equal(canonical({ absent: undefined, nested: [undefined, , { absent: undefined }] }), '{"nested":[null,null,{}]}');
     assert.equal(checksum([undefined]), checksum([null]));
     assert.notEqual(checksum([undefined]), checksum([]));

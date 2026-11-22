@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
-    import type { ItemCardViewModel } from "../../../app/contracts/cards";
+    import type { ItemCardViewModel } from "../../../app/contracts/cards.ts";
     import ItemThumbnail from "./ItemThumbnail.svelte";
     import Control from "../../shared/Control.svelte";
     interface Props {

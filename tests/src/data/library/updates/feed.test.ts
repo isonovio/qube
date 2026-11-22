@@ -2,14 +2,12 @@ import { testWriter } from "../fixtures.ts";
 import { seedItemAndFeeds } from "../../fixtures.ts";
 import { testLibrary } from "../fixtures.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
-import { itemKey } from "../../../../../src/data/models/item.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB } from "idb";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
-import { setItemState } from "../../../../../src/data/library/updates/item.ts";
 import { setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
 
 async function database(context: { after: (fn: () => Promise<void>) => void }) {

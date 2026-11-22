@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { SidebarViewModel } from "../../app/contracts/sidebar";
+    import type { SidebarViewModel } from "../../app/contracts/sidebar.ts";
     import Control from "../shared/Control.svelte";
     import ControlGroup from "../shared/ControlGroup.svelte";
     import FilterButton from "../shared/FilterButton.svelte";

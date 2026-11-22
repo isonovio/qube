@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { QueueHeaderViewModel } from "../../../app/contracts/queue";
+    import type { QueueHeaderViewModel } from "../../../app/contracts/queue.ts";
     import Section from "../../shared/Section.svelte";
     import ControlGroup from "../../shared/ControlGroup.svelte";
     interface Props {

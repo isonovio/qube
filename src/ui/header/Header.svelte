@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { JobViewModel } from "../../app/contracts/dashboard";
-    import type { ControlGroup as ControlGroupModel } from "../../app/contracts/controls";
+    import type { JobViewModel } from "../../app/contracts/dashboard.ts";
+    import type { ControlGroup as ControlGroupModel } from "../../app/contracts/controls.ts";
     import Section from "../shared/Section.svelte";
     import ControlGroup from "../shared/ControlGroup.svelte";
     import ActiveJobs from "./ActiveJobs.svelte";

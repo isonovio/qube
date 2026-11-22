@@ -7,6 +7,12 @@ run = "npm run dev"
 [tasks.check]
 run = "npm run check"
 
+[tasks.lint]
+run = "npm run lint"
+
+[tasks.verify]
+run = "npm run verify"
+
 [tasks.build]
 run = "npm run build"
 

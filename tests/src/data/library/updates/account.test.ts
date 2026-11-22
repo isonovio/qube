@@ -1,7 +1,5 @@
 import { testLibrary } from "../fixtures.ts";
 import { accountKey } from "../../../../../src/data/models/account.ts";
-import { itemKey } from "../../../../../src/data/models/item.ts";
-import { itemRecord } from "../../fixtures.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";

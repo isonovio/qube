@@ -11,6 +11,7 @@ test("snapshot and increment checksums survive JSON normalization and compressed
     const record = {
         collection: "itemRecords" as const,
         id: "video",
+        // eslint-disable-next-line no-sparse-arrays
         value: { nested: [undefined, , { omitted: undefined }], date: new Date("2026-11-15T12:00:00Z"), duration: NaN },
     };
     const first = prepare({ kind: "snapshot", records: [record], previous: null, chainId: chain, now: today })!;

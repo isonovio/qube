@@ -48,7 +48,7 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     assert.equal(saved?.status.state, "watch_later");
     assert.equal(saved?.metadata.title, "New title");
     assert.equal(saved?.metadata.publishedAt, original.metadata.publishedAt);
-    assert.equal((saved?.metadata).parts.complete, true);
+    assert.equal(saved?.metadata.parts.complete, true);
     assert.deepEqual((await readAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
     await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, []), /changed/);
     await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "unknown" }, next, []), /Confirm/);

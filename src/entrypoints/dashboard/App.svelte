@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
-    import { createApp } from "../../app/composition/create-app.svelte";
+    import { createApp } from "../../app/composition/create-app.svelte.ts";
     import Dashboard from "../../ui/Dashboard.svelte";
     const app = createApp();
     onMount(app.start);

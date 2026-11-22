@@ -74,8 +74,8 @@ export function createVirtualGridController<T>(getOptions: () => GridOptions<T>,
     });
 
     $effect(() => {
-        width;
-        columns;
+        void width;
+        void columns;
         if (mounted) untrack(() => virtualizer.measure());
     });
 

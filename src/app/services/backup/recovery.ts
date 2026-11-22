@@ -17,7 +17,8 @@ export async function selectBackupRecovery(storage: () => Promise<Storage>, vali
         try {
             folder = await directory.getDirectoryHandle("Qube backups");
         } catch (error) {
-            if (error instanceof DOMException && error.name === "NotFoundError") throw new Error("Choose the original backup folder containing the Qube backups subfolder.");
+            if (error instanceof DOMException && error.name === "NotFoundError")
+                throw new Error("Choose the original backup folder containing the Qube backups subfolder.", { cause: error });
             throw error;
         }
         const candidate = await prepareFolderRecovery(directoryFiles(folder as DirectoryHandle), await storage(), validators, async () => {

@@ -4,12 +4,12 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 
 - [ ] Verify in Brave after the dead-code removal: the dashboard opens and loads the library, and sidebar filters still select their pages
 - [ ] Add tooling
-    - [ ] ESLint with typescript-eslint, eslint-plugin-svelte and import rules (extensions, ordering, unused)
     - [ ] Replace the regex boundary test with lint or dependency-cruiser rules, and cover `integrations/bilibili` (api → data → app)
     - [ ] One preload for the Svelte module loader instead of the block repeated in seven tests
     - [ ] Path aliases through `package.json` `imports`; verify in the WXT build
     - [ ] `@types/wicg-file-system-access` in place of the hand-rolled picker and handle types
-    - [ ] A single `mise run verify` task (check, test, format:check)
+    - [ ] Import ordering rule, applied once after the path aliases so each import line is rewritten only once
+    - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Separate composite keys from platform IDs
     - [ ] One `identityKey` instead of `itemKey` / `feedKey` / `accountKey`
     - [ ] Branded key types; name parameters `key` versus `id` consistently

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadAllHistory } from "../../../../../../integrations/bilibili/app/sync/history/load-all.ts";
 import { refreshHistory } from "../../../../../../integrations/bilibili/app/sync/history/refresh.ts";
-import type { BilibiliAccountStatus } from "../../../../../../integrations/bilibili/data/models/account.ts";
 async function access() {
     return accountLibrary();
 }

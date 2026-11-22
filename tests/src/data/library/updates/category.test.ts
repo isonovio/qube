@@ -39,7 +39,7 @@ test("category assignment is exclusive, rename retains identity, and removal una
     assert.equal((await db.get("feedRecords", feedKey(feed.identity)))?.status?.categoryId, second.id);
     await renameCategory(testWriter(storage), second.id, "Audio");
     assert.deepEqual(sortedCategories(await storage.snapshot()), [{ id: second.id, name: "Audio" }, first]);
-    const before = ((await db.get("feedRecords", feedKey(feed.identity)))?.status)!;
+    const before = (await db.get("feedRecords", feedKey(feed.identity)))!.status;
     const extended = {
         ...before,
         uploads: {

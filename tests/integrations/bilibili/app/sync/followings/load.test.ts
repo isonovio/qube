@@ -1,9 +1,7 @@
 import { accountLibrary } from "../../../library.ts";
-import { feedKey } from "../../../../../../src/data/models/feed.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadFollowings } from "../../../../../../integrations/bilibili/app/sync/followings/load.ts";
-import type { BilibiliAccountStatus } from "../../../../../../integrations/bilibili/data/models/account.ts";
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
 function page(ids: number[], total: number) {
     return {

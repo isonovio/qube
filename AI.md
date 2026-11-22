@@ -16,7 +16,7 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 
 - Read TODO.md first and follow `~/Files/workspace/specs` (cooperation, typescript, frontend, tooling).
 - Plan first, then implement one small, reviewable checkpoint at a time. Edit only; never stage or commit. The user reviews and commits, and commits mark audited code.
-- Report validation for each checkpoint: `mise run check`, `mise run test`, `mise run format:check`, and `mise run build` when bundling could be affected.
+- Report validation for each checkpoint: `mise run verify` (type check, lint, tests, format check), and `mise run build` when bundling could be affected.
 - Tests are not browser verification. The user verifies behavior in Brave Beta; put pending verification items in TODO.md and remove them once confirmed.
 - A change to a persisted shape (IndexedDB records, snapshot format, backup state) is its own checkpoint, separate from refactors, with the migration approach agreed first.
 - Keep README minimal; give review and preview instructions in chat.
@@ -29,7 +29,9 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 
 | Task           | Command                                                                      |
 | -------------- | ---------------------------------------------------------------------------- |
+| Everything     | `mise run verify` (check, lint, test, format:check, in that order)           |
 | Type check     | `mise run check` (wxt prepare, then svelte-check)                            |
+| Lint           | `mise run lint` (ESLint flat config in `eslint.config.js`)                   |
 | Tests          | `mise run test` (Node test runner with type stripping, `tests/**/*.test.ts`) |
 | Format / check | `mise run format` / `mise run format:check` (Prettier, also covers Markdown) |
 | Build          | `mise run build`, output in `.output/chrome-mv3`                             |
@@ -38,7 +40,8 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 - Load `.output/chrome-mv3` as an unpacked extension in Brave Beta. After rebuilding, reload it at brave://extensions and refresh the dashboard.
 - Folder backups need the File System Access API: enable brave://flags/#file-system-access-api and relaunch.
 - Formatting: four spaces, double quotes, semicolons, trailing commas, print width 180.
-- Imports are relative with explicit `.ts` extensions. There is no linter, CI, or path alias yet (see TODO.md).
+- Imports are relative and name the file with its extension (`.ts`, `.svelte.ts`, `.svelte`); a lint rule enforces this so Node can load any module in tests. There is no CI or path alias yet (see TODO.md).
+- ESLint runs the recommended JavaScript, typescript-eslint and eslint-plugin-svelte rule sets without type information. Local choices: `_`-prefixed names and rest siblings may be unused, empty `catch` blocks are allowed, and `svelte/prefer-svelte-reactivity` is off because the Sets in `.svelte.ts` modules are immutable derived values or deliberate non-reactive bookkeeping. Imports are not yet sorted by a rule.
 
 ## Runtime shape
 

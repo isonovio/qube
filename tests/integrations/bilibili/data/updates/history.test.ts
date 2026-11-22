@@ -1,5 +1,5 @@
 import { testWriter } from "../../../../src/data/library/fixtures.ts";
-import { testLibrary, readAccountStatus } from "../../library.ts";
+import { testLibrary } from "../../library.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
@@ -20,10 +20,6 @@ import { createStorage } from "../../../../../src/data/storage/indexeddb/storage
 import { snapshot } from "../../fixtures.ts";
 import { readItems } from "../../read-items.ts";
 async function applyPage(storage: Storage, accountId: string, page: HistoryPage, previous: BilibiliAccountStatus | null, restart: boolean, fetchedAt: number) {
-    const stored = await readAccountStatus(storage, {
-        id: accountId,
-        integration: "bilibili",
-    });
     const initial: BilibiliAccountStatus = {
         revision: 0,
         history: {
