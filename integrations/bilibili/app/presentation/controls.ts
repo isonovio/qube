@@ -1,6 +1,7 @@
 import type { ControlGroup } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
-import type { BilibiliControl } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
+import { failureMessage } from "#src/app/services/operations/operation.svelte.ts";
+import { type BilibiliControl, bilibiliFailure } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
 import type { FeedVideoControl } from "#integrations/bilibili/app/controls/feed-controller.svelte.ts";
 import type { BilibiliUpStatus } from "#integrations/bilibili/data/models/feed.ts";
 
@@ -9,7 +10,7 @@ export function bilibiliGroups(control: BilibiliControl, available: boolean): re
         {
             id: "bilibili",
             title: "Bilibili",
-            error: control.error,
+            error: bilibiliFailure(control.state),
             controls: [
                 action("refresh", "Refresh updates", () => control.load("refresh"), available),
                 action("recent", "Load history", () => control.load("recent"), available),
@@ -19,19 +20,21 @@ export function bilibiliGroups(control: BilibiliControl, available: boolean): re
             ],
         },
     ];
-    if (control.pending)
+    if (control.state.phase === "confirming") {
+        const { account } = control.state;
         groups.push({
             id: "confirm-account",
             controls: [
                 {
                     kind: "text",
                     id: "account",
-                    text: `Add Bilibili account ${control.pending.name ?? ""} (${control.pending.id}) to this library?`,
+                    text: `Add Bilibili account ${account.name ?? ""} (${account.id}) to this library?`,
                 },
                 action("confirm", "Confirm", control.confirm, available),
                 action("cancel", "Cancel", control.cancel, available),
             ],
         });
+    }
     return groups;
 }
 
@@ -40,7 +43,7 @@ export function feedVideoGroups(status: BilibiliUpStatus, controller: FeedVideoC
     return [
         {
             id: "feed-loading",
-            error: controller.error,
+            error: failureMessage(controller.state),
             controls: [
                 action("latest", "Load latest videos", () => controller.load("latest"), available),
                 action("older", "Load older videos", () => controller.load("older"), available && !!cursor?.nextPage),

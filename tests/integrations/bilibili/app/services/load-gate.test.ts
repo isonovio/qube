@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { runBilibiliLoad } from "#integrations/bilibili/app/services/execution.ts";
-test("Bilibili loading shares one lock and only automatic work skips contention", async (context) => {
+import { createLoadGate } from "#integrations/bilibili/app/services/load-gate.svelte.ts";
+
+test("the load gate admits one load at a time here and shares one lock across tabs", async (context) => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
     let available = false;
     let runs = 0;
@@ -22,19 +23,30 @@ test("Bilibili loading shares one lock and only automatic work skips contention"
         if (previous) Object.defineProperty(globalThis, "navigator", previous);
         else Reflect.deleteProperty(globalThis, "navigator");
     });
+    const gate = createLoadGate();
     const load = async () => {
         runs++;
     };
-    await runBilibiliLoad(load, true);
-    await assert.rejects(runBilibiliLoad(load), /another Qube tab/);
+    await gate.run(load, true);
+    await assert.rejects(gate.run(load), /another Qube tab/);
     assert.equal(runs, 0);
+    assert.equal(gate.busy, false);
     available = true;
-    await runBilibiliLoad(load);
+    let release!: () => void;
+    const first = gate.run(() => new Promise((resolve) => (release = resolve)));
+    assert.equal(gate.busy, true);
+    await gate.run(load);
+    assert.equal(runs, 0);
+    release();
+    await first;
+    assert.equal(gate.busy, false);
+    await gate.run(load);
     assert.equal(runs, 1);
     await assert.rejects(
-        runBilibiliLoad(async () => {
+        gate.run(async () => {
             throw new Error("request failed");
         }),
         /request failed/,
     );
+    assert.equal(gate.busy, false);
 });

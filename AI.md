@@ -239,7 +239,8 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 - Creator uploads run only for the feed that is open: `latest` (page 1, 50 rows, restarts the cursor), `older` (next page at the cursor's page size; cursors saved without one continue at 30), `all`, and `refresh` (from page 1 until it overlaps `headIds`). Writes check `uploads.revision`. Opening a feed page triggers one automatic refresh. Signing keys are fetched once per multi-page operation.
 - Details: `needsMetadata` is true when the thumbnail, publication date or complete part list is missing, or when the last complete fetch is older than 24 hours.
 - Scheduling: while the dashboard is open, a five-minute timer runs `refresh` (history, then followings, then dynamics) if due according to `localStorage["qube:bilibili:refresh"]`. A failed step is reported and the next step still runs; an unknown account stops the run.
-- Exclusion: the Web Lock `qube:bilibili:load` allows one load across tabs (automatic runs skip when it is held; manual ones report an error), and one `busy` flag per runtime is shared by the global control and the open feed's control.
+- Exclusion: one `LoadGate` per runtime (`app/services/load-gate.svelte.ts`) owns it. `gate.run(work, automatic)` ignores a call while this dashboard is already loading and holds the Web Lock `qube:bilibili:load` across tabs; when another tab holds the lock, automatic work is skipped and manual work is rejected with an error. `gate.busy` disables every Bilibili button. The global control and the open feed's control share the gate.
+- Control state: `BilibiliControl.state` is `idle`, `loading { mode }`, `confirming { account, mode, failure }` (the signed-in account awaits approval; confirming approves it and reruns the same mode) or `failed { message }`. Step failures inside a refresh are collected and reported when the run ends. The feed control exposes the shared operation state.
 - Scale: the user follows roughly 630–700 creators. Never sweep per-creator upload lists automatically; global discovery comes from dynamics.
 
 ### Presentation (`app/presentation`)
@@ -271,9 +272,9 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
 
 - The four collections are enumerated by hand in roughly ten modules.
-- The item, category, selection and Bilibili controls and the library service still pair a busy flag with an error string by hand; the export, feed-preference, backup and restore controls use typed states.
-- Some state is still a combination of flags with more than one owner (backup busy and error live in both the service status and the control's action; Bilibili has `busy` + `pending` + `pendingMode` + `error`). New state should be one typed union with one owner.
-- Dependencies are often injected as bags of getter and setter callbacks (`CardContext`, `HeaderContext`, `isBusy` / `setBusy`), which hides the call path. Inject a typed object instead.
+- The item, category and selection controls and the library service still pair a busy flag with an error string by hand; the export, feed-preference, backup, restore and Bilibili controls use typed states.
+- Some state is still a combination of flags with more than one owner (backup busy and error live in both the service status and the control's action; the category control has `editing` + `saving` + `error`). New state should be one typed union with one owner.
+- Dependencies are often injected as bags of getter and setter callbacks (`CardContext`, `HeaderContext`), which hides the call path. Inject a typed object instead.
 - Several functions mix levels of logic in one long body (`normalizeDynamics`, `normalizeHistory`, the sidebar `entries` getter, `prepareRestore`).
 - Bilibili endpoint validation is split between Zod and hand-written checks, with small normalizers (thumbnail URL, BVID pattern, time bounds) duplicated.
 - `refreshDynamics` mixes planning with network calls in one long loop.

@@ -11,6 +11,7 @@ import { loadMetadata } from "./controls/metadata.ts";
 import { needsMetadata } from "./metadata/policy.ts";
 import { bilibiliGroups, feedVideoGroups } from "./presentation/controls.ts";
 import { bilibiliLibrary } from "./presentation/provider.ts";
+import { createLoadGate } from "./services/load-gate.svelte.ts";
 
 export const bilibiliIntegration: IntegrationDefinition = {
     snapshotValidator: bilibiliSnapshotValidator,
@@ -19,21 +20,14 @@ export const bilibiliIntegration: IntegrationDefinition = {
 };
 
 function createRuntime(library: Library, jobs: Jobs): IntegrationRuntime {
-    let busy = $state(false);
     let feed = $state.raw<FeedIdentity | null>(null);
     let feedControl = $state.raw<FeedVideoControl | null>(null);
     let automaticStarted = false;
-    const control = createBilibiliControl(
-        library,
-        jobs,
-        () => busy,
-        (value) => {
-            busy = value;
-        },
-    );
+    const gate = createLoadGate();
+    const control = createBilibiliControl(library, jobs, gate);
     const cleanup = $effect.root(() => {
         $effect(() => {
-            if (!busy && feedControl && !automaticStarted) {
+            if (!gate.busy && feedControl && !automaticStarted) {
                 automaticStarted = true;
                 void feedControl.load("refresh");
             }
@@ -41,7 +35,7 @@ function createRuntime(library: Library, jobs: Jobs): IntegrationRuntime {
     });
     return {
         id: "bilibili",
-        controls: () => bilibiliGroups(control, !busy),
+        controls: () => bilibiliGroups(control, !gate.busy),
         openFeed(next) {
             if (next?.integration !== "bilibili") next = null;
             if ((feed ? feedKey(feed) : null) === (next ? feedKey(next) : null)) {
@@ -51,22 +45,12 @@ function createRuntime(library: Library, jobs: Jobs): IntegrationRuntime {
             feedControl?.dispose();
             feed = next;
             automaticStarted = false;
-            feedControl = next
-                ? createFeedVideoControl(
-                      library,
-                      jobs,
-                      next,
-                      () => busy,
-                      (value) => {
-                          busy = value;
-                      },
-                  )
-                : null;
+            feedControl = next ? createFeedVideoControl(library, jobs, next, gate) : null;
         },
         feedControls(current) {
             if (!feedControl || feedKey(current) !== (feed ? feedKey(feed) : null)) return [];
             const record = savedFeed(library, feedKey(current));
-            return record ? feedVideoGroups(record.status, feedControl, !busy && record.status.followed) : [];
+            return record ? feedVideoGroups(record.status, feedControl, !gate.busy && record.status.followed) : [];
         },
         needsMetadata,
         loadMetadata: (record) => loadMetadata(library, record),

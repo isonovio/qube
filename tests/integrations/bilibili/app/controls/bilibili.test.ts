@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { createJobs } from "#src/app/services/jobs/state.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
-import { createBilibiliControl } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
+import { bilibiliFailure, createBilibiliControl } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
 import { createFeedVideoControl } from "#integrations/bilibili/app/controls/feed-controller.svelte.ts";
+import { createLoadGate } from "#integrations/bilibili/app/services/load-gate.svelte.ts";
+import { bilibiliAccountKey } from "#integrations/bilibili/data/models/account.ts";
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
+import { accountLibrary } from "#tests/integrations/bilibili/library.ts";
 const unusedLibrary: Library = {
     ready: async () => {
         assert.fail("unexpected work");
@@ -21,12 +24,7 @@ test("control owns one timer and cannot restart after disposal", (context) => {
     context.mock.timers.enable({ apis: ["setInterval"] });
     const start = context.mock.method(globalThis, "setInterval");
     const stop = context.mock.method(globalThis, "clearInterval");
-    const control = createBilibiliControl(
-        unusedLibrary,
-        createJobs(),
-        () => false,
-        () => {},
-    );
+    const control = createBilibiliControl(unusedLibrary, createJobs(), createLoadGate());
     control.start();
     control.start();
     assert.equal(start.mock.callCount(), 1);
@@ -63,34 +61,74 @@ test("disposed controls do not begin work when a pending lock callback arrives",
         if (previous) Object.defineProperty(globalThis, "navigator", previous);
         else Reflect.deleteProperty(globalThis, "navigator");
     });
-    let busy = false;
-    const global = createBilibiliControl(
-        unusedLibrary,
-        createJobs(),
-        () => busy,
-        (value) => {
-            busy = value;
-        },
-    );
-    const feed = createFeedVideoControl(
-        unusedLibrary,
-        createJobs(),
-        bilibiliUp("1", "Creator").identity,
-        () => busy,
-        (value) => {
-            busy = value;
-        },
-    );
+    const gate = createLoadGate();
+    const global = createBilibiliControl(unusedLibrary, createJobs(), gate);
+    const feed = createFeedVideoControl(unusedLibrary, createJobs(), bilibiliUp("1", "Creator").identity, gate);
     const globalLoad = global.load("recent");
     global.dispose();
     await grant();
     await globalLoad;
-    assert.equal(global.error, "");
-    assert.equal(busy, false);
+    assert.deepEqual(global.state, { phase: "idle" });
+    assert.equal(gate.busy, false);
     const feedLoad = feed.load("latest");
     feed.dispose();
     await grant();
     await feedLoad;
-    assert.equal(feed.error, "");
-    assert.equal(busy, false);
+    assert.deepEqual(feed.state, { phase: "idle" });
+    assert.equal(gate.busy, false);
+});
+
+function grantLocks(context: TestContext, available: () => boolean = () => true): void {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    Object.defineProperty(globalThis, "navigator", {
+        configurable: true,
+        value: {
+            locks: { request: async (name: string, _options: LockOptions, callback: LockGrantedCallback<void>) => callback(available() ? { name, mode: "exclusive" } : null) },
+        },
+    });
+    context.after(() => {
+        if (previous) Object.defineProperty(globalThis, "navigator", previous);
+        else Reflect.deleteProperty(globalThis, "navigator");
+    });
+}
+
+test("an unapproved account moves the control to confirming, and confirming approves it and resumes the same load", async (context) => {
+    grantLocks(context);
+    let signedIn = true;
+    context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+        if (String(input).includes("history/cursor")) return new Response(JSON.stringify({ code: 0, data: { list: [] } }));
+        return new Response(JSON.stringify(signedIn ? { code: 0, data: { isLogin: true, mid: 7, uname: "Seven" } } : { code: -101 }));
+    });
+    const library = await accountLibrary({}, false);
+    const gate = createLoadGate();
+    const control = createBilibiliControl(library.store, createJobs(), gate);
+    context.after(control.dispose);
+    const loading = control.load("recent");
+    await loading;
+    assert.deepEqual(control.state, { phase: "confirming", account: { id: "7", name: "Seven" }, mode: "recent", failure: null });
+    assert.equal(gate.busy, false);
+    control.cancel();
+    assert.deepEqual(control.state, { phase: "idle" });
+    await control.confirm();
+    assert.equal(library.store.account(bilibiliAccountKey("7")), null);
+    await control.load("recent");
+    await control.confirm();
+    assert.equal(library.store.account(bilibiliAccountKey("7"))?.metadata.name, "Seven");
+    assert.deepEqual(control.state, { phase: "idle" });
+    signedIn = false;
+    await control.load("recent");
+    assert.equal(control.state.phase, "failed");
+    assert.match(bilibiliFailure(control.state), /Sign in to Bilibili/);
+});
+
+test("a load held by another tab is reported for manual work and skipped silently for automatic work", async (context) => {
+    grantLocks(context, () => false);
+    const gate = createLoadGate();
+    const control = createBilibiliControl(unusedLibrary, createJobs(), gate);
+    context.after(control.dispose);
+    await control.load("refresh", true);
+    assert.deepEqual(control.state, { phase: "idle" });
+    await control.load("recent");
+    assert.deepEqual(control.state, { phase: "failed", message: "This operation is running in another Qube tab." });
+    assert.equal(gate.busy, false);
 });
