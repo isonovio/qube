@@ -10,11 +10,10 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 - Qube imports platform state through the user's existing browser session. It does not observe playback, embed a player, run a server, or write anything back to the platform. Videos open on their platform.
 - The user organizes feeds with a priority (1–7 or none) and one optional category, and triages items with one exclusive state.
 - The library is protected by automatic incremental backups to a user-chosen folder, plus manual snapshot export and whole-library restore.
-- Inspiration: Bilibili无限历史记录 and https://pockettube.io/.
 
 ## Working agreement
 
-- Read TODO.md first and follow `~/Files/workspace/specs` (cooperation, typescript, frontend, tooling).
+- Read TODO.md first.
 - Plan first, then implement one small, reviewable checkpoint at a time. Edit only; never stage or commit. The user reviews and commits, and commits mark audited code.
 - Report validation for each checkpoint: `mise run verify` (type check, lint, tests, format check), and `mise run build` when bundling could be affected.
 - Tests are not browser verification. The user verifies behavior in Brave Beta; put pending verification items in TODO.md and remove them once confirmed.
@@ -171,7 +170,6 @@ Where types live: what a factory provides is an explicit interface declared in t
 - Details load automatically: a card within 200 px of the viewport asks the metadata control, which checks the integration's `needsMetadata` and loads through a serialized, deduplicated queue. Visible cards are rechecked every 60 s. A failure stays on the card until Retry.
 - The grid is virtualized by rows (minimum column width 288 px, 16 px gap, three rows of overscan).
 - Header: Library (Refresh), Backup, Snapshot, then integration groups, stacked vertically; active jobs occupy a reserved right-hand column.
-- Visual rules (spacing, borders, tints, control styling) are specified in `~/Files/workspace/specs/frontend.md`.
 
 ## Snapshots, export, restore and backup
 
@@ -285,12 +283,3 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 - `npm test` preloads `tests/svelte-loader.ts` with `--import`. Its hook compiles every `.svelte.ts` module with `svelte/compiler` in server mode, so tests import such modules with ordinary static imports. In server mode `$state` is a plain variable and effects do not run.
 - Browser globals (`document`, `navigator.locks`, `localStorage`, `fetch`) are stubbed by hand per test. There are no component tests for `src/ui`.
 - Modules without a direct test include the queue controller, `createApp`, the virtual grid and the Svelte components.
-
-## References
-
-- History importer precedent: https://github.com/mundane799699/bilibili-history-wxt (inspected at commit aaacfea)
-- Account, history and followings fields: https://github.com/Zero-wyc/ZViewerCLI/blob/main/bilibili.go and https://github.com/yyngfive/bilibili-following/blob/master/following.py
-- WBI signing and creator uploads: https://github.com/NanmiCoder/MediaCrawler/blob/main/media_platform/bilibili/help.py and https://github.com/yi-zhu/bilibili-API/blob/master/docs/user/space.md
-- Dynamics: https://github.com/Yuelioi/bpi-rs/blob/main/src/dynamic/client.rs and https://github.com/PastGone/bilibili_go/blob/master/dynamic.go
-- Video details (pubdate, page and CID identities): https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/bilibili.py
-- Zod Mini: https://zod.dev/packages/mini
