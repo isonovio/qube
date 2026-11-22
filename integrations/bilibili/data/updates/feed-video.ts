@@ -3,7 +3,7 @@ import { feedKey } from "../../../../src/data/models/feed.ts";
 import type { LibraryWriter } from "../../../../src/data/library/updates/records.ts";
 import type { FeedVideoBatch } from "../models/feed-video-batch.ts";
 import type { BilibiliUpStatus } from "../models/feed.ts";
-import { reconcileVideoSnapshot } from "../reconciliation/video/snapshot.ts";
+import { writeVideoSnapshot } from "./item.ts";
 
 export async function applyFeedVideos(library: LibraryWriter, feedId: string, revision: number, page: FeedVideoBatch, refresh?: { headIds: string[] | null }): Promise<void> {
     await library.update(async (records) => {
@@ -39,6 +39,6 @@ export async function applyFeedVideos(library: LibraryWriter, feedId: string, re
             };
             return { ...record!, status: next };
         });
-        for (const snapshot of page.videos) await records.itemMetadata(snapshot.id, (item, itemStatus) => reconcileVideoSnapshot(item, itemStatus, snapshot));
+        for (const snapshot of page.videos) await writeVideoSnapshot(records, snapshot);
     });
 }

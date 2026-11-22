@@ -1,9 +1,17 @@
-import type { LibraryWriter } from "../../../../src/data/library/updates/records.ts";
-import { saveItem } from "../../../../src/data/library/updates/item.ts";
-import { asBilibiliVideoRecord, type BilibiliVideoRecord } from "../models/video-record.ts";
+import { feedKey } from "../../../../src/data/models/feed.ts";
+import type { LibraryWriter, RecordUpdates } from "../../../../src/data/library/updates/records.ts";
+import type { BilibiliVideoRecord } from "../models/video-record.ts";
+import { upFeed } from "../models/feed.ts";
 import type { VideoSnapshot } from "../models/video-snapshot.ts";
 import { reconcileVideoSnapshot } from "../reconciliation/video/snapshot.ts";
 
-export async function saveVideoSnapshot(library: LibraryWriter, snapshot: VideoSnapshot): Promise<BilibiliVideoRecord> {
-    return asBilibiliVideoRecord(await saveItem(library, snapshot.id, (metadata, status) => reconcileVideoSnapshot(metadata, status, snapshot)));
+export function saveVideoSnapshot(library: LibraryWriter, snapshot: VideoSnapshot): Promise<BilibiliVideoRecord> {
+    return library.update((records) => writeVideoSnapshot(records, snapshot));
+}
+
+export async function writeVideoSnapshot(records: RecordUpdates, snapshot: VideoSnapshot): Promise<BilibiliVideoRecord> {
+    const record = await records.item(snapshot.id, (previous) => reconcileVideoSnapshot(previous, snapshot));
+    const creators = new Map(record.metadata.creators.map((creator) => [feedKey(creator.identity), creator]));
+    for (const creator of creators.values()) await records.feedMetadata(upFeed(creator), record.metadata.observation.fetchedAt);
+    return record;
 }

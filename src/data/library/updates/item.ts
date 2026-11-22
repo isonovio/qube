@@ -1,33 +1,6 @@
-import type { LibraryWriter } from "./records.ts";
-import { itemKey } from "../../models/item.ts";
 import { itemStates, type ItemState } from "../../models/item.ts";
-import { feedKey, type AppFeedRecord } from "../../models/feed.ts";
 import type { Storage, WriteAccess } from "../access.ts";
 import type { AppItemRecord } from "../../models/item.ts";
-import { saveFeedMetadata } from "./feed.ts";
-
-export type ItemUpdate = AppItemRecord & { feeds: Pick<AppFeedRecord, "identity" | "metadata">[]; fetchedAt: number };
-
-export async function saveItem(library: LibraryWriter, itemId: string, reconcile: (item: unknown, status: AppItemRecord["status"] | null) => ItemUpdate): Promise<AppItemRecord> {
-    return library.update((records) => records.itemMetadata(itemId, reconcile));
-}
-
-export async function saveItemWithAccess(
-    access: WriteAccess,
-    itemId: string,
-    reconcile: (item: unknown, status: AppItemRecord["status"] | null) => ItemUpdate,
-): Promise<AppItemRecord> {
-    const previous = await access.loadItemRecord(itemId);
-    const update = reconcile(previous?.metadata ?? null, previous?.status ?? null);
-    if (itemKey(update.identity) !== itemId) throw new Error("Reconciled item identity must match the requested item.");
-    if (!Number.isSafeInteger(update.fetchedAt) || update.fetchedAt < 0) throw new Error("Invalid metadata timestamp.");
-    const record = { identity: update.identity, metadata: update.metadata, status: update.status };
-    await access.saveItemRecord(record);
-    for (const feed of new Map(update.feeds.map((feed) => [feedKey(feed.identity), feed])).values()) {
-        await saveFeedMetadata(access, feed, update.fetchedAt);
-    }
-    return record;
-}
 
 async function setItemStateWithAccess(access: WriteAccess, itemId: string, state: ItemState): Promise<AppItemRecord["status"]> {
     const record = await access.loadItemRecord(itemId);

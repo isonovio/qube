@@ -4,14 +4,12 @@ import { accountKey } from "../../models/account.ts";
 import { feedKey, type AppFeedRecord } from "../../models/feed.ts";
 import { itemKey, type AppItemRecord } from "../../models/item.ts";
 import { saveFeedMetadata } from "./feed.ts";
-import { saveItemWithAccess, type ItemUpdate } from "./item.ts";
 
 export interface RecordUpdates {
     accounts(): Promise<AppAccountRecord[]>;
     item<R extends AppItemRecord>(id: string, reconcile: (previous: AppItemRecord | null) => R | Promise<R>): Promise<R>;
     feed(id: string, reconcile: (previous: AppFeedRecord | null) => AppFeedRecord | Promise<AppFeedRecord>): Promise<AppFeedRecord>;
     account(identity: AccountIdentity, reconcile: (previous: AppAccountRecord | null) => AppAccountRecord | Promise<AppAccountRecord>): Promise<AppAccountRecord>;
-    itemMetadata(id: string, reconcile: (metadata: unknown, status: AppItemRecord["status"] | null) => ItemUpdate): Promise<AppItemRecord>;
     feedMetadata(feed: Pick<AppFeedRecord, "identity" | "metadata">, fetchedAt: number, onlyMissing?: boolean): Promise<void>;
 }
 
@@ -45,7 +43,6 @@ function recordUpdates(access: WriteAccess): RecordUpdates {
             await access.saveAccountRecord(record);
             return record;
         },
-        itemMetadata: (id, reconcile) => saveItemWithAccess(access, id, reconcile),
         async feedMetadata(feed, fetchedAt, onlyMissing = false) {
             if (!onlyMissing || !(await access.loadFeed(feedKey(feed.identity)))) await saveFeedMetadata(access, feed, fetchedAt);
         },

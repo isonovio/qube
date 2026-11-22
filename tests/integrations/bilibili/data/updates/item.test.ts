@@ -1,3 +1,4 @@
+import { seedItemAndFeeds } from "../../../../src/data/fixtures.ts";
 import { testLibrary } from "../../../../src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
@@ -5,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { videoKey } from "../../../../../integrations/bilibili/data/models/video.ts";
 import { saveVideoSnapshot } from "../../../../../integrations/bilibili/data/updates/item.ts";
-import { saveItem, setItemState, setItemStates } from "../../../../../src/data/library/updates/item.ts";
+import { setItemState, setItemStates } from "../../../../../src/data/library/updates/item.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { itemKey } from "../../../../../src/data/models/item.ts";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
@@ -140,7 +141,7 @@ function update() {
 test("records retain flavor fields after closing and reopening the database", async (context) => {
     const db = await database(context);
     const expected = update();
-    await saveItem(await testLibrary(createStorage(db)), itemKey(expected.identity), () => expected);
+    await seedItemAndFeeds(await testLibrary(createStorage(db)), expected);
     const name = db.name;
     db.close();
     const reopened = await openLibrary(name);
@@ -153,11 +154,11 @@ test("records retain flavor fields after closing and reopening the database", as
 test("failure after writes rolls back every store, including previous relationships", async (context) => {
     const db = await database(context);
     const first = update();
-    await saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => first);
+    await seedItemAndFeeds(await testLibrary(createStorage(db)), first);
     const stores = ["itemRecords", "feedRecords"] as const;
     const before = await Promise.all(stores.map((store) => db.getAll(store)));
     await assert.rejects(
-        saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => ({
+        seedItemAndFeeds(await testLibrary(createStorage(db)), {
             ...first,
             fetchedAt: 400,
             status: { ...first.status, state: "watched" },
@@ -165,7 +166,7 @@ test("failure after writes rolls back every store, including previous relationsh
                 { ...first.feeds[0]!, identity: { integration: "example", id: "new" } },
                 { ...first.feeds[0]!, identity: { integration: "example", id: "" } },
             ],
-        })),
+        }),
         /Invalid feed identity/,
     );
     assert.deepEqual(await Promise.all(stores.map((store) => db.getAll(store))), before);
@@ -173,7 +174,7 @@ test("failure after writes rolls back every store, including previous relationsh
 test("concurrent state changes are exclusive and preserve current status extensions", async (context) => {
     const db = await database(context);
     const first = update();
-    await saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => first);
+    await seedItemAndFeeds(await testLibrary(createStorage(db)), first);
     const secondConnection = await openLibrary(db.name);
     context.after(() => secondConnection.close());
     await Promise.all([setItemState(createStorage(db), itemKey(first.identity), "watched"), setItemState(createStorage(secondConnection), itemKey(first.identity), "unwatched")]);
@@ -214,7 +215,7 @@ test("bulk state changes are exclusive, deduplicated and preserve unselected rec
     const db = await database(context);
     const storage = createStorage(db);
     const first = update();
-    await saveItem(await testLibrary(storage), itemKey(first.identity), () => first);
+    await seedItemAndFeeds(await testLibrary(storage), first);
     const second = {
         ...first,
         identity: { ...first.identity, id: "second" },
@@ -225,8 +226,8 @@ test("bulk state changes are exclusive, deduplicated and preserve unselected rec
         identity: { ...first.identity, id: "outside" },
         status: { ...first.status },
     };
-    await saveItem(await testLibrary(storage), itemKey(second.identity), () => second);
-    await saveItem(await testLibrary(storage), itemKey(outside.identity), () => outside);
+    await seedItemAndFeeds(await testLibrary(storage), second);
+    await seedItemAndFeeds(await testLibrary(storage), outside);
     for (const state of ["watched", "watch_later", "ignored"] as const) {
         await setItemStates(storage, [itemKey(first.identity), itemKey(first.identity), itemKey(second.identity)], state);
         assert.deepEqual((await db.get("itemRecords", itemKey(first.identity)))?.status, {
@@ -247,7 +248,7 @@ test("a missing item rolls back the entire bulk status change", async (context) 
     const db = await database(context);
     const storage = createStorage(db);
     const first = update();
-    await saveItem(await testLibrary(storage), itemKey(first.identity), () => first);
+    await seedItemAndFeeds(await testLibrary(storage), first);
     await assert.rejects(setItemStates(storage, [itemKey(first.identity), "missing"], "watched"), /not saved/);
     assert.deepEqual((await db.get("itemRecords", itemKey(first.identity)))?.status, first.status);
 });
@@ -287,4 +288,30 @@ test("first complete details preserve a watched choice made while metadata was i
         };
         assert.equal((await saveVideoSnapshot(await testLibrary(storage), added)).status.state, "unwatched");
     }
+});
+
+test("creator persistence failure rolls back the reconciled video and all creator changes", async (context) => {
+    const db = await database(context);
+    const library = await testLibrary(createStorage(db));
+    await saveVideoSnapshot(library, snapshot());
+    const before = await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.get("metadata", "revision")]);
+    const next = snapshot(2000);
+    next.metadata.title = "Updated";
+    next.creators[0]!.metadata.name = "Updated creator";
+    next.creators.push({ identity: { integration: "bilibili", id: "20" }, metadata: { name: "Second", url: "https://space.bilibili.com/20", thumbnailUrl: null } });
+    const failing: import("../../../../../src/data/library/updates/records.ts").LibraryWriter = {
+        update: (operation) =>
+            library.update((records) =>
+                operation({
+                    ...records,
+                    async feedMetadata(feed, fetchedAt, onlyMissing) {
+                        if (feed.identity.id === "20") throw new Error("Creator write failed");
+                        await records.feedMetadata(feed, fetchedAt, onlyMissing);
+                    },
+                }),
+            ),
+    };
+    await assert.rejects(saveVideoSnapshot(failing, next), /Creator write failed/);
+    assert.deepEqual(await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.get("metadata", "revision")]), before);
+    assert.equal(library.item(next.id)?.metadata && (library.item(next.id)!.metadata as { title: string }).title, "Video");
 });

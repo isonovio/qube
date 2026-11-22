@@ -1,3 +1,4 @@
+import { seedItemAndFeeds } from "../../fixtures.ts";
 import { testLibrary } from "../fixtures.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { itemKey } from "../../../../../src/data/models/item.ts";
@@ -7,7 +8,7 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
 import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
-import { saveItem, setItemState } from "../../../../../src/data/library/updates/item.ts";
+import { setItemState } from "../../../../../src/data/library/updates/item.ts";
 import { setFeedPreferences } from "../../../../../src/data/library/updates/feed.ts";
 import { sortedFeeds } from "../../../../../src/data/library/queries/feeds.ts";
 
@@ -55,7 +56,7 @@ test("repeated saves deduplicate feeds and preserve feed preferences", async (co
     const db = await database(context);
     const first = update();
     first.feeds.push(first.feeds[0]!);
-    await saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => first);
+    await seedItemAndFeeds(await testLibrary(createStorage(db)), first);
     const feedId = feedKey(first.feeds[0]!.identity);
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         metadataFetchedAt: 200,
@@ -77,10 +78,10 @@ test("repeated saves deduplicate feeds and preserve feed preferences", async (co
         priority: 2,
         categoryId: "coding",
     });
-    await saveItem(await testLibrary(createStorage(db)), itemKey(first.identity), () => ({
+    await seedItemAndFeeds(await testLibrary(createStorage(db)), {
         ...first,
         fetchedAt: 300,
-    }));
+    });
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         ...extended,
         metadataFetchedAt: 300,
@@ -104,11 +105,11 @@ test("older metadata for a shared feed cannot overwrite its newer name", async (
     const db = await database(context);
     const newer = update();
     newer.fetchedAt = 500;
-    await saveItem(await testLibrary(createStorage(db)), itemKey(newer.identity), () => newer);
+    await seedItemAndFeeds(await testLibrary(createStorage(db)), newer);
     const older = update();
     older.identity.id = "2";
     older.feeds[0]!.metadata.name = "Old name";
-    await saveItem(await testLibrary(createStorage(db)), itemKey(older.identity), () => older);
+    await seedItemAndFeeds(await testLibrary(createStorage(db)), older);
     assert.equal(await db.count("itemRecords"), 2);
     assert.deepEqual((await db.get("feedRecords", feedKey(newer.feeds[0]!.identity)))?.metadata, newer.feeds[0]!.metadata);
 });
@@ -117,7 +118,7 @@ test("partial preference edits preserve concurrent follow changes and preserve c
     const db = await database(context);
     const first = update();
     const storage = createStorage(db);
-    await saveItem(await testLibrary(storage), itemKey(first.identity), () => first);
+    await seedItemAndFeeds(await testLibrary(storage), first);
     const feedId = feedKey(first.feeds[0]!.identity);
     await Promise.all([
         setFeedPreferences(storage, { feedId, followed: true }),
@@ -150,7 +151,7 @@ test("saved creators retain metadata and status across reopen", async (context) 
     const source = update();
     const feed = source.feeds[0]!;
     const key = feedKey(feed.identity);
-    await saveItem(await testLibrary(storage), itemKey(source.identity), () => source);
+    await seedItemAndFeeds(await testLibrary(storage), source);
     await setFeedPreferences(storage, { feedId: key, priority: 2, categoryId: "coding" });
     const name = db.name;
     db.close();
@@ -172,8 +173,8 @@ test("identical local feed ids from different integrations remain isolated", asy
     const second = update();
     second.identity.integration = "other";
     second.feeds[0]!.identity.integration = "other";
-    await saveItem(await testLibrary(storage), itemKey(first.identity), () => first);
-    await saveItem(await testLibrary(storage), itemKey(second.identity), () => second);
+    await seedItemAndFeeds(await testLibrary(storage), first);
+    await seedItemAndFeeds(await testLibrary(storage), second);
     const firstKey = feedKey(first.feeds[0]!.identity);
     const secondKey = feedKey(second.feeds[0]!.identity);
     await setFeedPreferences(storage, { feedId: firstKey, followed: true, priority: 7 });

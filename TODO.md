@@ -1,9 +1,12 @@
-- [ ] Verify library-driven Bilibili jobs in Brave: startup/manual/periodic refresh, history/followings/dynamics and feed pagination, account confirmation, metadata loading while changing item state, cancellation/errors, and committed updates reaching the queue and backups.
+- [ ] Verify aggregate writes in Brave: metadata enrichment preserves manual item states and feed preferences; history/dynamics/feed pages still save videos, creators and cursors correctly.
+- [ ] Simplification step 2 — make feed presentation one-way; pass identities to integration controls and query source records from the library.
+- [ ] Simplification step 3 — use one shared derived playback view instead of splitting and rejoining metadata/status arrays.
+- [ ] Simplification step 4 — simplify fetched input shapes and pilot schema validation on one endpoint; compare readability, behavior preservation and bundle impact.
+- [ ] Simplification step 5 — extend boundary validation where the pilot helps, remove obsolete DTOs/wrappers, and standardize remaining core write callers on LibraryWriter.
 - [ ] Add manual export and restore UI for Qube snapshots and incremental backup chains.
 
 ## Backlog
 
-- [ ] Audit the repository for third-party packages that could simplify code and improve maintainability, including a validation library for runtime schemas and backup validation.
 - [ ] Establish completed-part and replay semantics for multipart videos and implement automatic whole-video completion.
 - [ ] Investigate YouTube and Nebula integrations separately.
 - [ ] Investigate richer feed types and additional video formats.
