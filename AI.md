@@ -1,5 +1,13 @@
 # Qube — AI context
 
+## Deleted backup destination recovery (2026-11-21)
+
+- A deleted saved handle could make isSameEntry throw during explicit folder selection. Reselecting a surviving parent also retained its old checkpoint even if the Qube backups subfolder or checkpoint file was deleted. Reconnect previously only requested permission and retried the same broken chain.
+- `app/services/backup/selection.ts` validates the newly selected destination before saving connection state. An intact same-folder checkpoint preserves the chain. NotFoundError from comparing the old handle or reading its checkpoint causes explicit selection to create a new chain with no checkpoint. Other validation/permission/corruption failures propagate without replacing persisted connection state. Files are not deleted.
+- Reconnect now reruns this same selection validation after obtaining permission. A surviving parent with missing backup files can start a fresh full snapshot; a deleted parent requires Change folder. Automatic background failures never reset the chain silently.
+- Shared error formatting explains missing folder/file errors and directs the user to Change folder. The service's existing retry schedule and queue invalidation are retained; folder selection remains under the backup lock.
+- All 268 tests and type checking pass, including deleted handles, missing checkpoints, intact chain reuse, invalid destination, denied permission and corrupt checkpoint rejection. Formatting and production build are checked; Brave behavior verification is in TODO.md.
+
 ## Backup-folder recovery — checkpoint 6 (2026-11-21)
 
 - The user verified an export–restore roundtrip. Removed single-file restore verification from TODO.md.

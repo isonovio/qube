@@ -1,3 +1,4 @@
+import { backupErrorMessage } from "../../services/backup/errors.ts";
 import type { BackupActions } from "../../contracts/backup.ts";
 import { setJob } from "../../services/jobs/state.svelte.ts";
 import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus, type BackupService } from "../../services/backup/service";
@@ -41,7 +42,7 @@ export function createBackupControl(): BackupActions & { start(): void; dispose(
             await selectBackupDirectory(directory);
             service?.request();
         } catch (cause) {
-            if (!(cause instanceof DOMException && cause.name === "AbortError")) error = cause instanceof Error ? cause.message : "Could not select backup folder.";
+            if (!(cause instanceof DOMException && cause.name === "AbortError")) error = backupErrorMessage(cause, "Could not select backup folder.");
         } finally {
             working = false;
         }
@@ -58,9 +59,10 @@ export function createBackupControl(): BackupActions & { start(): void; dispose(
                 })) !== "granted"
             )
                 throw new Error("Write permission was not granted.");
+            await selectBackupDirectory(status.directory);
             service?.request();
         } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not reconnect.";
+            error = backupErrorMessage(cause, "Could not reconnect.");
         } finally {
             working = false;
         }

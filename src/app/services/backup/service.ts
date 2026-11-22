@@ -1,3 +1,5 @@
+import { prepareBackupDirectory } from "./selection.ts";
+import { backupErrorMessage } from "./errors.ts";
 import { backupLockName } from "./lock.ts";
 import { openBackupFiles } from "./directory.ts";
 import type { BackupPlanner } from "./models/plan.ts";
@@ -19,17 +21,7 @@ export type BackupStatus = {
 
 export async function selectBackupDirectory(directory: DirectoryHandle): Promise<void> {
     await navigator.locks.request(backupLockName, async () => {
-        const previous = await loadBackupState();
-        if (previous && (await directory.isSameEntry(previous.directory))) {
-            await saveBackupState({ ...previous, directory });
-        } else {
-            await saveBackupState({
-                directory,
-                chainId: crypto.randomUUID(),
-                checkpoint: null,
-                lastSavedAt: null,
-            });
-        }
+        await saveBackupState(await prepareBackupDirectory(directory, await loadBackupState()));
     });
 }
 
@@ -114,7 +106,7 @@ export function startBackups(changed: (status: BackupStatus) => void): BackupSer
             planner?.stop();
             planner = undefined;
             publish({
-                error: cause instanceof Error ? cause.message : "Backup failed. Changes will be retried.",
+                error: backupErrorMessage(cause, "Backup failed. Changes will be retried."),
             });
         } finally {
             running = false;
