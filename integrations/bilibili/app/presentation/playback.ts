@@ -1,4 +1,4 @@
-import type { PlaybackView, PlaybackSegmentView } from "#src/app/contracts/playback.ts";
+import type { PlaybackSegmentView, PlaybackView } from "#src/app/contracts/playback.ts";
 import { isPartComplete } from "#integrations/bilibili/data/models/part-completion.ts";
 import type { BilibiliVideoMetadata, BilibiliVideoStatus, PlaybackEvidence } from "#integrations/bilibili/data/models/video.ts";
 function duration(value: number | null | undefined): number | null {

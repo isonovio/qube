@@ -1,5 +1,6 @@
 import { request } from "#integrations/bilibili/api/transport/request.ts";
 import { object } from "#integrations/bilibili/api/transport/response.ts";
+
 import type { BilibiliSession } from "./session.ts";
 
 export function normalizeAccount(payload: unknown): BilibiliSession {

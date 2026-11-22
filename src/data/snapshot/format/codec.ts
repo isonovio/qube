@@ -1,4 +1,5 @@
 import type { SnapshotFile } from "#src/data/snapshot/models/file.ts";
+
 import { validateSnapshotFile } from "./validation.ts";
 
 export async function encodeSnapshot(file: SnapshotFile): Promise<Blob> {

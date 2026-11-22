@@ -1,6 +1,6 @@
+import type { VideoDetails } from "#integrations/bilibili/api/schemas/video.ts";
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
-import type { VideoDetails } from "#integrations/bilibili/api/schemas/video.ts";
 
 function thumbnail(value: string | null): string | null {
     if (!value) return null;

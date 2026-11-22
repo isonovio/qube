@@ -1,13 +1,13 @@
-import { applyFollowedFeeds } from "#integrations/bilibili/data/updates/followings.ts";
-import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { feedKey } from "#src/data/models/feed.ts";
-import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
 import { fetchFollowedFeedPage } from "#integrations/bilibili/api/adapters/followings/page.ts";
+import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
 import { type BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
+import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
 import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
-import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
+import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
+import { applyFollowedFeeds } from "#integrations/bilibili/data/updates/followings.ts";
 
 export async function loadFollowings(
     library: Library,

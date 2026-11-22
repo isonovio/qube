@@ -1,12 +1,13 @@
-import { bilibiliIntegration } from "#integrations/bilibili/app/runtime.svelte.ts";
-import type { Library } from "#src/data/library/library.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import { bilibiliUp, createUploadsStatus, type BilibiliFeedRecord } from "#integrations/bilibili/data/models/feed.ts";
-import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
+
+import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { bilibiliIntegration } from "#integrations/bilibili/app/runtime.svelte.ts";
+import { type BilibiliFeedRecord, bilibiliUp, createUploadsStatus } from "#integrations/bilibili/data/models/feed.ts";
 const root = path.resolve(import.meta.dirname, "../../../..");
 const integration = path.join(root, "integrations/bilibili");
 test("Bilibili dependencies preserve model, transport, persistence, and application boundaries", async () => {

@@ -1,5 +1,5 @@
+import { elementScroll, observeElementOffset, observeElementRect, type VirtualItem, Virtualizer } from "@tanstack/virtual-core";
 import { onMount, untrack } from "svelte";
-import { Virtualizer, elementScroll, observeElementOffset, observeElementRect, type VirtualItem } from "@tanstack/virtual-core";
 
 export const gridGap = 16;
 export const gridMinColumnWidth = 288;

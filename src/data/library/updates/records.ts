@@ -1,9 +1,10 @@
-import type { FeedCategory } from "#src/data/models/feed-category.ts";
 import type { Storage, WriteAccess } from "#src/data/library/access.ts";
 import type { AccountIdentity, AppAccountRecord } from "#src/data/models/account.ts";
 import { accountKey } from "#src/data/models/account.ts";
-import { feedKey, type AppFeedRecord } from "#src/data/models/feed.ts";
-import { itemKey, type AppItemRecord } from "#src/data/models/item.ts";
+import { type AppFeedRecord, feedKey } from "#src/data/models/feed.ts";
+import type { FeedCategory } from "#src/data/models/feed-category.ts";
+import { type AppItemRecord, itemKey } from "#src/data/models/item.ts";
+
 import { saveFeedMetadata } from "./feed.ts";
 
 export interface RecordUpdates {

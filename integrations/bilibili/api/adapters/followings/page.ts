@@ -1,6 +1,6 @@
-import { bilibiliUp, type BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
 import { fetchFollowings } from "#integrations/bilibili/api/endpoints/followings.ts";
 import type { FollowingsResponse } from "#integrations/bilibili/api/schemas/followings.ts";
+import { type BilibiliCreator, bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 
 export function followedFeedPage(page: FollowingsResponse): { feeds: BilibiliCreator[]; total: number } {
     return {

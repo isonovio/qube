@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { prepare } from "#src/app/services/backup/planning/prepare.ts";
-import { recordKey } from "#src/data/snapshot/models/record.ts";
 import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
-import { chain, today, tomorrow, item, state, snapshot } from "#tests/src/app/services/backup/fixtures.ts";
+import { recordKey } from "#src/data/snapshot/models/record.ts";
+import { chain, item, snapshot, state, today, tomorrow } from "#tests/src/app/services/backup/fixtures.ts";
 
 test("explicit deltas omit unchanged records and replay updates and deletions exactly", () => {
     const first = snapshot();

@@ -1,8 +1,8 @@
+import type { BackupActions } from "#src/app/contracts/backup.ts";
 import { browseBackupDirectory } from "#src/app/services/backup/directory.ts";
 import { backupErrorMessage } from "#src/app/services/backup/errors.ts";
-import type { BackupActions } from "#src/app/contracts/backup.ts";
+import { type BackupService, type BackupStatus, clearOldBackups, disconnectBackupDirectory, selectBackupDirectory, startBackups } from "#src/app/services/backup/service.ts";
 import { setJob } from "#src/app/services/jobs/state.svelte.ts";
-import { startBackups, selectBackupDirectory, disconnectBackupDirectory, clearOldBackups, type BackupStatus, type BackupService } from "#src/app/services/backup/service.ts";
 import { chooseDirectory, folderPickerAvailable } from "#src/data/filesystem/directory.ts";
 
 export function createBackupControl(): BackupActions & { start(): void; dispose(): void } {

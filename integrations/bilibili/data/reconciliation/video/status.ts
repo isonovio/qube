@@ -1,5 +1,5 @@
-import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
 import { isPartComplete } from "#integrations/bilibili/data/models/part-completion.ts";
+import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
 import type { BilibiliPart, BilibiliVideoMetadata, BilibiliVideoStatus, PlaybackEvidence } from "#integrations/bilibili/data/models/video.ts";
 
 function validTime(value: number | null): value is number {

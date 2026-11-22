@@ -1,10 +1,13 @@
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { disconnectBackupDirectory } from "#src/app/services/backup/service.ts";
+
 import { loadBackupState, saveBackupState } from "#src/app/services/backup/indexeddb/state.ts";
 import { backupLockName } from "#src/app/services/backup/lock.ts";
+import { disconnectBackupDirectory } from "#src/app/services/backup/service.ts";
 
 test("disconnect waits for the backup lock then forgets connection state, including any in-flight save", async (context) => {
     await deleteDB("qube-backup");

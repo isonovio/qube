@@ -1,15 +1,18 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { itemRecord } from "#tests/src/data/fixtures.ts";
-import { itemKey } from "#src/data/models/item.ts";
+
 import { itemById } from "#src/data/library/queries/items.ts";
+import { setItemState } from "#src/data/library/updates/item.ts";
+import { itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
-import { setItemState } from "#src/data/library/updates/item.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
+import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 
 test("the same local ID in two integrations remains independent; a mismatched reconciliation cannot replace another identity", async () => {
     const name = `identity-${crypto.randomUUID()}`;

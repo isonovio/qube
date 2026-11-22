@@ -1,4 +1,5 @@
 import { registerHooks, stripTypeScriptTypes } from "node:module";
+
 import { compileModule } from "svelte/compiler";
 
 registerHooks({

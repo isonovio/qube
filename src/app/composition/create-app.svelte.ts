@@ -1,26 +1,27 @@
-import { selectBackupRecovery } from "#src/app/services/backup/recovery.ts";
-import { createRestoreControl } from "#src/app/controls/restore/control.svelte.ts";
-import { selectSnapshotRestore } from "#src/app/services/restore/snapshot.ts";
-import { createExportControl } from "#src/app/controls/export/control.svelte.ts";
-import { createSnapshotExport } from "#src/app/services/export/snapshot.ts";
-import { snapshotGroup } from "#src/app/presentation/header/snapshot.ts";
-import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
-import { libraryStorage, configureRecordMigrations } from "#src/app/services/storage/connection.ts";
-import { integrationDefinitions } from "./integrations.ts";
-import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
-import { createLibraryService } from "#src/app/services/library/state.svelte.ts";
-import { createItemControls } from "#src/app/controls/items/state.svelte.ts";
-import { createFeedControls } from "#src/app/controls/feeds/preferences.svelte.ts";
-import { createMetadataControl } from "#src/app/controls/metadata/control.ts";
-import { watchActiveFeed } from "#src/app/controls/feeds/active.svelte.ts";
-import { createBackupControl } from "#src/app/controls/backup/control.svelte.ts";
-import { startStorageNotifications } from "#src/app/services/storage/notifications.ts";
-import { jobs } from "#src/app/services/jobs/state.svelte.ts";
-import { createQueueController } from "#src/app/presentation/queue/controller.svelte.ts";
-import { createSidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
-import { backupGroup } from "#src/app/presentation/header/backup.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { DashboardController } from "#src/app/contracts/dashboard.ts";
+import { createBackupControl } from "#src/app/controls/backup/control.svelte.ts";
+import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
+import { createExportControl } from "#src/app/controls/export/control.svelte.ts";
+import { watchActiveFeed } from "#src/app/controls/feeds/active.svelte.ts";
+import { createFeedControls } from "#src/app/controls/feeds/preferences.svelte.ts";
+import { createItemControls } from "#src/app/controls/items/state.svelte.ts";
+import { createMetadataControl } from "#src/app/controls/metadata/control.ts";
+import { createRestoreControl } from "#src/app/controls/restore/control.svelte.ts";
+import { backupGroup } from "#src/app/presentation/header/backup.ts";
+import { snapshotGroup } from "#src/app/presentation/header/snapshot.ts";
+import { createQueueController } from "#src/app/presentation/queue/controller.svelte.ts";
+import { createSidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
+import { selectBackupRecovery } from "#src/app/services/backup/recovery.ts";
+import { createSnapshotExport } from "#src/app/services/export/snapshot.ts";
+import { jobs } from "#src/app/services/jobs/state.svelte.ts";
+import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
+import { createLibraryService } from "#src/app/services/library/state.svelte.ts";
+import { selectSnapshotRestore } from "#src/app/services/restore/snapshot.ts";
+import { configureRecordMigrations, libraryStorage } from "#src/app/services/storage/connection.ts";
+import { startStorageNotifications } from "#src/app/services/storage/notifications.ts";
+
+import { integrationDefinitions } from "./integrations.ts";
 
 export function createApp(): DashboardController {
     configureRecordMigrations(integrationDefinitions.flatMap((definition) => (definition.recordMigration ? [definition.recordMigration] : [])));

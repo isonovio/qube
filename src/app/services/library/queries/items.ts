@@ -1,6 +1,6 @@
 import type { ItemFilter } from "#src/app/contracts/item-filter.ts";
-import { itemKey } from "#src/data/models/item.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
+import { itemKey } from "#src/data/models/item.ts";
 
 export function filterItems(items: readonly ItemView[], ...filters: readonly ItemFilter[]): ItemView[] {
     return items.filter((item) => filters.every((filter) => filter.matches(item)));

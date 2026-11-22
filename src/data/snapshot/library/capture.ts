@@ -1,9 +1,9 @@
 import type { Storage } from "#src/data/library/access.ts";
+import type { CommittedUpdate } from "#src/data/library/changes.ts";
+import type { LibraryCollections } from "#src/data/library/collections.ts";
 import { accountKey } from "#src/data/models/account.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
-import type { LibraryCollections } from "#src/data/library/collections.ts";
-import type { CommittedUpdate } from "#src/data/library/changes.ts";
 import { recordKey, type SnapshotRecord } from "#src/data/snapshot/models/record.ts";
 
 export function snapshotRecords(library: LibraryCollections): SnapshotRecord[] {

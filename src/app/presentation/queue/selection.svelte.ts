@@ -1,9 +1,9 @@
-import { filterItems } from "#src/app/services/library/queries/items.ts";
-import { selectedItemsFilter } from "#src/app/services/library/filters/selected.ts";
-import { itemKey } from "#src/data/models/item.ts";
-import type { ItemView } from "#src/app/contracts/library.ts";
-import type { ItemState } from "#src/data/models/item.ts";
 import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { ItemView } from "#src/app/contracts/library.ts";
+import { selectedItemsFilter } from "#src/app/services/library/filters/selected.ts";
+import { filterItems } from "#src/app/services/library/queries/items.ts";
+import type { ItemState } from "#src/data/models/item.ts";
+import { itemKey } from "#src/data/models/item.ts";
 
 export interface SelectionController {
     readonly selecting: boolean;

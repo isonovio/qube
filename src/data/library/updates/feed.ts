@@ -1,6 +1,7 @@
-import type { LibraryWriter } from "./records.ts";
-import { createFeedStatus, feedKey, type AppFeedRecord, type FeedStatus } from "#src/data/models/feed.ts";
 import type { WriteAccess } from "#src/data/library/access.ts";
+import { type AppFeedRecord, createFeedStatus, feedKey, type FeedStatus } from "#src/data/models/feed.ts";
+
+import type { LibraryWriter } from "./records.ts";
 
 export async function saveFeedMetadata(access: WriteAccess, feed: Pick<AppFeedRecord, "identity" | "metadata">, fetchedAt: number): Promise<void> {
     if (!feed.identity.integration || !feed.identity.id) throw new Error("Invalid feed identity.");

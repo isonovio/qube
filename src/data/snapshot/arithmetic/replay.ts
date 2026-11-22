@@ -1,6 +1,6 @@
+import { checksum } from "#src/data/snapshot/format/checksum.ts";
 import type { SnapshotFile } from "#src/data/snapshot/models/file.ts";
 import { recordKey, type SnapshotRecord } from "#src/data/snapshot/models/record.ts";
-import { checksum } from "#src/data/snapshot/format/checksum.ts";
 
 export function replayChain(files: SnapshotFile[]): SnapshotRecord[] {
     const records = new Map<string, SnapshotRecord>();

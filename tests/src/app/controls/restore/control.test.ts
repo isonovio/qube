@@ -1,7 +1,8 @@
-import { chooseFile } from "#src/data/filesystem/file.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { createRestoreControl } from "#src/app/controls/restore/control.svelte.ts";
+import { chooseFile } from "#src/data/filesystem/file.ts";
 
 test("restore selection, cancellation, confirmation and retry keep writes explicit and reload only after success", async (context) => {
     let choose = true;

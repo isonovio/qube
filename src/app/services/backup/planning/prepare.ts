@@ -1,6 +1,7 @@
 import type { BackupPlan, PlanRequest } from "#src/app/services/backup/models/plan.ts";
-import { prepareSnapshot } from "./snapshot.ts";
+
 import { prepareIncrement } from "./increment.ts";
+import { prepareSnapshot } from "./snapshot.ts";
 
 export function prepare(input: PlanRequest): BackupPlan | null {
     return input.kind === "snapshot"

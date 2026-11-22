@@ -1,15 +1,16 @@
-import { prepareBackupDirectory } from "./selection.ts";
-import { backupErrorMessage } from "./errors.ts";
-import { backupLockName } from "./lock.ts";
-import { openBackupFiles } from "./directory.ts";
-import type { BackupPlanner } from "./models/plan.ts";
-import { updateBackup } from "./flows/update.ts";
-import { createBackupQueue } from "./queue.ts";
-import { createBackupPlanner } from "./worker/client.ts";
 import { libraryStorage } from "#src/app/services/storage/connection.ts";
 import { subscribeLibraryChanges } from "#src/app/services/storage/notifications.ts";
-import { loadBackupState, saveBackupState, clearBackupState } from "./indexeddb/state.ts";
+
+import { openBackupFiles } from "./directory.ts";
+import { backupErrorMessage } from "./errors.ts";
 import { removeOldBackups } from "./flows/prune.ts";
+import { updateBackup } from "./flows/update.ts";
+import { clearBackupState, loadBackupState, saveBackupState } from "./indexeddb/state.ts";
+import { backupLockName } from "./lock.ts";
+import type { BackupPlanner } from "./models/plan.ts";
+import { createBackupQueue } from "./queue.ts";
+import { prepareBackupDirectory } from "./selection.ts";
+import { createBackupPlanner } from "./worker/client.ts";
 
 export type BackupStatus = {
     directory: FileSystemDirectoryHandle | null;

@@ -1,8 +1,9 @@
-import type { Library } from "#src/data/library/library.ts";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Library } from "#src/data/library/library.ts";
 import { createBilibiliControl } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
 import { createFeedVideoControl } from "#integrations/bilibili/app/controls/feed-controller.svelte.ts";
-import { test } from "node:test";
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 const unusedLibrary: Library = {
     ready: async () => {

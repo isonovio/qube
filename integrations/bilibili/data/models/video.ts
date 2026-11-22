@@ -1,7 +1,9 @@
 import * as z from "zod/mini";
-import { itemKey, itemStatusSchema, type ItemIdentity } from "#src/data/models/item.ts";
+
+import { type ItemIdentity, itemKey, itemStatusSchema } from "#src/data/models/item.ts";
+
 import { creatorSchema } from "./feed.ts";
-import { count, positive, time, id, strings } from "./schema.ts";
+import { count, id, positive, strings, time } from "./schema.ts";
 
 export const playbackEvidenceSchema = z.looseObject({
     viewedAt: count,

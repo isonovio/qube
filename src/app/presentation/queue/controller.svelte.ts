@@ -1,24 +1,25 @@
 import type { CategoryControl } from "#src/app/contracts/category-control.ts";
+import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
+import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
+import type { ItemActions } from "#src/app/contracts/item-actions.ts";
+import type { FeedView, LibraryView } from "#src/app/contracts/library.ts";
+import type { MetadataControl } from "#src/app/contracts/metadata.ts";
+import type { QueueViewModel } from "#src/app/contracts/queue.ts";
+import type { QueuePage } from "#src/app/contracts/queue-page.ts";
+import { type StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import { searchFilter } from "#src/app/services/library/filters/search.ts";
 import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
+import { filterItems, sortItems } from "#src/app/services/library/queries/items.ts";
+import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
-import type { LibraryView, FeedView } from "#src/app/contracts/library.ts";
-import type { ItemActions } from "#src/app/contracts/item-actions.ts";
-import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
-import type { MetadataControl } from "#src/app/contracts/metadata.ts";
+
 import { createQueueHeaderViewModel } from "./header/model.ts";
-import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
-import type { QueueViewModel } from "#src/app/contracts/queue.ts";
-import type { QueuePage } from "#src/app/contracts/queue-page.ts";
-import { filterItems, sortItems } from "#src/app/services/library/queries/items.ts";
-import { type StatusChoice } from "#src/app/presentation/filters/choices.ts";
+import { createItemCardViewModel } from "./items/card.ts";
 import { allPage } from "./pages/all.ts";
 import { feedPage } from "./pages/feed.ts";
 import { createSelectionController } from "./selection.svelte.ts";
-import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
-import { createItemCardViewModel } from "./items/card.ts";
 
 export interface QueueController {
     readonly model: QueueViewModel;

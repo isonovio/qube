@@ -1,14 +1,17 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import { seedItemAndFeeds } from "#tests/src/data/fixtures.ts";
-import { testLibrary } from "#tests/src/data/library/fixtures.ts";
-import { feedKey } from "#src/data/models/feed.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
-import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+
 import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { seedItemAndFeeds } from "#tests/src/data/fixtures.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
+import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 
 async function database(context: { after: (fn: () => Promise<void>) => void }) {
     const name = `qube-test-${crypto.randomUUID()}`;

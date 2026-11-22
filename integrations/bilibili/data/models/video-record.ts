@@ -1,4 +1,5 @@
 import type { AppItemRecord as BaseItemRecord } from "#src/data/models/item.ts";
+
 import type { BilibiliVideoMetadata, BilibiliVideoStatus } from "./video.ts";
 
 export type BilibiliVideoRecord = BaseItemRecord<BilibiliVideoMetadata, BilibiliVideoStatus>;

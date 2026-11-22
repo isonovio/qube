@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { orderFeeds, groupFeeds } from "#src/app/services/library/queries/feeds.ts";
+
 import type { FeedView } from "#src/app/contracts/library.ts";
+import { groupFeeds, orderFeeds } from "#src/app/services/library/queries/feeds.ts";
 
 function feed(integration: string, id: string, name: string): FeedView {
     return {

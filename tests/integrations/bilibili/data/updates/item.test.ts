@@ -1,19 +1,22 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import { seedItemAndFeeds } from "#tests/src/data/fixtures.ts";
-import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
-import { deleteDB } from "idb";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { videoKey } from "#integrations/bilibili/data/models/video.ts";
-import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
+
+import { deleteDB } from "idb";
+
 import { setItemState, setItemStates } from "#src/data/library/updates/item.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
 import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
 import { readItems } from "#tests/integrations/bilibili/read-items.ts";
+import { seedItemAndFeeds } from "#tests/src/data/fixtures.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
+import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 test("metadata reconciliation preserves edits and status extensions, then reopens only for new parts", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
     const db = await openLibrary(name);

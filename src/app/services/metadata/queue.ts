@@ -1,5 +1,5 @@
-import { itemKey } from "#src/data/models/item.ts";
 import type { AppItemRecord } from "#src/data/models/item.ts";
+import { itemKey } from "#src/data/models/item.ts";
 
 export function createMetadataQueue(load: (record: Pick<AppItemRecord, "identity">) => Promise<void>): (record: Pick<AppItemRecord, "identity">, retry?: boolean) => Promise<void> {
     const requests = new Map<string, Promise<void>>();

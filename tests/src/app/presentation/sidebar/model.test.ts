@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
-import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
+
 import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
-import { feedKey } from "#src/data/models/feed.ts";
+import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import { allPage } from "#src/app/presentation/queue/pages/all.ts";
+import { createSidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 
 test("sidebar uses ordinary entries and groups, retains category tools, and selects page context", () => {
     const feed: FeedView = {

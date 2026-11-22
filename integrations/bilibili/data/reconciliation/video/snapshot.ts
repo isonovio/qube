@@ -1,7 +1,8 @@
-import { itemKey, type AppItemRecord } from "#src/data/models/item.ts";
+import { type AppItemRecord, itemKey } from "#src/data/models/item.ts";
+import { type BilibiliVideoStatus, videoIdentity, videoKey } from "#integrations/bilibili/data/models/video.ts";
 import { asBilibiliVideoRecord, type BilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
 import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
-import { videoIdentity, videoKey, type BilibiliVideoStatus } from "#integrations/bilibili/data/models/video.ts";
+
 import { reconcileVideoMetadata } from "./metadata.ts";
 import { reconcileVideoStatus } from "./status.ts";
 

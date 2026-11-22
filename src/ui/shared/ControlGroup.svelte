@@ -1,7 +1,8 @@
 <script lang="ts">
     import type { ControlGroup } from "#src/app/contracts/controls.ts";
-    import Section from "./Section.svelte";
+
     import Control from "./Control.svelte";
+    import Section from "./Section.svelte";
     interface Props {
         group: ControlGroup;
     }

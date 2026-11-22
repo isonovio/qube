@@ -1,5 +1,5 @@
-import type { Library } from "#src/data/library/library.ts";
 import type { ControlContext } from "#src/app/contracts/context.ts";
+import type { Library } from "#src/data/library/library.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import { refreshDynamics } from "#integrations/bilibili/app/sync/dynamics/refresh.ts";
 import { loadFollowings } from "#integrations/bilibili/app/sync/followings/load.ts";

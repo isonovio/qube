@@ -1,10 +1,11 @@
 import type { RestoreSelection } from "#src/app/contracts/restore.ts";
+import { chooseDirectory, directoryFiles } from "#src/data/filesystem/directory.ts";
 import type { Storage } from "#src/data/library/access.ts";
 import type { SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
-import { chooseDirectory, directoryFiles } from "#src/data/filesystem/directory.ts";
-import { backupLockName } from "./lock.ts";
-import { loadBackupState, saveBackupState } from "./indexeddb/state.ts";
+
 import { prepareFolderRecovery } from "./flows/recover.ts";
+import { loadBackupState, saveBackupState } from "./indexeddb/state.ts";
+import { backupLockName } from "./lock.ts";
 
 export async function selectBackupRecovery(storage: () => Promise<Storage>, validators: readonly SnapshotValidator[]): Promise<RestoreSelection> {
     const directory = await chooseDirectory("qube-backup-recovery");

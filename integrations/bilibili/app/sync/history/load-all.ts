@@ -1,6 +1,7 @@
 import type { Library } from "#src/data/library/library.ts";
 import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
-import { loadHistory, type HistoryLoadResult } from "./load.ts";
+
+import { type HistoryLoadResult, loadHistory } from "./load.ts";
 
 export async function loadAllHistory(library: Library, onPage: (result: HistoryLoadResult) => Promise<void>, shouldStop: () => boolean): Promise<HistoryLoadResult | null> {
     await library.ready();

@@ -1,19 +1,22 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import { testLibrary, readAccountStatus } from "#tests/integrations/bilibili/library.ts";
-import { feedKey } from "#src/data/models/feed.ts";
 import "fake-indexeddb/auto";
-import { deleteDB } from "idb";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import { deleteDB } from "idb";
+
+import { approveAccount } from "#src/data/library/updates/account.ts";
+import { setItemState } from "#src/data/library/updates/item.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 import { videoKey } from "#integrations/bilibili/data/models/video.ts";
 import { applyDynamics } from "#integrations/bilibili/data/updates/dynamics.ts";
 import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
-import { approveAccount } from "#src/data/library/updates/account.ts";
-import { setItemState } from "#src/data/library/updates/item.ts";
-import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
-import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
+import { readAccountStatus, testLibrary } from "#tests/integrations/bilibili/library.ts";
 import { readItems } from "#tests/integrations/bilibili/read-items.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
 test("dynamic snapshots and account cursor commit together, preserve state, and reject stale or unknown accounts", async (context) => {
     const name = `qube-dynamics-${crypto.randomUUID()}`;
     const db = await openLibrary(name);

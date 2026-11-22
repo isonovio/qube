@@ -1,6 +1,7 @@
-import { feedKey } from "#src/data/models/feed.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 import type { BilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
+
 import { videoProgress } from "./playback.ts";
 
 export function itemView(record: BilibiliVideoRecord): ItemView {

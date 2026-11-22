@@ -1,7 +1,9 @@
 import * as z from "zod/mini";
+
 import type { AccountIdentity, AccountStatus } from "#src/data/models/account.ts";
+
 import { historyCursorSchema } from "./history-cursor.ts";
-import { count, time, strings } from "./schema.ts";
+import { count, strings, time } from "./schema.ts";
 
 export function accountIdentity(id: string): AccountIdentity {
     return { integration: "bilibili", id };

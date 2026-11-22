@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
+
 import { createIncrement } from "#src/data/snapshot/arithmetic/increment.ts";
 import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
+import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
 
 // Daily rollover is backup policy; snapshot arithmetic only knows the supplied chain.
 test("shared arithmetic creates and replays increments independently of backup days and library revisions", () => {

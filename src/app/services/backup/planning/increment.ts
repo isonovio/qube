@@ -1,5 +1,5 @@
-import type { BackupPlan } from "#src/app/services/backup/models/plan.ts";
 import { backupDay, type Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
+import type { BackupPlan } from "#src/app/services/backup/models/plan.ts";
 import { createIncrement } from "#src/data/snapshot/arithmetic/increment.ts";
 import { filename } from "#src/data/snapshot/format/filename.ts";
 import type { SnapshotRecord } from "#src/data/snapshot/models/record.ts";

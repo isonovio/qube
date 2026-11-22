@@ -1,15 +1,18 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import type { LibraryProvider } from "#src/app/contracts/library-provider.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
-import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+
+import type { LibraryProvider } from "#src/app/contracts/library-provider.ts";
 import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
+import { itemById } from "#src/data/library/queries/items.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
-import { itemById } from "#src/data/library/queries/items.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
 
 test("an integration can compute the common contract from a different stored shape without persisting the projection", async () => {
     const name = `item-view-${crypto.randomUUID()}`;

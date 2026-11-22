@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { accountByIdentity } from "#src/data/library/queries/accounts.ts";
 
 test("account queries are synchronous and distinguish integration identities", () => {

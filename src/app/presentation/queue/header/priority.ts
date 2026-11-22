@@ -1,8 +1,8 @@
-import { feedKey } from "#src/data/models/feed.ts";
-import type { FeedView } from "#src/app/contracts/library.ts";
-import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
 import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
+import type { FeedView } from "#src/app/contracts/library.ts";
 import { priorities } from "#src/app/presentation/filters/choices.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 
 export function priorityGroup(feed: FeedView, preferences: Pick<FeedPreferences, "savingPriority" | "assignPriority">): ControlGroup {
     return {

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { writeBackup, validatePrevious } from "#src/app/services/backup/flows/write.ts";
-import { decodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+
+import { validatePrevious, writeBackup } from "#src/app/services/backup/flows/write.ts";
 import { prepare } from "#src/app/services/backup/planning/prepare.ts";
-import { chain, today, tomorrow, item, state, snapshot, fixture } from "#tests/src/app/services/backup/fixtures.ts";
+import { decodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { chain, fixture, item, snapshot, state, today, tomorrow } from "#tests/src/app/services/backup/fixtures.ts";
 
 test("interrupted file writes do not advance the checkpoint and the prepared increment can be retried", async () => {
     const f = fixture();

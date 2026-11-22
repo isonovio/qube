@@ -1,11 +1,11 @@
-import { applyDynamics } from "#integrations/bilibili/data/updates/dynamics.ts";
-import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { fetchDynamicsPage } from "#integrations/bilibili/api/adapters/dynamics/page.ts";
 import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
+import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
 import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
-import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
+import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
+import { applyDynamics } from "#integrations/bilibili/data/updates/dynamics.ts";
 
 export async function refreshDynamics(library: Library, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean, maxPages: number = 50): Promise<void> {
     await library.ready();

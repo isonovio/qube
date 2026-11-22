@@ -1,13 +1,16 @@
-import { testLibrary } from "#tests/src/data/library/fixtures.ts";
-import { accountKey } from "#src/data/models/account.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { approveAccount } from "#src/data/library/updates/account.ts";
+
 import { accountByIdentity } from "#src/data/library/queries/accounts.ts";
+import { approveAccount } from "#src/data/library/updates/account.ts";
+import { accountKey } from "#src/data/models/account.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 
 test("known accounts persist independently across accounts and integrations", async (context) => {
     const name = `qube-accounts-${crypto.randomUUID()}`;

@@ -1,8 +1,9 @@
-import { accountLibrary } from "#tests/integrations/bilibili/library.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
-import { refreshUpdates, type RefreshContext } from "#integrations/bilibili/app/controls/refresh.ts";
+import { type RefreshContext, refreshUpdates } from "#integrations/bilibili/app/controls/refresh.ts";
+import { accountLibrary } from "#tests/integrations/bilibili/library.ts";
 async function setup() {
     const messages: string[] = [];
     const errors: string[] = [];

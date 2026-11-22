@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { validateSnapshotFile } from "#src/data/snapshot/format/validation.ts";
+
 import { checksum } from "#src/data/snapshot/format/checksum.ts";
+import { validateSnapshotFile } from "#src/data/snapshot/format/validation.ts";
 import { snapshot } from "#tests/src/app/services/backup/fixtures.ts";
 
 test("backup validation preserves original payload extensions and checksums them before any conversion", () => {

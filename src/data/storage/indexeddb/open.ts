@@ -1,7 +1,9 @@
-import type { RecordMigration } from "#src/data/library/record-migration.ts";
-import { migrateIntegrationRecords } from "./migrations/integration-records.ts";
 import { openDB } from "idb";
+
+import type { RecordMigration } from "#src/data/library/record-migration.ts";
+
 import { createSchema } from "./create.ts";
+import { migrateIntegrationRecords } from "./migrations/integration-records.ts";
 import { databaseVersion, type LibraryDatabase, type LibrarySchema } from "./schema.ts";
 
 export async function openLibrary(name: string = "qube", migrations: readonly RecordMigration[] = []): Promise<LibraryDatabase> {

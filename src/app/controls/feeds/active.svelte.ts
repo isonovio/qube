@@ -1,6 +1,7 @@
 import { untrack } from "svelte";
-import type { FeedView } from "#src/app/contracts/library.ts";
+
 import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
+import type { FeedView } from "#src/app/contracts/library.ts";
 
 export function watchActiveFeed(feed: () => FeedView | null, integrations: readonly Pick<IntegrationRuntime, "id" | "openFeed">[]): () => void {
     return $effect.root(() => {

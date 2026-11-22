@@ -1,8 +1,8 @@
+import type { HistoryRecord } from "#integrations/bilibili/api/endpoints/history.ts";
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 import type { HistoryVideoUpdate } from "#integrations/bilibili/data/models/history-video-update.ts";
-import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
 import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
-import type { HistoryRecord } from "#integrations/bilibili/api/endpoints/history.ts";
+import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
 
 export function historySnapshot(record: HistoryRecord, fetchedAt: number): VideoSnapshot {
     return {

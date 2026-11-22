@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { readRefreshState, saveRefreshState } from "#integrations/bilibili/data/storage/refresh-state.ts";
 function memory(initial: string | null = null) {
     let value = initial;

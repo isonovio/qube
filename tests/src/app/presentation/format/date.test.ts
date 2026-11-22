@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
 
 test("dates use local calendar fields with fixed-width 24-hour formatting", () => {

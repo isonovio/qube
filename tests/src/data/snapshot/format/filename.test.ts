@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { filename, parseFilename } from "#src/data/snapshot/format/filename.ts";
 import { chain, snapshot } from "#tests/src/app/services/backup/fixtures.ts";
 

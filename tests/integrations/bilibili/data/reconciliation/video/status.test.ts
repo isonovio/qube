@@ -1,6 +1,7 @@
-import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
 import type { PlaybackEvidence } from "#integrations/bilibili/data/models/video.ts";
 import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { reconcileVideoStatus } from "#integrations/bilibili/data/reconciliation/video/status.ts";

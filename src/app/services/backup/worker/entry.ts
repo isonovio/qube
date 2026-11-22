@@ -1,5 +1,6 @@
-import { prepare } from "#src/app/services/backup/planning/prepare.ts";
 import type { PlanRequest } from "#src/app/services/backup/models/plan.ts";
+import { prepare } from "#src/app/services/backup/planning/prepare.ts";
+
 import type { PlanResponse } from "./messages.ts";
 
 self.onmessage = (event: MessageEvent<PlanRequest>) => {

@@ -1,6 +1,6 @@
+import { type VideoDetails, videoDetailsSchema } from "#integrations/bilibili/api/schemas/video.ts";
 import { request } from "#integrations/bilibili/api/transport/request.ts";
 import { object } from "#integrations/bilibili/api/transport/response.ts";
-import { videoDetailsSchema, type VideoDetails } from "#integrations/bilibili/api/schemas/video.ts";
 
 export function normalizeVideo(payload: unknown, identifier: string): VideoDetails {
     const response = object(payload);

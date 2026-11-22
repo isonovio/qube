@@ -41,7 +41,7 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 - Folder backups need the File System Access API: enable brave://flags/#file-system-access-api and relaunch.
 - Formatting: four spaces, double quotes, semicolons, trailing commas, print width 180.
 - Imports inside one directory are relative (`./x.ts`). Anything outside the current directory is imported through the aliases `#src/*`, `#integrations/*` and `#tests/*`, declared under `imports` in `package.json` and resolved natively by Node, TypeScript and Vite. Every local import names the file with its extension (`.ts`, `.svelte.ts`, `.svelte`). Lint forbids `../` specifiers and missing extensions. There is no CI yet.
-- ESLint runs the recommended JavaScript, typescript-eslint and eslint-plugin-svelte rule sets without type information. Local choices: `_`-prefixed names and rest siblings may be unused, empty `catch` blocks are allowed, and `svelte/prefer-svelte-reactivity` is off because the Sets in `.svelte.ts` modules are immutable derived values or deliberate non-reactive bookkeeping. Imports are not yet sorted by a rule.
+- ESLint runs the recommended JavaScript, typescript-eslint and eslint-plugin-svelte rule sets without type information. Local choices: `_`-prefixed names and rest siblings may be unused, empty `catch` blocks are allowed, and `svelte/prefer-svelte-reactivity` is off because the Sets in `.svelte.ts` modules are immutable derived values or deliberate non-reactive bookkeeping. Imports are sorted by `simple-import-sort` into blank-line-separated groups: side-effect imports, `node:` builtins, packages, aliases (`#src`, then `#integrations`, then `#tests`), then `./`. Run `npx eslint --fix .` to apply the order.
 
 ## Runtime shape
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import type { HistoryVideoUpdate } from "#integrations/bilibili/data/models/history-video-update.ts";
 import { videoIdentity } from "#integrations/bilibili/data/models/video.ts";
 import { reconcileHistoryVideo } from "#integrations/bilibili/data/reconciliation/video/history.ts";

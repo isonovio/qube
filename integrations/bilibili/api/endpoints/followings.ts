@@ -1,4 +1,4 @@
-import { followingsSchema, type FollowingsResponse } from "#integrations/bilibili/api/schemas/followings.ts";
+import { type FollowingsResponse, followingsSchema } from "#integrations/bilibili/api/schemas/followings.ts";
 import { request } from "#integrations/bilibili/api/transport/request.ts";
 import { object } from "#integrations/bilibili/api/transport/response.ts";
 

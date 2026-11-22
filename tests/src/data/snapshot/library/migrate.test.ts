@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import type { RecordMigration } from "#src/data/library/record-migration.ts";
-import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
 import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
+import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
 import { migrateSnapshot } from "#src/data/snapshot/library/migrate.ts";
 const chain = "11111111-1111-4111-8111-111111111111";
 const today = 1000;

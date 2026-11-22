@@ -1,4 +1,4 @@
-import { itemKey, type AppItemRecord, type ItemState } from "#src/data/models/item.ts";
+import { type AppItemRecord, itemKey, type ItemState } from "#src/data/models/item.ts";
 
 export function itemById(library: { readonly items: readonly AppItemRecord[] }, id: string): AppItemRecord | null {
     return library.items.find((record) => itemKey(record.identity) === id) ?? null;

@@ -1,5 +1,6 @@
+import { type DBSchema, openDB } from "idb";
+
 import type { BackupState } from "#src/app/services/backup/models/state.ts";
-import { openDB, type DBSchema } from "idb";
 
 interface BackupStateSchema extends DBSchema {
     settings: { key: string; value: BackupState };

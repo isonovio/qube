@@ -1,22 +1,25 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import { testLibrary } from "#tests/src/data/library/fixtures.ts";
-import { prepare } from "#src/app/services/backup/planning/prepare.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import { itemKey } from "#src/data/models/item.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
-import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+
+import { prepare } from "#src/app/services/backup/planning/prepare.ts";
+import { prepareSnapshot } from "#src/app/services/backup/planning/snapshot.ts";
+import { setItemState } from "#src/data/library/updates/item.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
+import { decodeSnapshot, encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
 import { snapshotRecords } from "#src/data/snapshot/library/capture.ts";
 import { collections, recordKey } from "#src/data/snapshot/models/record.ts";
-import { decodeSnapshot, encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
-import { prepareSnapshot } from "#src/app/services/backup/planning/snapshot.ts";
-import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
-import { setItemState } from "#src/data/library/updates/item.ts";
 import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
+import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 test("consistent capture retains all domain collections and integration fields through compressed replay", async (context) => {
     const name = `qube-capture-${crypto.randomUUID()}`;
     const db = await openLibrary(name);

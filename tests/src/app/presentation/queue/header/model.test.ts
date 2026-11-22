@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createQueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
-import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
-import type { FeedView, LibraryView } from "#src/app/contracts/library.ts";
-import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
+
 import type { ActionControl, ControlGroup, InputControl } from "#src/app/contracts/controls.ts";
+import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
+import type { FeedView, LibraryView } from "#src/app/contracts/library.ts";
 import type { QueuePage } from "#src/app/contracts/queue-page.ts";
+import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
-import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
+import { createQueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
 import { allPage } from "#src/app/presentation/queue/pages/all.ts";
+import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
+import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 
 function fixture() {
     const feed: FeedView = {

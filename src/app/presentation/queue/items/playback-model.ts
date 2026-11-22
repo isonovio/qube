@@ -1,5 +1,5 @@
-import type { PlaybackView } from "#src/app/contracts/playback.ts";
 import type { PlaybackViewModel } from "#src/app/contracts/cards.ts";
+import type { PlaybackView } from "#src/app/contracts/playback.ts";
 import { formatDuration } from "#src/app/presentation/format/duration.ts";
 
 export function createPlaybackViewModel(playback: PlaybackView): PlaybackViewModel | null {

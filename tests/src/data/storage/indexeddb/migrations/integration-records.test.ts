@@ -1,9 +1,12 @@
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+
 import type { RecordMigration } from "#src/data/library/record-migration.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 
 const migration: RecordMigration = {
     integration: "example",

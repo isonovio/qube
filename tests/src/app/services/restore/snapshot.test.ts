@@ -1,11 +1,14 @@
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
-import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
-import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+
 import { createSnapshotExport } from "#src/app/services/export/snapshot.ts";
 import { prepareSnapshotRestore } from "#src/app/services/restore/snapshot.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 import { itemRecord } from "#tests/src/data/fixtures.ts";
 
 test("exported file previews without writes and replaces only on restore, preserving the captured source", async (context) => {

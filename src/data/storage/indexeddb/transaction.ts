@@ -1,4 +1,5 @@
 import type { IDBPTransaction } from "idb";
+
 import type { LibrarySchema, storeNames } from "./schema.ts";
 
 export async function completeTransaction<T>(tx: IDBPTransaction<LibrarySchema, typeof storeNames, "readonly" | "readwrite">, operation: () => Promise<T>): Promise<T> {

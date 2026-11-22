@@ -1,8 +1,9 @@
-import type { AppItemRecord } from "#src/data/models/item.ts";
-import type { AppFeedRecord } from "#src/data/models/feed.ts";
 import type { DBSchema, IDBPDatabase } from "idb";
+
 import type { AppAccountRecord } from "#src/data/models/account.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
 
 export interface LibrarySchema extends DBSchema {
     metadata: { key: string; value: number };

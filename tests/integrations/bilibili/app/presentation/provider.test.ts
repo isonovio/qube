@@ -1,6 +1,7 @@
-import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import { bilibiliLibrary } from "#integrations/bilibili/app/presentation/provider.ts";
 import type { BilibiliUpStatus } from "#integrations/bilibili/data/models/feed.ts";
 test("feed loading state is projected into status without duplicating it in persisted data", () => {

@@ -1,5 +1,6 @@
 import * as z from "zod/mini";
-import { identitySchema, type Identity } from "./identity.ts";
+
+import { type Identity, identitySchema } from "./identity.ts";
 
 export type ItemIdentity = Identity;
 

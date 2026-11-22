@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFeedStatus, feedKey } from "#src/data/models/feed.ts";
+
 import { feedById, followedFeeds } from "#src/data/library/queries/feeds.ts";
+import { createFeedStatus, feedKey } from "#src/data/models/feed.ts";
 
 function feed(integration: string, followed: boolean) {
     return Object.freeze({

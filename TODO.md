@@ -2,9 +2,9 @@
 
 Steps from the repository audit, in order. One reviewable checkpoint each.
 
+- [ ] Verify in Brave after the import sort: the dashboard opens and loads the library (module order in the bundle changed)
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
-    - [ ] Import ordering rule (external packages, then `#` aliases, then `./`), applied in one pass
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Separate composite keys from platform IDs
     - [ ] One `identityKey` instead of `itemKey` / `feedKey` / `accountKey`

@@ -1,10 +1,11 @@
 import type { AppAccountRecord } from "#src/data/models/account.ts";
+import { accountKey } from "#src/data/models/account.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
 import type { AppItemRecord } from "#src/data/models/item.ts";
-import type { AppFeedRecord } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import { accountKey } from "#src/data/models/account.ts";
+
 import type { CommittedUpdate, RecordChanges } from "./changes.ts";
 
 export interface LibraryCollections {

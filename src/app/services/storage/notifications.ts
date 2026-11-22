@@ -1,6 +1,7 @@
-import { committedUpdateSchema } from "./notification-schema.ts";
-import type { CommittedUpdate } from "#src/data/library/changes.ts";
 import type { Storage } from "#src/data/library/access.ts";
+import type { CommittedUpdate } from "#src/data/library/changes.ts";
+
+import { committedUpdateSchema } from "./notification-schema.ts";
 
 const listeners = new Set<(update: CommittedUpdate | null) => void>();
 let channel: BroadcastChannel | undefined;

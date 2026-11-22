@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { itemStates } from "#src/data/models/item.ts";
+
 import { countStatuses } from "#src/data/library/queries/items.ts";
+import { itemStates } from "#src/data/models/item.ts";
 
 test("status counts use only the supplied in-memory records and leave them unchanged", () => {
     const items = Object.freeze(itemStates.map((state) => Object.freeze({ identity: { integration: "example", id: state }, metadata: null, status: { state } })));

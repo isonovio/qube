@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { normalizeAccount } from "#integrations/bilibili/api/endpoints/account.ts";
 
 test("account normalization retains only identity and optional display name", () => {

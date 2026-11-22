@@ -1,12 +1,14 @@
 import js from "@eslint/js";
-import prettier from "eslint-config-prettier";
-import svelte from "eslint-plugin-svelte";
 import { defineConfig, globalIgnores } from "eslint/config";
+import prettier from "eslint-config-prettier";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
+import svelte from "eslint-plugin-svelte";
 import globals from "globals";
 import ts from "typescript-eslint";
 
 const localImport = "[source.value=/^(\\.|#)/]:not([source.value=/\\.(ts|svelte|css)$/])";
 const explicitExtension = "Local imports name the file with its extension, so Node can load the module in tests.";
+const importGroups = [["^\\u0000"], ["^node:"], ["^@?\\w"], ["^#src/", "^#integrations/", "^#tests/"], ["^\\."]];
 
 export default defineConfig(
     globalIgnores([".output/", ".wxt/"]),
@@ -26,7 +28,9 @@ export default defineConfig(
         languageOptions: { parserOptions: { parser: ts.parser } },
     },
     {
+        plugins: { "simple-import-sort": simpleImportSort },
         rules: {
+            "simple-import-sort/imports": ["error", { groups: importGroups }],
             "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true }],
             "no-empty": ["error", { allowEmptyCatch: true }],
             // Sets here are immutable derived values or deliberately non-reactive bookkeeping.

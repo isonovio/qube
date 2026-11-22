@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { formatDuration } from "#src/app/presentation/format/duration.ts";
 test("duration labels cover seconds, minutes, hours, and unknown values", () => {
     assert.equal(formatDuration(0), "0:00");

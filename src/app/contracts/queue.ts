@@ -1,6 +1,6 @@
-import type { ItemView } from "./library.ts";
-import type { ControlGroup } from "./controls.ts";
 import type { ItemCardViewModel } from "./cards.ts";
+import type { ControlGroup } from "./controls.ts";
+import type { ItemView } from "./library.ts";
 
 export type QueueHeaderSection = { kind: "title"; id: string; title: string; url?: string; thumbnailUrl: string | null } | { kind: "controls"; id: string; group: ControlGroup };
 

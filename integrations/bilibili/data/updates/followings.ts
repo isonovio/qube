@@ -1,8 +1,9 @@
-import { feedKey } from "#src/data/models/feed.ts";
 import type { LibraryWriter } from "#src/data/library/updates/records.ts";
 import type { AccountIdentity } from "#src/data/models/account.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
 import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
+
 import { applyAccountUpdate } from "./account.ts";
 
 export async function applyFollowedFeeds(

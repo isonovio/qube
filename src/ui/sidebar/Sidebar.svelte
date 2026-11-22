@@ -1,9 +1,9 @@
 <script lang="ts">
     import type { SidebarViewModel } from "#src/app/contracts/sidebar.ts";
+    import CollapsibleSection from "#src/ui/shared/CollapsibleSection.svelte";
     import Control from "#src/ui/shared/Control.svelte";
     import ControlGroup from "#src/ui/shared/ControlGroup.svelte";
     import FilterButton from "#src/ui/shared/FilterButton.svelte";
-    import CollapsibleSection from "#src/ui/shared/CollapsibleSection.svelte";
     interface Props {
         model: SidebarViewModel;
     }

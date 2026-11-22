@@ -1,13 +1,16 @@
 import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 export { testLibrary } from "#tests/src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
+
 import { after } from "node:test";
+
 import { deleteDB } from "idb";
+
 import type { Storage } from "#src/data/library/access.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
-import { normalizeAccountStatus, type BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import { type BilibiliAccountStatus, normalizeAccountStatus } from "#integrations/bilibili/data/models/account.ts";
 import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
 
 export async function readAccountStatus(storage: Storage, identity: { integration: string; id: string }): Promise<BilibiliAccountStatus | null> {

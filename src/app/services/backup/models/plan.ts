@@ -1,5 +1,6 @@
-import type { SnapshotRecord } from "#src/data/snapshot/models/record.ts";
 import type { SnapshotFile } from "#src/data/snapshot/models/file.ts";
+import type { SnapshotRecord } from "#src/data/snapshot/models/record.ts";
+
 import type { Checkpoint } from "./checkpoint.ts";
 
 export type BackupPlan = { file: SnapshotFile; checkpoint: Checkpoint };

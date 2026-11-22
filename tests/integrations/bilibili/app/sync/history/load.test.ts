@@ -1,8 +1,9 @@
-import { accountLibrary, seedAccount } from "#tests/integrations/bilibili/library.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { loadAllHistory } from "#integrations/bilibili/app/sync/history/load-all.ts";
 import { refreshHistory } from "#integrations/bilibili/app/sync/history/refresh.ts";
+import { accountLibrary, seedAccount } from "#tests/integrations/bilibili/library.ts";
 async function access() {
     return accountLibrary();
 }

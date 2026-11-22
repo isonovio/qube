@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPlaybackViewModel } from "#src/app/presentation/queue/items/playback-model.ts";
+
 import type { PlaybackView } from "#src/app/contracts/playback.ts";
+import { createPlaybackViewModel } from "#src/app/presentation/queue/items/playback-model.ts";
 
 test("shared playback rendering formats the supplied projection without recomputing it or mutating it", () => {
     const view: PlaybackView = {

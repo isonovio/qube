@@ -1,7 +1,8 @@
-import { needsMetadata } from "#integrations/bilibili/app/metadata/policy.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { createMetadataQueue } from "#src/app/services/metadata/queue.ts";
+import { needsMetadata } from "#integrations/bilibili/app/metadata/policy.ts";
 import type { BilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
 import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
 import { snapshot, status } from "#tests/integrations/bilibili/fixtures.ts";

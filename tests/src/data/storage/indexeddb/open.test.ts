@@ -1,9 +1,12 @@
-import { itemRecord } from "#tests/src/data/fixtures.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB, openDB } from "idb";
+
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
 
 test("a fresh version-thirteen database creates current stores and reopens without data changes", async () => {
     const name = `qube-create-${crypto.randomUUID()}`;

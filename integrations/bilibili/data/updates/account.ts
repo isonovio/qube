@@ -1,6 +1,6 @@
 import type { LibraryWriter, RecordUpdates } from "#src/data/library/updates/records.ts";
 import type { AccountIdentity, AppAccountRecord } from "#src/data/models/account.ts";
-import { normalizeAccountStatus, type BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import { type BilibiliAccountStatus, normalizeAccountStatus } from "#integrations/bilibili/data/models/account.ts";
 
 export async function applyAccountUpdate(
     library: LibraryWriter,

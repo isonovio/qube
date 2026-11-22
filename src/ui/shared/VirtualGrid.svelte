@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
     import type { Snippet } from "svelte";
+
     import { createVirtualGridController, gridGap } from "./virtual-grid.svelte.ts";
 
     interface Props {

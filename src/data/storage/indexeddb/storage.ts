@@ -1,10 +1,11 @@
-import { replaceRecords } from "./replacement.ts";
-import { completeTransaction } from "./transaction.ts";
 import type { Storage } from "#src/data/library/access.ts";
-import { trackWrites } from "#src/data/storage/changes.ts";
 import type { CommittedUpdate } from "#src/data/library/changes.ts";
+import { trackWrites } from "#src/data/storage/changes.ts";
+
 import { createReadAccess, createWriteAccess } from "./access.ts";
-import { storeNames, type LibraryDatabase } from "./schema.ts";
+import { replaceRecords } from "./replacement.ts";
+import { type LibraryDatabase, storeNames } from "./schema.ts";
+import { completeTransaction } from "./transaction.ts";
 
 export function createStorage(db: LibraryDatabase): Storage {
     const listeners = new Set<(update: CommittedUpdate) => void>();

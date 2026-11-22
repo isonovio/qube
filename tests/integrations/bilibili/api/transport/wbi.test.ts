@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+
 import { signWbi } from "#integrations/bilibili/api/transport/wbi.ts";
 test("WBI signs sorted, sanitized, percent-encoded values", () => {
     const keys = "7cd084941338484aae1ad9425b84077c4932caff0ff746eab6f01bf08b70ac45";

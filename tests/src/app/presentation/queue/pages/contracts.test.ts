@@ -1,10 +1,11 @@
-import { feedKey } from "#src/data/models/feed.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
 import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
 import { filterItems as applyFilters, sortItems } from "#src/app/services/library/queries/items.ts";
-import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 
 function feed(id: string, categoryId: string | null): FeedView {
     return {

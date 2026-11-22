@@ -1,8 +1,9 @@
-import type { RestoreControl } from "#src/app/contracts/restore.ts";
-import { restorePreviewControls } from "./restore.ts";
-import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
-import { formatDateTime } from "#src/app/presentation/format/date.ts";
 import type { BackupActions } from "#src/app/contracts/backup.ts";
+import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { RestoreControl } from "#src/app/contracts/restore.ts";
+import { formatDateTime } from "#src/app/presentation/format/date.ts";
+
+import { restorePreviewControls } from "./restore.ts";
 
 export function backupGroup(control: BackupActions, recovery: RestoreControl): ControlGroup {
     const status = control.status;

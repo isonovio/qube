@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { fetchFollowings, normalizeFollowings } from "#integrations/bilibili/api/endpoints/followings.ts";
 
 test("followings validate source fields and reject incomplete responses", () => {

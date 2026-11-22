@@ -1,24 +1,27 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import { testLibrary } from "#tests/integrations/bilibili/library.ts";
-import { feedKey } from "#src/data/models/feed.ts";
-import { itemById } from "#src/data/library/queries/items.ts";
 import "fake-indexeddb/auto";
-import { deleteDB } from "idb";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadAllFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/load-all.ts";
-import { loadFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/load.ts";
-import { refreshFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/refresh.ts";
-import type { BilibiliUpStatus } from "#integrations/bilibili/data/models/feed.ts";
-import { asBilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
-import { videoKey } from "#integrations/bilibili/data/models/video.ts";
-import { applyFeedVideos } from "#integrations/bilibili/data/updates/feed-video.ts";
-import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
+
+import { deleteDB } from "idb";
+
+import { itemById } from "#src/data/library/queries/items.ts";
 import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { loadFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/load.ts";
+import { loadAllFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/load-all.ts";
+import { refreshFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/refresh.ts";
+import type { BilibiliUpStatus } from "#integrations/bilibili/data/models/feed.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import { asBilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
+import { applyFeedVideos } from "#integrations/bilibili/data/updates/feed-video.ts";
+import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
 import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
+import { testLibrary } from "#tests/integrations/bilibili/library.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
 test("loading by selected feed identity keeps UI proxies out of persisted snapshots", async (context) => {
     const name = `qube-feed-${crypto.randomUUID()}`;
     const db = await openLibrary(name);

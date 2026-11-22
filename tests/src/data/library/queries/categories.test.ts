@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { categoryById, sortedCategories } from "#src/data/library/queries/categories.ts";
 
 test("category queries retain records and sort a copy without mutating the library", () => {

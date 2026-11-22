@@ -1,5 +1,6 @@
-import { snapshotFileSchema, type SnapshotFile } from "#src/data/snapshot/models/file.ts";
+import { type SnapshotFile, snapshotFileSchema } from "#src/data/snapshot/models/file.ts";
 import { recordKey } from "#src/data/snapshot/models/record.ts";
+
 import { checksum } from "./checksum.ts";
 
 export function validateSnapshotFile(value: unknown): SnapshotFile {

@@ -1,6 +1,6 @@
+import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import { followedFeeds } from "#src/data/library/queries/feeds.ts";
 import { feedKey } from "#src/data/models/feed.ts";
-import type { ItemView, FeedView } from "#src/app/contracts/library.ts";
 
 export type UnwatchedCounts = {
     all: number;

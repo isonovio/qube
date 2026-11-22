@@ -1,6 +1,6 @@
 <script lang="ts">
-    import Section from "#src/ui/shared/Section.svelte";
     import type { JobViewModel } from "#src/app/contracts/dashboard.ts";
+    import Section from "#src/ui/shared/Section.svelte";
     interface Props {
         jobs: readonly JobViewModel[];
     }

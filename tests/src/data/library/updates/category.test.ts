@@ -1,15 +1,18 @@
-import { testWriter } from "#tests/src/data/library/fixtures.ts";
-import { feedKey } from "#src/data/models/feed.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
+
+import { sortedCategories } from "#src/data/library/queries/categories.ts";
+import { addCategory, removeCategory, renameCategory } from "#src/data/library/updates/category.ts";
+import { saveFeedMetadata, setFeedPreferences } from "#src/data/library/updates/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
-import { addCategory, renameCategory, removeCategory } from "#src/data/library/updates/category.ts";
-import { sortedCategories } from "#src/data/library/queries/categories.ts";
-import { saveFeedMetadata, setFeedPreferences } from "#src/data/library/updates/feed.ts";
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
 async function setup(context: { after: (callback: () => Promise<void>) => void }) {
     const db = await openLibrary(`qube-categories-${crypto.randomUUID()}`);
     context.after(async () => {

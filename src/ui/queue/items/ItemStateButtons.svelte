@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { ActionControl } from "#src/app/contracts/controls.ts";
+
     import { itemColors } from "./colors.ts";
     interface Props {
         actions: readonly ActionControl[];

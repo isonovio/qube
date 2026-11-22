@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { runBilibiliLoad } from "#integrations/bilibili/app/services/execution.ts";
 test("Bilibili loading shares one lock and only automatic work skips contention", async (context) => {
     const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");

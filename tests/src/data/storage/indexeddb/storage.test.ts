@@ -1,10 +1,13 @@
-import { itemRecord } from "#tests/src/data/fixtures.ts";
 import "fake-indexeddb/auto";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { deleteDB } from "idb";
+
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
 
 test("a failed composition rolls back edited categories and newly written records", async (context) => {
     const name = `qube-transaction-test-${crypto.randomUUID()}`;

@@ -1,6 +1,7 @@
-import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { createFeedVideoLoader } from "#integrations/bilibili/api/adapters/feed-videos/page.ts";
+import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
+
 import { loadFeedVideos } from "./load.ts";
 
 export async function loadAllFeedVideos(library: Library, feedId: string, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
