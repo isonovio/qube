@@ -9,19 +9,15 @@ import { countStatuses } from "#src/data/library/queries/items.ts";
 
 import { createSelectionController, type SelectionController } from "./selection.svelte.ts";
 
-// What the queue is showing: the page, search and status that are chosen, the items they leave, and the multiselect over those items.
 export interface QueueState {
     readonly page: QueuePage;
-    // null when the page no longer exists in the library.
     readonly resolved: ResolvedPage | null;
     readonly activeFeed: FeedView | null;
     readonly search: string;
     readonly status: StatusChoice;
-    // Items per status after the page and the search, before the status choice.
     readonly counts: Readonly<Record<StatusChoice, number>>;
     readonly visible: readonly ItemView[];
     readonly selection: SelectionController;
-    // Each of these also resets the selection, which belongs to the items that were visible.
     select(page: QueuePage): void;
     searchFor(value: string): void;
     selectStatus(status: StatusChoice): void;

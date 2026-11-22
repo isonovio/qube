@@ -10,7 +10,6 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
-- [ ] Remove comments down to the absolute minimum, as the code was before the audit: source comment lines went from 2 at `a29eb87` to 48; keep one only where the purpose cannot be seen from the code
 
 ## Backlog
 

@@ -7,7 +7,6 @@ import { type CommitListener, createCommitNotifications } from "./notifications.
 
 export interface StorageConnection {
     storage(): Promise<Storage>;
-    // Commits from this dashboard and from other tabs, in revision order when none is missed.
     subscribe(listener: CommitListener): () => void;
 }
 

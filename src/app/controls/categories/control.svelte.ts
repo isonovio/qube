@@ -4,11 +4,8 @@ import type { LibraryWriter } from "#src/data/library/updates/records.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
 
 export interface CategoryControl {
-    // The name being typed for a new category.
     readonly newName: string;
-    // The category being renamed, with the name as typed so far.
     readonly renaming: { readonly id: string; readonly name: string } | null;
-    // Creating, renaming and removing share one operation.
     readonly state: OperationState;
     draft(name: string): void;
     create(): Promise<void>;

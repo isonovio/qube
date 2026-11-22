@@ -2,9 +2,7 @@ export type OperationState = { phase: "idle" } | { phase: "running" } | { phase:
 
 export interface Operation {
     readonly state: OperationState;
-    // Ignored while a run is in flight. Work may return a message to report; the result tells whether it completed.
     run(work: () => Promise<string | void>, failure: string | ((cause: unknown) => string)): Promise<boolean>;
-    // Forgets the last outcome; a run in flight is left alone.
     clear(): void;
 }
 

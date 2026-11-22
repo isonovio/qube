@@ -1,6 +1,5 @@
 import type { FeedKey } from "#src/data/models/feed.ts";
 
-// What the queue is showing. A page is plain data; `resolvePage` turns it into a title, a filter and header sections.
 export type QueuePage =
     | { readonly kind: "all" }
     | { readonly kind: "priority"; readonly priority: number | null }
@@ -36,7 +35,6 @@ export function samePage(first: QueuePage, second: QueuePage): boolean {
     }
 }
 
-// A text form that differs for every page. It labels rendered entries; pages are compared with `samePage`.
 export function pageId(page: QueuePage): string {
     switch (page.kind) {
         case "all":
@@ -50,7 +48,6 @@ export function pageId(page: QueuePage): string {
     }
 }
 
-// Where the queue goes when a page stops resolving: a removed category leads to Unassigned, an unfollowed feed to All.
 export function fallbackPage(page: QueuePage): QueuePage {
     return page.kind === "category" ? categoryPage(null) : allPage();
 }

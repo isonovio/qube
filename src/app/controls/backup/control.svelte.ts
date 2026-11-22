@@ -15,10 +15,8 @@ import type { StorageConnection } from "#src/app/services/storage/connection.ts"
 import { chooseDirectory, folderPickerAvailable } from "#src/data/filesystem/directory.ts";
 
 export interface BackupActions {
-    // The connected folder and the state of automatic backup runs, both owned by the backup service.
     readonly status: BackupStatus;
     readonly supported: boolean;
-    // The folder action the user last started; automatic backup runs report through status.
     readonly action: OperationState;
     select(): Promise<void>;
     reconnect(): Promise<void>;

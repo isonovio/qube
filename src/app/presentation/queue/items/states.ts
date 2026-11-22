@@ -3,7 +3,6 @@ import type { ItemState } from "#src/data/models/item.ts";
 
 export type ItemTone = "normal" | "watched" | "later" | "ignored";
 
-// Everything the queue shows for an item state: its name as a filter, the bulk action that sets it, its card tint, and its card toggle.
 export interface ItemStateWording {
     readonly name: string;
     readonly bulk: string;

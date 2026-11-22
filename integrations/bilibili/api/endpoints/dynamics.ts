@@ -32,7 +32,6 @@ function parsePage(data: unknown): z.infer<typeof pageSchema> {
     return page.data;
 }
 
-// A direct upload by the author. Reposts are other row types, and blocked or removed uploads carry no archive.
 function parseUpload(modules: Record<string, unknown>, activityAt: number | null): DynamicUpload | null {
     const major = object(object(modules.module_dynamic).major);
     if (major.type === "MAJOR_TYPE_BLOCKED" || major.type === "MAJOR_TYPE_NONE") return null;

@@ -8,7 +8,6 @@ import { videoKey } from "#integrations/bilibili/data/models/video.ts";
 
 import { writeVideoSnapshot } from "./item.ts";
 
-// Optimistic write: revision is the upload revision the caller read. The stored status, with its new revision, is returned.
 export async function applyFeedVideos(
     library: LibraryWriter,
     key: FeedKey,

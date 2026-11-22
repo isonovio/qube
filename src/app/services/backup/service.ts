@@ -15,7 +15,6 @@ import { prepareBackupDirectory } from "./selection.ts";
 
 export type BackupStatus = {
     connection: { directory: FileSystemDirectoryHandle; lastSavedAt: number | null } | null;
-    // Automatic backup runs only; folder actions the user starts are reported by the control.
     run: { phase: "idle" } | { phase: "running" } | { phase: "failed"; message: string };
 };
 
@@ -51,7 +50,6 @@ export function startBackups(connection: StorageConnection, changed: (status: Ba
     let status = disconnectedBackup;
     let stopped = false;
     let running = false;
-    // Counts requests for a run, so a request that arrives during a run triggers another one afterwards.
     let requests = 0;
     const queue = createBackupQueue();
 

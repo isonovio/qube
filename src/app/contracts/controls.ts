@@ -11,7 +11,6 @@ export interface ActionControl {
 }
 export type ActionOptions = Partial<Pick<ActionControl, "available" | "selected" | "actions" | "icon" | "title">>;
 
-// An action is available unless its options say otherwise.
 export function action(id: string, label: string, run: ActionControl["run"], options: ActionOptions = {}): ActionControl {
     return { kind: "action", id, label, run, ...options, available: options.available ?? true };
 }

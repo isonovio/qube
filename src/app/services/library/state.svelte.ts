@@ -19,7 +19,6 @@ export interface LibraryView {
     readonly status: LibraryStatus;
 }
 
-// loading covers the first load and every explicit refresh; background updates never enter it.
 export type LibraryStatus = { phase: "loading" } | { phase: "ready" } | { phase: "failed"; message: string };
 
 export function createLibraryService(

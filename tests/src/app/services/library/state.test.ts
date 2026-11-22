@@ -24,7 +24,6 @@ const provider: LibraryProvider = {
     feedLoadState: () => "unsupported",
 };
 
-// An in-memory store whose reads can be made to fail and whose commits are delivered by hand.
 function setup() {
     let collections = emptyLibrary();
     let notify: (update: CommittedUpdate | null) => void = () => {};

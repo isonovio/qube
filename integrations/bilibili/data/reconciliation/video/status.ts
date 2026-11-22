@@ -8,7 +8,6 @@ function playedToEnd(evidence: PlaybackEvidence): boolean {
     return evidence.durationSeconds !== null && evidence.durationSeconds > 0 && evidence.positionSeconds === evidence.durationSeconds;
 }
 
-// When this evidence proves the part was finished: it must be verified, postdate the part's last content change and agree with its duration.
 function completionTime(part: BilibiliPart | undefined, evidence: PlaybackEvidence): number | null {
     if (!part || evidence.completionVerified === false || !isTimestamp(evidence.viewedAt)) return null;
     if (part.observation.contentChangedAt !== null && evidence.viewedAt < part.observation.contentChangedAt) return null;
@@ -25,7 +24,6 @@ function newerEvidence(previous: PlaybackEvidence | null, incoming: PlaybackEvid
     return incoming && isTimestamp(incoming.viewedAt) && (!previous || incoming.viewedAt > previous.viewedAt) ? { ...incoming } : previous;
 }
 
-// Playback keeps the newest evidence; completion times only ever move forward.
 function mergeProgress(previous: PartProgress | undefined, part: BilibiliPart | undefined, evidence: PlaybackEvidence): PartProgress {
     const reportedAt = evidence.completionReported || playedToEnd(evidence) ? evidence.viewedAt : null;
     return {
@@ -40,7 +38,6 @@ function provesCompletion(part: BilibiliPart | undefined, evidence: PlaybackEvid
     return !!part?.observation.active && isPartComplete(part, { latestPlayback: null, completedAt: completionTime(part, evidence), reportedCompletedAt: null });
 }
 
-// Ignored is never changed. Fresh completion of every active part marks the item watched; a part not seen before reopens a watched item.
 function nextState(previous: ItemState, completed: boolean, partsAdded: boolean): ItemState {
     if (previous === "ignored") return "ignored";
     if (completed) return "watched";

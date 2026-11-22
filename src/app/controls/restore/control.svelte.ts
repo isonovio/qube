@@ -7,7 +7,6 @@ export type RestoreState =
     | { phase: "idle" }
     | { phase: "preparing" }
     | { phase: "failed"; message: string }
-    // Awaiting confirmation. failure reports a restore attempt that did not commit; the selection stays for a retry.
     | { phase: "ready"; selection: RestoreSelection; failure: string | null }
     | { phase: "restoring"; selection: RestoreSelection };
 

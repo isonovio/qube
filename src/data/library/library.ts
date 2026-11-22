@@ -16,19 +16,14 @@ export interface Library extends LibraryWriter {
     feed(key: FeedKey): AppFeedRecord | null;
 }
 
-// What a library reads from and writes through. The app's library service provides one; tests build one over a storage.
 export interface LibrarySource {
-    // The collections as last loaded. Reads are synchronous and never wait.
     readonly collections: LibraryCollections;
-    // Resolves once the collections reflect every commit known so far.
     ready(): Promise<void>;
-    // Opens the storage that writes go through.
     storage(): Promise<Storage>;
 }
 
 export function createLibrary(source: LibrarySource): Library {
-    // The first storage that opens is kept for good: one opened later would belong to a newer generation,
-    // and writes that started against the old library must not land in a replaced one.
+    // Keep the first session: one opened later would belong to a newer generation.
     let session: Promise<Storage> | undefined;
     async function initialize(): Promise<void> {
         await source.ready();

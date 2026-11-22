@@ -5,7 +5,6 @@ import { type ItemKey, itemKey, type ItemState } from "#src/data/models/item.ts"
 
 export type ItemFilter = (item: ItemView) => boolean;
 
-// Items that appear in at least one followed feed, counting only the followed feeds that `accepts` keeps.
 export function followedFeedsFilter(feeds: readonly FeedView[], accepts: (feed: FeedView) => boolean = () => true): ItemFilter {
     const keys = new Set(
         followedFeeds({ feeds })

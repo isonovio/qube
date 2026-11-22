@@ -7,7 +7,6 @@ import type { BackupPlanner } from "./models/plan.ts";
 import type { BackupState } from "./models/state.ts";
 import { createBackupPlanner } from "./worker/client.ts";
 
-// Everything the backup service reaches outside the library: its saved connection, the folder, the planning worker and the cross-tab lock.
 export interface BackupEnvironment {
     readonly state: {
         load(): Promise<BackupState | null>;
@@ -16,7 +15,6 @@ export interface BackupEnvironment {
     };
     files(directory: FileSystemDirectoryHandle): Promise<DirectoryFiles>;
     planner(): BackupPlanner & { stop(): void };
-    // Runs work while no other tab or folder action is touching the backup.
     exclusive<T>(work: () => Promise<T>): Promise<T>;
 }
 

@@ -14,7 +14,6 @@ import { itemRecord } from "#tests/src/data/fixtures.ts";
 
 const directory = { name: "Backups" } as FileSystemDirectoryHandle;
 
-// An in-memory library, backup folder and saved connection, with the lock and the open step under the test's control.
 function setup(context: TestContext, connected = true) {
     context.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
     const disk = folder();

@@ -11,14 +11,11 @@ function approvedStatus(library: AccountReader, account: BilibiliSession): Bilib
     return status;
 }
 
-// The signed-in account and its saved status. An account that is not approved yet raises UnknownAccountError.
 export async function signedInAccount(library: AccountReader): Promise<{ account: BilibiliSession; status: BilibiliAccountStatus }> {
     const account = await fetchAccount();
     return { account, status: approvedStatus(library, account) };
 }
 
-// One personalized request, accepted only when the same approved account is signed in before and after it.
-// The two checks are separate requests, so a switch away and back between them cannot be seen; writes re-check the account in their transaction.
 export async function fetchWithAccountChecks<T>(
     library: AccountReader,
     expectedAccountId: string | null,

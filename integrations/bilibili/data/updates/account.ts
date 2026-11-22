@@ -3,8 +3,6 @@ import type { AccountKey, AppAccountRecord } from "#src/data/models/account.ts";
 import { type BilibiliAccountStatus, normalizeAccountStatus } from "#integrations/bilibili/data/models/account.ts";
 import { isBilibili } from "#integrations/bilibili/data/models/integration.ts";
 
-// Optimistic write. status carries the revision it was derived from; a different stored revision is a conflict.
-// The stored revision is incremented and the stored status returned, so a caller can continue from it.
 export async function applyAccountUpdate(
     library: LibraryWriter,
     key: AccountKey,

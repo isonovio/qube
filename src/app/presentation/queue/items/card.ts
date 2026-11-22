@@ -35,7 +35,6 @@ export interface ItemCardViewModel {
 
 const toggleStates = ["watched", "watch_later", "ignored"] as const;
 
-// What the queue itself supplies to every card.
 export interface CardScope {
     readonly now: number;
     readonly followed: ReadonlySet<FeedKey>;

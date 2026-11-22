@@ -26,7 +26,6 @@ export function createFeedVideoControl(library: Library, jobs: Jobs, identity: F
         return async (count) => job.progress(`${verb} ${count} videos.`);
     }
 
-    // What each load does, and whether its job offers Stop.
     const loads = {
         latest: { stoppable: false, perform: async () => report("Loaded")(await loadFeedVideos(library, key, true)) },
         older: { stoppable: false, perform: async () => report("Loaded")(await loadFeedVideos(library, key, false)) },

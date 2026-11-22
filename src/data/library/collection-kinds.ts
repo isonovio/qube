@@ -13,15 +13,12 @@ export interface CollectionRecords {
 export type CollectionName = keyof CollectionRecords;
 
 export interface CollectionKind<T> {
-    // The name the collection is stored under, both in IndexedDB and in snapshot files.
     readonly store: "itemRecords" | "feedRecords" | "accountRecords" | "categories";
-    // What one of its records is called in messages.
     readonly label: string;
     readonly schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } };
     key(record: T): string;
 }
 
-// The one place that lists the library's collections.
 export const collectionKinds: { readonly [N in CollectionName]: CollectionKind<CollectionRecords[N]> } = {
     items: { store: "itemRecords", label: "item", schema: itemRecordSchema, key: (record) => itemKey(record.identity) },
     feeds: { store: "feedRecords", label: "feed", schema: feedRecordSchema, key: (record) => feedKey(record.identity) },
@@ -33,9 +30,7 @@ export const collectionNames = Object.keys(collectionKinds) as CollectionName[];
 
 export type RecordsByCollection = { [N in CollectionName]: CollectionRecords[N][] };
 
-// Calls visit once per collection. Its type parameter ties the name to that collection's record type,
-// so inside visit `records[name]` and `kind.key` agree without casts. The cast below is the only one:
-// TypeScript cannot see that the kind looked up by a name is the kind for that name.
+// The cast: TypeScript cannot relate the kind looked up by a name to that name.
 export function eachCollection<R>(visit: <N extends CollectionName>(name: N, kind: CollectionKind<CollectionRecords[N]>) => R): R[] {
     return collectionNames.map((name) => visit(name, collectionKinds[name] as never));
 }

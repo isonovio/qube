@@ -26,7 +26,6 @@ const listSchema = z.object({
 });
 const uploadSchema = z.object({ bvid: bvidSchema, title: nonBlankSchema, created: z.int(), pic: z.optional(z.unknown()) });
 
-// The page Bilibili returned must be the one asked for, and as full as its total allows.
 function parseList(data: unknown, page: number, pageSize: number): { total: number; rows: unknown[] } {
     const list = listSchema.safeParse(data);
     const expected = list.success ? Math.min(pageSize, Math.max(0, list.data.page.count - (page - 1) * pageSize)) : 0;

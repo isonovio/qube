@@ -61,7 +61,6 @@ export function createSidebarViewModel(
         return filters.length ? [{ kind: "group", group: { id: "priorities", title: "Priority", columns: 2, filters } }] : [];
     }
 
-    // undefined while the queue shows something other than a category page.
     function selectedCategory(): string | null | undefined {
         return queue.selected.kind === "category" ? queue.selected.id : undefined;
     }

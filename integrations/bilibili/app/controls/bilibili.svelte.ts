@@ -20,8 +20,6 @@ export type BilibiliLoad = "refresh" | "recentHistory" | "olderHistory" | "allHi
 export type BilibiliState =
     | { phase: "idle" }
     | { phase: "loading"; load: BilibiliLoad }
-    // The signed-in account is not approved yet; confirming approves it and starts the same load again.
-    // failure reports an approval that could not be saved.
     | { phase: "confirming"; account: BilibiliSession; load: BilibiliLoad; failure: string | null }
     | { phase: "failed"; message: string };
 
@@ -59,7 +57,6 @@ export function createBilibiliControl(library: Library, jobs: Jobs, gate: LoadGa
         job.progress(`Loading followed feeds: ${loaded} / ${total}`);
     }
 
-    // What each load does, and whether its job offers Stop. Only a refresh distinguishes an automatic run and collects step failures.
     const loads: Record<BilibiliLoad, { stoppable: boolean; perform(failures: string[], automatic: boolean): Promise<unknown> }> = {
         refresh: {
             stoppable: true,

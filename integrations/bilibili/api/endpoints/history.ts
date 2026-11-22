@@ -60,7 +60,6 @@ function toRecord(row: HistoryRow): HistoryRecord {
     };
 }
 
-// Only ordinary videos are modelled. Other history kinds are counted, and a malformed row is skipped without rejecting the page.
 function parseRow(item: unknown): HistoryRecord | "unsupported" | "invalid" {
     const business = object(object(item).history).business;
     if (typeof business !== "string") return "invalid";

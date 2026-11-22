@@ -6,7 +6,6 @@ import type { SnapshotRecord } from "#src/data/snapshot/models/record.ts";
 
 import type { PreparedRestore, SnapshotValidator } from "./restore.ts";
 
-// A record's value must fit its collection's schema and be filed under the key its own identity produces.
 function parse<T>(kind: CollectionKind<T>, record: SnapshotRecord): T {
     const parsed = kind.schema.safeParse(record.value);
     if (!parsed.success) throw new Error(`Invalid ${kind.label} record: ${record.id}`);
@@ -30,7 +29,6 @@ function checkFeedPreferences(records: RecordsByCollection): void {
     }
 }
 
-// Each integration validates its own records; categories are shared by all of them.
 function checkIntegrationRecords(records: RecordsByCollection, validators: readonly SnapshotValidator[]): void {
     const integrations = new Set([...records.items, ...records.feeds, ...records.accounts].map((record) => record.identity.integration));
     for (const integration of integrations) {

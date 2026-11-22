@@ -4,7 +4,6 @@ import type { CommittedUpdate } from "#src/data/library/changes.ts";
 
 import { committedUpdateSchema } from "./notification-schema.ts";
 
-// A null update means commits were missed: reload a snapshot.
 export type CommitListener = (update: CommittedUpdate | null) => void;
 
 export interface CommitNotifications {

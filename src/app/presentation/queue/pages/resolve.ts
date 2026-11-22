@@ -52,7 +52,6 @@ function resolveFeed({ feeds }: PageLibrary, key: FeedKey): ResolvedPage | null 
     };
 }
 
-// null when the page no longer exists in the library: its category was removed or its feed is not followed.
 export function resolvePage(page: QueuePage, library: PageLibrary): ResolvedPage | null {
     switch (page.kind) {
         case "all":

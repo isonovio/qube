@@ -13,7 +13,6 @@ function changes<T>(previous: string[], upserts: T[], key: (record: T) => string
 
 type Transaction = IDBPTransaction<LibrarySchema, typeof storeNames, "readwrite">;
 
-// Empties every collection and returns the keys each one held.
 async function clearCollections(tx: Transaction): Promise<Record<CollectionName, string[]>> {
     const cleared = eachCollection(async (name, kind) => {
         const store = tx.objectStore(kind.store);
@@ -34,8 +33,7 @@ async function saveRecords(tx: Transaction, records: RecordsByCollection): Promi
     ]);
 }
 
-// A replacement advances the generation as well, so that dashboards holding the old library reload.
-async function advanceRevision(tx: Transaction): Promise<number> {
+async function advanceRevisionAndGeneration(tx: Transaction): Promise<number> {
     const metadata = tx.objectStore("metadata");
     const revision = ((await metadata.get("revision")) ?? 0) + 1;
     const generation = ((await metadata.get("generation")) ?? 0) + 1;
@@ -47,6 +45,6 @@ async function advanceRevision(tx: Transaction): Promise<number> {
 export async function replaceRecords(tx: Transaction, records: RecordsByCollection): Promise<CommittedUpdate> {
     const previousKeys = await clearCollections(tx);
     await saveRecords(tx, records);
-    const revision = await advanceRevision(tx);
+    const revision = await advanceRevisionAndGeneration(tx);
     return { revision, replacement: true, ...changesByCollection((name, kind) => changes(previousKeys[name], records[name], kind.key)) };
 }

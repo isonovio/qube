@@ -13,7 +13,6 @@ export interface LibraryStateListener {
     failed(error: unknown): void;
 }
 
-// Where committed updates arrive from; null means some were missed.
 export interface CommitSource {
     subscribe(listener: (update: CommittedUpdate | null) => void): () => void;
 }
