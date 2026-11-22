@@ -13,17 +13,13 @@ export function categoryAction(
 ): ActionControl {
     const id = category?.id ?? null;
     const available = !busy && !isRunning(control.state);
-    return {
-        ...action(id ?? "unassigned", category?.name ?? "Unassigned", () => select(id), available, selected === id),
-        ...(category
-            ? {
-                  actions: [
-                      { ...action(`rename:${id}`, "Rename", () => control.startRename(category), available), title: `Rename ${category.name}` },
-                      { ...action(`remove:${id}`, "Remove", () => control.remove(category), available), title: `Remove ${category.name}` },
-                  ],
-              }
-            : {}),
-    };
+    const state = { available, selected: selected === id };
+    if (!category) return action("unassigned", "Unassigned", () => select(null), state);
+    const actions = [
+        action(`rename:${category.id}`, "Rename", () => control.startRename(category), { available, title: `Rename ${category.name}` }),
+        action(`remove:${category.id}`, "Remove", () => control.remove(category), { available, title: `Remove ${category.name}` }),
+    ];
+    return action(category.id, category.name, () => select(category.id), { ...state, actions });
 }
 
 function renameGroup(control: CategoryControl, name: string, available: boolean): ControlGroup {
@@ -31,8 +27,8 @@ function renameGroup(control: CategoryControl, name: string, available: boolean)
         id: "rename-category",
         controls: [
             { kind: "input", id: "rename-category", label: "Rename category", value: name, available, change: control.draftRename, submit: control.rename },
-            action("rename", "Save", control.rename, available),
-            action("cancel", "Cancel", control.cancelRename, !isRunning(control.state)),
+            action("rename", "Save", control.rename, { available }),
+            action("cancel", "Cancel", control.cancelRename, { available: !isRunning(control.state) }),
         ],
     };
 }
@@ -53,7 +49,7 @@ export function categoryEditorGroups(control: CategoryControl, busy: boolean): [
                 change: control.draft,
                 submit: control.create,
             },
-            action("save-category", "Save", control.create, available && !!control.newName.trim()),
+            action("save-category", "Save", control.create, { available: available && !!control.newName.trim() }),
         ],
     };
     return control.renaming ? [create, renameGroup(control, control.renaming.name, available)] : [create];

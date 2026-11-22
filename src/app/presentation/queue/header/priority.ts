@@ -10,15 +10,12 @@ export function priorityGroup(feed: FeedView, preferences: Pick<FeedPreferences,
     return {
         id: "feed-priority",
         title: "Priority",
-        controls: priorities.map((priority) => ({
-            ...action(
-                String(priority),
-                String(priority ?? "None"),
-                () => preferences.assignPriority(feedKey(feed.identity), priority),
-                !isRunning(preferences.priority),
-                feed.status.priority === priority,
-            ),
-            title: priority === null ? "Clear priority" : `Assign priority ${priority}`,
-        })),
+        controls: priorities.map((priority) =>
+            action(String(priority), String(priority ?? "None"), () => preferences.assignPriority(feedKey(feed.identity), priority), {
+                available: !isRunning(preferences.priority),
+                selected: feed.status.priority === priority,
+                title: priority === null ? "Clear priority" : `Assign priority ${priority}`,
+            }),
+        ),
     };
 }

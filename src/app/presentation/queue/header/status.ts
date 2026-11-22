@@ -10,7 +10,7 @@ export function statusGroup(selected: StatusChoice, counts: Readonly<Record<Stat
         id: "watch-status",
         controls: [
             ...statusChoices.map((choice) =>
-                action(choice, `${choice === "all" ? "All" : stateWording[choice].name} (${counts[choice]})`, () => select(choice), true, choice === selected),
+                action(choice, `${choice === "all" ? "All" : stateWording[choice].name} (${counts[choice]})`, () => select(choice), { selected: choice === selected }),
             ),
             ...(loading ? [text("loading", "Loading…")] : []),
         ],

@@ -44,16 +44,16 @@ export function createSelectionController(records: () => readonly ItemView[], it
     }
 
     function modeAction(): ActionControl {
-        return action("mode", selecting ? "Done" : "Multiselect", toggleMode, !saving, selecting);
+        return action("mode", selecting ? "Done" : "Multiselect", toggleMode, { available: !saving, selected: selecting });
     }
 
     function selectionControls(): Control[] {
         const canApply = !saving && !items.pending.length && selected.size > 0;
         return [
-            action("all", "Select all", () => void (keys = [...visible]), !saving && visible.size > 0),
-            action("clear", "Clear selection", () => void (keys = []), !saving && selected.size > 0),
+            action("all", "Select all", () => void (keys = [...visible]), { available: !saving && visible.size > 0 }),
+            action("clear", "Clear selection", () => void (keys = []), { available: !saving && selected.size > 0 }),
             text("count", `${selected.size} selected`),
-            ...bulkStates.map((state) => action(state, stateWording[state].bulk, () => apply(state), canApply)),
+            ...bulkStates.map((state) => action(state, stateWording[state].bulk, () => apply(state), { available: canApply })),
         ];
     }
 

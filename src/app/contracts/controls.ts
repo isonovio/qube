@@ -1,14 +1,3 @@
-export function action(id: string, label: string, run: ActionControl["run"], available: boolean = true, selected?: boolean): ActionControl {
-    return {
-        kind: "action",
-        id,
-        label,
-        run,
-        available,
-        ...(selected === undefined ? {} : { selected }),
-    };
-}
-
 export interface ActionControl {
     kind: "action";
     id: string;
@@ -20,6 +9,13 @@ export interface ActionControl {
     title?: string;
     run(): void | Promise<void>;
 }
+export type ActionOptions = Partial<Pick<ActionControl, "available" | "selected" | "actions" | "icon" | "title">>;
+
+// An action is available unless its options say otherwise.
+export function action(id: string, label: string, run: ActionControl["run"], options: ActionOptions = {}): ActionControl {
+    return { kind: "action", id, label, run, ...options, available: options.available ?? true };
+}
+
 export interface TextControl {
     kind: "text";
     id: string;

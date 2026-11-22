@@ -5,5 +5,5 @@ export function libraryGroup(library: Pick<LibraryView, "status"> & { refresh():
     async function refresh(): Promise<void> {
         await library.refresh().catch(() => {});
     }
-    return { id: "library", title: "Library", controls: [action("refresh", "Refresh", refresh, library.status.phase !== "loading")] };
+    return { id: "library", title: "Library", controls: [action("refresh", "Refresh", refresh, { available: library.status.phase !== "loading" })] };
 }

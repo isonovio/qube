@@ -76,11 +76,8 @@ export function createItemCardViewModel(
             return toggleStates.map((state) => {
                 const { label, icon } = stateWording[state].toggle!;
                 const active = status.state === state;
-                return {
-                    ...action(state, label, () => items.updateState(key, active ? "unwatched" : state), available(), active),
-                    icon,
-                    title: active ? `${label} — click to mark unwatched` : label,
-                };
+                const title = active ? `${label} — click to mark unwatched` : label;
+                return action(state, label, () => items.updateState(key, active ? "unwatched" : state), { available: available(), selected: active, icon, title });
             });
         },
         playback: createPlaybackViewModel(record.playback),
@@ -103,7 +100,7 @@ export function createItemCardViewModel(
             return metadata.states[key]?.error ?? "";
         },
         get retry() {
-            return action("retry", "Retry details", () => metadata.refresh(record, true), !metadata.states[key]?.loading);
+            return action("retry", "Retry details", () => metadata.refresh(record, true), { available: !metadata.states[key]?.loading });
         },
         visible: (value) => metadata.visible(record, value),
     };

@@ -13,7 +13,7 @@ export function restorePreviewControls(control: RestoreControl, available = true
             "preview",
             `${selection.name} · ${formatDateTime(preview.createdAt)} · ${preview.items} items · ${preview.feeds} feeds · ${preview.accounts} accounts · ${preview.categories} categories`,
         ),
-        action("replace", "Replace library", control.restore, available && !busy),
-        action("cancel", "Cancel", control.cancel, !busy),
+        action("replace", "Replace library", control.restore, { available: available && !busy }),
+        action("cancel", "Cancel", control.cancel, { available: !busy }),
     ];
 }

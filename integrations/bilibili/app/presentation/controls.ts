@@ -12,11 +12,11 @@ export function bilibiliGroups(control: BilibiliControl, available: boolean): re
             title: "Bilibili",
             error: bilibiliFailure(control.state),
             controls: [
-                action("refresh", "Refresh updates", control.refresh, available),
-                action("recent", "Load history", control.loadRecentHistory, available),
-                action("resume", "Load older history", control.loadOlderHistory, available),
-                action("all", "Load all history", control.loadAllHistory, available),
-                action("feeds", "Load followed feeds", control.loadFollowedFeeds, available),
+                action("refresh", "Refresh updates", control.refresh, { available }),
+                action("recent", "Load history", control.loadRecentHistory, { available }),
+                action("resume", "Load older history", control.loadOlderHistory, { available }),
+                action("all", "Load all history", control.loadAllHistory, { available }),
+                action("feeds", "Load followed feeds", control.loadFollowedFeeds, { available }),
             ],
         },
     ];
@@ -26,8 +26,8 @@ export function bilibiliGroups(control: BilibiliControl, available: boolean): re
             id: "confirm-account",
             controls: [
                 text("account", `Add Bilibili account ${account.name ?? ""} (${account.id}) to this library?`),
-                action("confirm", "Confirm", control.confirm, available),
-                action("cancel", "Cancel", control.cancel, available),
+                action("confirm", "Confirm", control.confirm, { available }),
+                action("cancel", "Cancel", control.cancel, { available }),
             ],
         });
     }
@@ -41,9 +41,9 @@ export function feedVideoGroups(status: BilibiliUpStatus, controller: FeedVideoC
             id: "feed-loading",
             error: failureMessage(controller.state),
             controls: [
-                action("latest", "Load latest videos", controller.loadLatest, available),
-                action("older", "Load older videos", controller.loadOlder, available && !!cursor?.nextPage),
-                action("all", "Load all videos", controller.loadAll, available),
+                action("latest", "Load latest videos", controller.loadLatest, { available }),
+                action("older", "Load older videos", controller.loadOlder, { available: available && !!cursor?.nextPage }),
+                action("all", "Load all videos", controller.loadAll, { available }),
                 ...(cursor?.nextPage === null ? [text("end", "Reached the end of this upload list.")] : []),
             ],
         },

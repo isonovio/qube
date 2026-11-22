@@ -15,8 +15,8 @@ export function snapshotGroup(control: ExportControl, restore: RestoreControl): 
         title: "Snapshot",
         error: restoreFailure(restore.state) || failureMessage(control.state),
         controls: [
-            action("export", "Export snapshot", control.exportSnapshot, !exporting && !restoring),
-            action("select", "Restore snapshot", restore.select, !restoring && !exporting),
+            action("export", "Export snapshot", control.exportSnapshot, { available: !exporting && !restoring }),
+            action("select", "Restore snapshot", restore.select, { available: !restoring && !exporting }),
             ...restorePreviewControls(restore, !exporting),
             ...(message ? [text("message", message)] : []),
         ],

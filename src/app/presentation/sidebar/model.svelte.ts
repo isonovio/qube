@@ -44,7 +44,7 @@ export function createSidebarViewModel(
     }
 
     function entry(page: QueuePage, label: string, count: number): FilterEntry {
-        return { action: action(page.id, label, () => queue.select(page), true, queue.selected.id === page.id), count };
+        return { action: action(page.id, label, () => queue.select(page), { selected: queue.selected.id === page.id }), count };
     }
 
     function feedEntry(feed: FeedView): FilterEntry {

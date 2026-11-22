@@ -11,7 +11,7 @@ const unsupported = text("unsupported", "Folder access is unavailable. In Brave,
 function disconnectedControls(control: BackupActions, recovery: RestoreControl, available: boolean): Control[] {
     const preview = restorePreviewControls(recovery, available);
     return [
-        ...(control.supported ? [action("choose", "Choose folder", control.select, available), action("recover", "Recover", recovery.select, available)] : [unsupported]),
+        ...(control.supported ? [action("choose", "Choose folder", control.select, { available }), action("recover", "Recover", recovery.select, { available })] : [unsupported]),
         ...preview,
         ...(preview.length ? [text("recovery-info", "After restoring, connect this folder and start a new backup chain. Existing files will be kept.")] : []),
     ];
@@ -19,11 +19,11 @@ function disconnectedControls(control: BackupActions, recovery: RestoreControl, 
 
 function folderActions(control: BackupActions, saved: boolean, available: boolean): Control[] {
     return [
-        action("choose", "Change folder", control.select, available),
-        action("reconnect", "Reconnect", control.reconnect, available),
-        { ...action("open", "Open backup folder", control.openFolder, available), title: "Browse backup files in a native file dialog." },
-        action("disconnect", "Disconnect", control.disconnect, available),
-        action("clear", "Clear older backups", control.clear, available && saved),
+        action("choose", "Change folder", control.select, { available }),
+        action("reconnect", "Reconnect", control.reconnect, { available }),
+        action("open", "Open backup folder", control.openFolder, { available, title: "Browse backup files in a native file dialog." }),
+        action("disconnect", "Disconnect", control.disconnect, { available }),
+        action("clear", "Clear older backups", control.clear, { available: available && saved }),
     ];
 }
 
