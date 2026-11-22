@@ -2,6 +2,7 @@ import type { Library } from "#src/data/library/library.ts";
 import type { FeedKey } from "#src/data/models/feed.ts";
 import type { ItemKey } from "#src/data/models/item.ts";
 import { createFeedVideoLoader } from "#integrations/bilibili/api/adapters/feed-videos/page.ts";
+import { pauseBetweenPages } from "#integrations/bilibili/app/sync/pause.ts";
 import { uploadPageSize } from "#integrations/bilibili/data/models/feed.ts";
 import { videoKey } from "#integrations/bilibili/data/models/video.ts";
 import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
@@ -33,6 +34,6 @@ export async function refreshFeedVideos(library: Library, key: FeedKey, onPage: 
         revision = stored.uploads.revision;
         await onPage(seen.size);
         if (done || shouldStop()) return;
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await pauseBetweenPages();
     }
 }

@@ -1,4 +1,5 @@
 import type { Library } from "#src/data/library/library.ts";
+import { pauseBetweenPages } from "#integrations/bilibili/app/sync/pause.ts";
 import { bilibiliAccountKey } from "#integrations/bilibili/data/models/account.ts";
 
 import { type HistoryLoadResult, loadHistory } from "./load.ts";
@@ -13,7 +14,7 @@ export async function loadAllHistory(library: Library, onPage: (result: HistoryL
         );
         await onPage(result);
         if (!result.accountStatus.history.cursor || shouldStop()) break;
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await pauseBetweenPages();
     }
     return result;
 }
