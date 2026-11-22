@@ -1,20 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import { compileModule } from "svelte/compiler";
-
-const stateUrl = new URL("../../../../../src/app/services/jobs/state.svelte.ts", import.meta.url).href;
-const hooks = registerHooks({
-    load(url, context, nextLoad) {
-        const result = nextLoad(url, context);
-        if (url !== stateUrl) return result;
-        const source = stripTypeScriptTypes(String(result.source));
-        return { ...result, format: "module", source: compileModule(source, { filename: "state.svelte.js", generate: "server" }).js.code };
-    },
-});
-const { createJobControl } = await import("../../../../../src/app/services/jobs/control.ts");
-const { jobs } = await import("../../../../../src/app/services/jobs/state.svelte.ts");
-hooks.deregister();
+import { createJobControl } from "../../../../../src/app/services/jobs/control.ts";
+import { jobs } from "../../../../../src/app/services/jobs/state.svelte.ts";
 
 test("stop requests keep the job visible until finish and survive completion reporting", () => {
     const job = createJobControl("cancel-test");

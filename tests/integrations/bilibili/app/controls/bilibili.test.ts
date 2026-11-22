@@ -1,23 +1,9 @@
 import type { Library } from "../../../../../src/data/library/library.ts";
 import assert from "node:assert/strict";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
+import { createBilibiliControl } from "../../../../../integrations/bilibili/app/controls/bilibili.svelte.ts";
+import { createFeedVideoControl } from "../../../../../integrations/bilibili/app/controls/feed-controller.svelte.ts";
 import { test } from "node:test";
-import { compileModule } from "svelte/compiler";
 import { bilibiliUp } from "../../../../../integrations/bilibili/data/models/feed.ts";
-const hooks = registerHooks({
-    load(url, context, nextLoad) {
-        const result = nextLoad(url, context);
-        if (!url.endsWith(".svelte.ts")) return result;
-        return {
-            ...result,
-            format: "module",
-            source: compileModule(stripTypeScriptTypes(String(result.source)), { filename: url.replace(/\.ts$/, ".js"), generate: "server" }).js.code,
-        };
-    },
-});
-const { createBilibiliControl } = await import("../../../../../integrations/bilibili/app/controls/bilibili.svelte.ts");
-const { createFeedVideoControl } = await import("../../../../../integrations/bilibili/app/controls/feed-controller.svelte.ts");
-hooks.deregister();
 const unusedLibrary: Library = {
     ready: async () => {
         assert.fail("unexpected work");

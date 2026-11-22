@@ -1,26 +1,15 @@
 import type { DirectoryFiles } from "./access.ts";
 
-export interface DirectoryHandle extends FileSystemDirectoryHandle {
-    queryPermission(options: { mode: "readwrite" }): Promise<PermissionState>;
-    requestPermission(options: { mode: "readwrite" }): Promise<PermissionState>;
-    values(): AsyncIterableIterator<FileSystemDirectoryHandle | FileSystemFileHandle>;
-}
-
 export function folderPickerAvailable(): boolean {
-    return typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker === "function";
+    return typeof window.showDirectoryPicker === "function";
 }
 
-export function chooseDirectory(id: string): Promise<DirectoryHandle> {
-    const picker = (
-        window as unknown as {
-            showDirectoryPicker(options: { id: string; mode: "readwrite" }): Promise<DirectoryHandle>;
-        }
-    ).showDirectoryPicker;
-    if (!picker) throw new Error("Folder access is unavailable. In Brave, enable File System Access API at brave://flags/#file-system-access-api and relaunch.");
-    return picker.call(window, { id, mode: "readwrite" });
+export function chooseDirectory(id: string): Promise<FileSystemDirectoryHandle> {
+    if (!folderPickerAvailable()) throw new Error("Folder access is unavailable. In Brave, enable File System Access API at brave://flags/#file-system-access-api and relaunch.");
+    return window.showDirectoryPicker({ id, mode: "readwrite" });
 }
 
-export function directoryFiles(folder: DirectoryHandle): DirectoryFiles {
+export function directoryFiles(folder: FileSystemDirectoryHandle): DirectoryFiles {
     return {
         async read(name) {
             return (await folder.getFileHandle(name)).getFile();

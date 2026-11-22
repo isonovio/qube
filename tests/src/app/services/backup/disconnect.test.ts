@@ -4,7 +4,6 @@ import { test } from "node:test";
 import { deleteDB } from "idb";
 import { disconnectBackupDirectory } from "../../../../../src/app/services/backup/service.ts";
 import { loadBackupState, saveBackupState } from "../../../../../src/app/services/backup/indexeddb/state.ts";
-import type { DirectoryHandle } from "../../../../../src/data/filesystem/directory.ts";
 import { backupLockName } from "../../../../../src/app/services/backup/lock.ts";
 
 test("disconnect waits for the backup lock then forgets connection state, including any in-flight save", async (context) => {
@@ -12,7 +11,7 @@ test("disconnect waits for the backup lock then forgets connection state, includ
     context.after(async () => {
         await deleteDB("qube-backup");
     });
-    const previous = { directory: { name: "Backups", kind: "directory" } as DirectoryHandle, chainId: crypto.randomUUID(), checkpoint: null, lastSavedAt: 100 };
+    const previous = { directory: { name: "Backups", kind: "directory" } as FileSystemDirectoryHandle, chainId: crypto.randomUUID(), checkpoint: null, lastSavedAt: 100 };
     await saveBackupState(previous);
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {

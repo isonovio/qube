@@ -1,10 +1,9 @@
-import type { DirectoryHandle } from "../../../data/filesystem/directory.ts";
 import type { BackupState } from "./models/state.ts";
 import { openBackupFiles } from "./directory.ts";
 import { validatePrevious } from "./flows/write.ts";
 import { isMissingBackupEntry } from "./errors.ts";
 
-export async function prepareBackupDirectory(directory: DirectoryHandle, previous: BackupState | null): Promise<BackupState> {
+export async function prepareBackupDirectory(directory: FileSystemDirectoryHandle, previous: BackupState | null): Promise<BackupState> {
     const files = await openBackupFiles(directory);
     if (previous) {
         try {

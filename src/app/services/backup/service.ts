@@ -8,18 +8,17 @@ import { createBackupQueue } from "./queue.ts";
 import { createBackupPlanner } from "./worker/client.ts";
 import { libraryStorage } from "../storage/connection.ts";
 import { subscribeLibraryChanges } from "../storage/notifications.ts";
-import type { DirectoryHandle } from "../../../data/filesystem/directory.ts";
 import { loadBackupState, saveBackupState, clearBackupState } from "./indexeddb/state.ts";
 import { removeOldBackups } from "./flows/prune.ts";
 
 export type BackupStatus = {
-    directory: DirectoryHandle | null;
+    directory: FileSystemDirectoryHandle | null;
     lastSavedAt: number | null;
     busy: boolean;
     error: string;
 };
 
-export async function selectBackupDirectory(directory: DirectoryHandle): Promise<void> {
+export async function selectBackupDirectory(directory: FileSystemDirectoryHandle): Promise<void> {
     await navigator.locks.request(backupLockName, async () => {
         await saveBackupState(await prepareBackupDirectory(directory, await loadBackupState()));
     });

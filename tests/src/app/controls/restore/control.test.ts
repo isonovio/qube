@@ -1,21 +1,7 @@
 import { chooseFile } from "../../../../../src/data/filesystem/file.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import { compileModule } from "svelte/compiler";
-const hooks = registerHooks({
-    load(url, context, nextLoad) {
-        const result = nextLoad(url, context);
-        if (!url.endsWith(".svelte.ts")) return result;
-        return {
-            ...result,
-            format: "module",
-            source: compileModule(stripTypeScriptTypes(String(result.source)), { filename: url.replace(/\.ts$/, ".js"), generate: "server" }).js.code,
-        };
-    },
-});
-const { createRestoreControl } = await import("../../../../../src/app/controls/restore/control.svelte.ts");
-hooks.deregister();
+import { createRestoreControl } from "../../../../../src/app/controls/restore/control.svelte.ts";
 
 test("restore selection, cancellation, confirmation and retry keep writes explicit and reload only after success", async (context) => {
     let choose = true;

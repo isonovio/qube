@@ -2,16 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { prepareBackupDirectory } from "../../../../../src/app/services/backup/selection.ts";
 import { backupErrorMessage } from "../../../../../src/app/services/backup/errors.ts";
-import type { DirectoryHandle } from "../../../../../src/data/filesystem/directory.ts";
 import { snapshot, chain } from "./fixtures.ts";
 import { encodeSnapshot } from "../../../../../src/data/snapshot/format/codec.ts";
 
-function directory(read: () => Promise<Blob>, same: () => Promise<boolean> = async () => true): DirectoryHandle {
+function directory(read: () => Promise<Blob>, same: () => Promise<boolean> = async () => true): FileSystemDirectoryHandle {
     return {
         queryPermission: async () => "granted",
         isSameEntry: same,
         getDirectoryHandle: async () => ({ getFileHandle: async () => ({ getFile: read }) }),
-    } as unknown as DirectoryHandle;
+    } as unknown as FileSystemDirectoryHandle;
 }
 const missing = () => {
     throw new DOMException("Deleted", "NotFoundError");
@@ -49,9 +48,9 @@ test("an unavailable new destination or corrupted checkpoint cannot silently rep
     const selected = directory(async () => new Blob(["corrupt"]));
     const previous = { directory: selected, chainId: chain, checkpoint: plan.checkpoint, lastSavedAt: 100 };
     await assert.rejects(prepareBackupDirectory(selected, previous));
-    const deleted = { ...selected, getDirectoryHandle: async () => missing() } as DirectoryHandle;
+    const deleted = { ...selected, getDirectoryHandle: async () => missing() } as FileSystemDirectoryHandle;
     await assert.rejects(prepareBackupDirectory(deleted, previous), { name: "NotFoundError" });
-    const denied = { ...selected, queryPermission: async () => "denied" } as DirectoryHandle;
+    const denied = { ...selected, queryPermission: async () => "denied" } as FileSystemDirectoryHandle;
     await assert.rejects(prepareBackupDirectory(denied, previous), /Reconnect/);
     assert.match(backupErrorMessage(new DOMException("Deleted", "NotFoundError"), "Failed"), /Change folder/);
 });

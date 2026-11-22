@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { directoryFiles, type DirectoryHandle } from "../../../../src/data/filesystem/directory.ts";
+import { directoryFiles } from "../../../../src/data/filesystem/directory.ts";
 
 test("a failed write aborts its stream and does not report success", async () => {
     let aborted = false;
@@ -19,7 +19,7 @@ test("a failed write aborts its stream and does not report success", async () =>
                 },
             }),
         }),
-    } as unknown as DirectoryHandle;
+    } as unknown as FileSystemDirectoryHandle;
     const files = directoryFiles(directory);
     await assert.rejects(files.write("backup.json.gz", new Blob(["backup"])), /Disk full/);
     assert.equal(closed, false);

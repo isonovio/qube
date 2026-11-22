@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openBackupFiles } from "../../../../../src/app/services/backup/directory.ts";
-import type { DirectoryHandle } from "../../../../../src/data/filesystem/directory.ts";
 
 test("lost folder permission stops before creating or writing backup files", async () => {
     let accessed = false;
@@ -11,7 +10,7 @@ test("lost folder permission stops before creating or writing backup files", asy
             accessed = true;
             throw new Error("Unexpected access");
         },
-    } as unknown as DirectoryHandle;
+    } as unknown as FileSystemDirectoryHandle;
     await assert.rejects(openBackupFiles(directory), /Reconnect/);
     assert.equal(accessed, false);
 });
@@ -30,7 +29,7 @@ test("automatic backup opens its established subfolder before writing", async ()
             calls.push([name, options]);
             return folder;
         },
-    } as unknown as DirectoryHandle;
+    } as unknown as FileSystemDirectoryHandle;
     await (await openBackupFiles(directory)).write("snapshot.json.gz", new Blob(["snapshot"]));
     assert.deepEqual(calls, [
         ["Qube backups", { create: true }],
@@ -71,7 +70,7 @@ test("Open backup folder browses the existing subfolder without creating, readin
             assert.equal(options, undefined);
             return folder;
         },
-    } as unknown as DirectoryHandle;
+    } as unknown as FileSystemDirectoryHandle;
     await browseBackupDirectory(directory);
     cancel = true;
     await browseBackupDirectory(directory);
@@ -80,7 +79,7 @@ test("Open backup folder browses the existing subfolder without creating, readin
         async getDirectoryHandle() {
             throw new DOMException("Missing", "NotFoundError");
         },
-    } as unknown as DirectoryHandle;
+    } as unknown as FileSystemDirectoryHandle;
     await assert.rejects(browseBackupDirectory(deleted), { name: "NotFoundError" });
     assert.equal(calls, 2);
 });

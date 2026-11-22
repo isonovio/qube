@@ -1,25 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import { compileModule } from "svelte/compiler";
+import { createSidebarViewModel } from "../../../../../src/app/presentation/sidebar/model.svelte.ts";
+import { createCategoryControl } from "../../../../../src/app/controls/categories/control.svelte.ts";
 import type { FeedView, ItemView } from "../../../../../src/app/contracts/library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import { allPage } from "../../../../../src/app/presentation/queue/pages/all.ts";
-
-const hooks = registerHooks({
-    load(url, context, nextLoad) {
-        const result = nextLoad(url, context);
-        if (!url.endsWith(".svelte.ts")) return result;
-        return {
-            ...result,
-            format: "module",
-            source: compileModule(stripTypeScriptTypes(String(result.source)), { filename: url.replace(/\.ts$/, ".js"), generate: "server" }).js.code,
-        };
-    },
-});
-const { createSidebarViewModel } = await import("../../../../../src/app/presentation/sidebar/model.svelte.ts");
-const { createCategoryControl } = await import("../../../../../src/app/controls/categories/control.svelte.ts");
-hooks.deregister();
 
 test("sidebar uses ordinary entries and groups, retains category tools, and selects page context", () => {
     const feed: FeedView = {

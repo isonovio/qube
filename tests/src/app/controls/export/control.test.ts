@@ -1,21 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import { compileModule } from "svelte/compiler";
-
-const hooks = registerHooks({
-    load(url, context, nextLoad) {
-        const result = nextLoad(url, context);
-        if (!url.endsWith(".svelte.ts")) return result;
-        return {
-            ...result,
-            format: "module",
-            source: compileModule(stripTypeScriptTypes(String(result.source)), { filename: url.replace(/\.ts$/, ".js"), generate: "server" }).js.code,
-        };
-    },
-});
-const { createExportControl } = await import("../../../../../src/app/controls/export/control.svelte.ts");
-hooks.deregister();
+import { createExportControl } from "../../../../../src/app/controls/export/control.svelte.ts";
 
 test("export guards duplicate clicks, downloads once, cleans resources, and can retry failures", async (context) => {
     const original = Object.getOwnPropertyDescriptor(globalThis, "document");

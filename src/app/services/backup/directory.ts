@@ -1,14 +1,14 @@
 import { browseDirectory } from "../../../data/filesystem/browse.ts";
-import { directoryFiles, type DirectoryHandle } from "../../../data/filesystem/directory.ts";
+import { directoryFiles } from "../../../data/filesystem/directory.ts";
 import type { DirectoryFiles } from "../../../data/filesystem/access.ts";
 
-export async function openBackupFiles(directory: DirectoryHandle): Promise<DirectoryFiles> {
+export async function openBackupFiles(directory: FileSystemDirectoryHandle): Promise<DirectoryFiles> {
     if ((await directory.queryPermission({ mode: "readwrite" })) !== "granted") {
         throw new Error("Folder permission is needed. Click Reconnect to resume backups.");
     }
-    return directoryFiles((await directory.getDirectoryHandle("Qube backups", { create: true })) as DirectoryHandle);
+    return directoryFiles(await directory.getDirectoryHandle("Qube backups", { create: true }));
 }
 
-export async function browseBackupDirectory(directory: DirectoryHandle): Promise<void> {
+export async function browseBackupDirectory(directory: FileSystemDirectoryHandle): Promise<void> {
     await browseDirectory(await directory.getDirectoryHandle("Qube backups"));
 }

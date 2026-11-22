@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import { compileModule } from "svelte/compiler";
+import { createQueueHeaderViewModel } from "../../../../../../src/app/presentation/queue/header/model.ts";
+import { createCategoryControl } from "../../../../../../src/app/controls/categories/control.svelte.ts";
 import type { FeedView, LibraryView } from "../../../../../../src/app/contracts/library.ts";
 import type { FeedPreferences } from "../../../../../../src/app/contracts/feed-preferences.ts";
 import type { ActionControl, ControlGroup, InputControl } from "../../../../../../src/app/contracts/controls.ts";
@@ -11,21 +11,6 @@ import { feedKey } from "../../../../../../src/data/models/feed.ts";
 import { feedPage } from "../../../../../../src/app/presentation/queue/pages/feed.ts";
 import { categoryPage } from "../../../../../../src/app/presentation/queue/pages/category.ts";
 import { allPage } from "../../../../../../src/app/presentation/queue/pages/all.ts";
-
-const hooks = registerHooks({
-    load(url, context, nextLoad) {
-        const result = nextLoad(url, context);
-        if (!url.endsWith(".svelte.ts")) return result;
-        return {
-            ...result,
-            format: "module",
-            source: compileModule(stripTypeScriptTypes(String(result.source)), { filename: url.replace(/\.ts$/, ".js"), generate: "server" }).js.code,
-        };
-    },
-});
-const { createQueueHeaderViewModel } = await import("../../../../../../src/app/presentation/queue/header/model.ts");
-const { createCategoryControl } = await import("../../../../../../src/app/controls/categories/control.svelte.ts");
-hooks.deregister();
 
 function fixture() {
     const feed: FeedView = {

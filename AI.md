@@ -24,18 +24,18 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 ## Stack and commands
 
 - WXT 0.21 (Manifest V3), Svelte 5 runes, Tailwind 4, TypeScript in strict mode with `noUncheckedIndexedAccess` and `verbatimModuleSyntax`.
-- Libraries: `zod/mini` for runtime schemas, `idb` for IndexedDB, `@noble/hashes` (SHA-256 checksums, MD5 for Bilibili WBI signing), `@tanstack/virtual-core` for the queue grid.
+- Libraries: `zod/mini` for runtime schemas, `idb` for IndexedDB, `@noble/hashes` (SHA-256 checksums, MD5 for Bilibili WBI signing), `@tanstack/virtual-core` for the queue grid. `@types/wicg-file-system-access` types the folder and file pickers and handle permissions.
 - Node 24.22.1 pinned by mise; npm lockfile.
 
-| Task           | Command                                                                      |
-| -------------- | ---------------------------------------------------------------------------- |
-| Everything     | `mise run verify` (check, lint, test, format:check, in that order)           |
-| Type check     | `mise run check` (wxt prepare, then svelte-check)                            |
-| Lint           | `mise run lint` (ESLint flat config in `eslint.config.js`)                   |
-| Tests          | `mise run test` (Node test runner with type stripping, `tests/**/*.test.ts`) |
-| Format / check | `mise run format` / `mise run format:check` (Prettier, also covers Markdown) |
-| Build          | `mise run build`, output in `.output/chrome-mv3`                             |
-| Dev server     | `mise run dev`                                                               |
+| Task           | Command                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Everything     | `mise run verify` (check, lint, test, format:check, in that order)                                  |
+| Type check     | `mise run check` (wxt prepare, then svelte-check)                                                   |
+| Lint           | `mise run lint` (ESLint flat config in `eslint.config.js`)                                          |
+| Tests          | `mise run test` (Node test runner with type stripping and the Svelte preload, `tests/**/*.test.ts`) |
+| Format / check | `mise run format` / `mise run format:check` (Prettier, also covers Markdown)                        |
+| Build          | `mise run build`, output in `.output/chrome-mv3`                                                    |
+| Dev server     | `mise run dev`                                                                                      |
 
 - Load `.output/chrome-mv3` as an unpacked extension in Brave Beta. After rebuilding, reload it at brave://extensions and refresh the dashboard.
 - Folder backups need the File System Access API: enable brave://flags/#file-system-access-api and relaunch.
@@ -67,7 +67,7 @@ integrations/bilibili  api/ (transport, endpoints, schemas, adapters), data/ (mo
 tests/src, tests/integrations   mirror both source roots, `.test.ts` suffix
 ```
 
-Dependency rules. Those for `src/` are enforced by `tests/src/app/composition/boundaries.test.ts`; those inside `integrations/` are convention only.
+Dependency rules. Those for `src/` are enforced by `tests/src/app/composition/boundaries.test.ts`; those inside `integrations/bilibili` by the per-layer allow-list at the top of `tests/integrations/bilibili/app/runtime.test.ts`. Both tests scan import specifiers with a regular expression.
 
 - `data` imports only `data`. `models` imports only `models`. `library` imports only `library` and `models`. `storage` implements contracts owned by `library`.
 - Snapshot `arithmetic` and `format` are pure: no library, storage, filesystem or browser APIs. `filesystem` knows nothing about snapshots or backups.
@@ -258,7 +258,7 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 ## Testing
 
 - Tests mirror source paths and run in Node with `fake-indexeddb`. Shared helpers: `tests/src/data/fixtures.ts`, `tests/src/data/library/fixtures.ts` (`testLibrary`), `tests/src/app/services/backup/fixtures.ts`, `tests/integrations/bilibili/{fixtures,library,read-items}.ts`, and `tests/integrations/bilibili/api/fixtures.ts`.
-- A test that imports a `.svelte.ts` module registers a loader hook that compiles it with `svelte/compiler` before importing (the same block is repeated in each such test).
+- `npm test` preloads `tests/svelte-loader.ts` with `--import`. Its hook compiles every `.svelte.ts` module with `svelte/compiler` in server mode, so tests import such modules with ordinary static imports. In server mode `$state` is a plain variable and effects do not run.
 - Browser globals (`document`, `navigator.locks`, `localStorage`, `fetch`) are stubbed by hand per test. There are no component tests for `src/ui`.
 - Modules without a direct test include the backup service loop, the queue controller, the library service and `createApp`.
 

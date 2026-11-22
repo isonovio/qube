@@ -1,5 +1,4 @@
-import { registerHooks, stripTypeScriptTypes } from "node:module";
-import { compileModule } from "svelte/compiler";
+import { bilibiliIntegration } from "../../../../integrations/bilibili/app/runtime.svelte.ts";
 import type { Library } from "../../../../src/data/library/library.ts";
 import { feedKey } from "../../../../src/data/models/feed.ts";
 import { bilibiliUp, createUploadsStatus, type BilibiliFeedRecord } from "../../../../integrations/bilibili/data/models/feed.ts";
@@ -63,20 +62,6 @@ test("Bilibili dependencies preserve model, transport, persistence, and applicat
         }
     }
 });
-
-const hooks = registerHooks({
-    load(url, context, nextLoad) {
-        const result = nextLoad(url, context);
-        if (!url.endsWith(".svelte.ts")) return result;
-        return {
-            ...result,
-            format: "module",
-            source: compileModule(stripTypeScriptTypes(String(result.source)), { filename: url.replace(/\.ts$/, ".js"), generate: "server" }).js.code,
-        };
-    },
-});
-const { bilibiliIntegration } = await import("../../../../integrations/bilibili/app/runtime.svelte.ts");
-hooks.deregister();
 
 test("feed controls use current library state with identity-only inputs and a narrow projected view", () => {
     let record: BilibiliFeedRecord | null = {
