@@ -1,12 +1,12 @@
 import { type FollowingsResponse, followingsSchema } from "#integrations/bilibili/api/schemas/followings.ts";
 import { request } from "#integrations/bilibili/api/transport/request.ts";
-import { object } from "#integrations/bilibili/api/transport/response.ts";
+import { responseData } from "#integrations/bilibili/api/transport/response.ts";
 
 export function normalizeFollowings(payload: unknown): FollowingsResponse {
-    const response = object(payload);
-    if (response.code === -101) throw new Error("Sign in to Bilibili, then load followed feeds again.");
-    if (response.code !== 0) throw new Error(`Could not load followed feeds (Bilibili code ${response.code ?? "unknown"}).`);
-    const parsed = followingsSchema.safeParse(response.data);
+    const data = responseData(payload, (code) =>
+        code === -101 ? "Sign in to Bilibili, then load followed feeds again." : `Could not load followed feeds (Bilibili code ${code ?? "unknown"}).`,
+    );
+    const parsed = followingsSchema.safeParse(data);
     if (!parsed.success) throw new Error(parsed.error.issues[0]!.message);
     return parsed.data;
 }

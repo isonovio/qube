@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
 
+import { maxUnixSeconds } from "./fields.ts";
+
 const creatorError = "Bilibili returned incomplete creator details.";
 const partError = "Bilibili returned invalid part details.";
 const inventoryError = "Bilibili returned an incomplete or inconsistent part list.";
@@ -28,7 +30,7 @@ export const videoDetailsSchema = z.object({
     bvid: z.string({ error: "Bilibili returned details for a different video." }),
     title: z.string({ error: titleError }).check(z.refine((title) => !!title.trim(), titleError)),
     pic: z.catch(z.nullable(z.string()), null),
-    pubdate: z.catch(z.nullable(z.int().check(z.gt(0), z.lte(8.64e12))), null),
+    pubdate: z.catch(z.nullable(z.int().check(z.gt(0), z.lte(maxUnixSeconds))), null),
     owner: creator,
     staff: z.optional(z.array(creator, { error: "Bilibili returned invalid collaboration details." })),
     rights: z.catch(z.object({ is_cooperation: z.optional(z.unknown()) }), {}),

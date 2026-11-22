@@ -1,6 +1,9 @@
+import type * as z from "zod/mini";
+
+import { imageUrl, secondsToTime } from "#integrations/bilibili/api/schemas/fields.ts";
 import { historyCursorSchema, historyRowSchema } from "#integrations/bilibili/api/schemas/history.ts";
 import { request } from "#integrations/bilibili/api/transport/request.ts";
-import { object } from "#integrations/bilibili/api/transport/response.ts";
+import { object, responseData, unexpectedCode } from "#integrations/bilibili/api/transport/response.ts";
 import type { HistoryCursor } from "#integrations/bilibili/data/models/history-cursor.ts";
 
 export interface HistoryRecord {
@@ -25,71 +28,63 @@ export interface HistoryPage {
     invalid: number;
 }
 
-function number(value: unknown): number | null {
-    return typeof value === "number" && Number.isFinite(value) ? value : null;
+type HistoryRow = z.infer<typeof historyRowSchema>;
+
+function describeFailure(code: unknown): string {
+    return code === -101 ? "Sign in to Bilibili in this Brave profile, then try again. Your session was not accepted." : unexpectedCode(code);
+}
+
+function positive(value: number | null, valid: (value: number) => boolean = Number.isFinite): number | null {
+    return value !== null && valid(value) && value > 0 ? value : null;
+}
+
+function elapsed(seconds: number | null): number | null {
+    return seconds !== null && seconds >= 0 ? seconds : null;
+}
+
+function toRecord(row: HistoryRow): HistoryRecord {
+    const authorId = positive(row.author_mid);
+    const contentId = positive(row.history.cid, Number.isSafeInteger);
+    return {
+        identifier: row.history.bvid,
+        title: row.title,
+        thumbnailUrl: imageUrl(row.cover || row.covers[0]),
+        author: row.author_name,
+        authorId: authorId === null ? null : String(authorId),
+        part: positive(row.history.page, Number.isInteger),
+        contentId: contentId === null ? null : String(contentId),
+        positionSeconds: elapsed(row.progress),
+        durationSeconds: elapsed(row.duration),
+        completionReported: row.progress === -1,
+        viewedAt: secondsToTime(row.view_at),
+    };
+}
+
+// Only ordinary videos are modelled. Other history kinds are counted, and a malformed row is skipped without rejecting the page.
+function parseRow(item: unknown): HistoryRecord | "unsupported" | "invalid" {
+    const business = object(object(item).history).business;
+    if (typeof business !== "string") return "invalid";
+    if (business !== "archive") return "unsupported";
+    const row = historyRowSchema.safeParse(item);
+    return row.success ? toRecord(row.data) : "invalid";
+}
+
+function parseCursor(value: unknown): HistoryCursor | null {
+    const cursor = historyCursorSchema.safeParse(value);
+    return cursor.success ? { max: cursor.data.max, viewAt: cursor.data.view_at, business: cursor.data.business } : null;
 }
 
 export function normalizeHistory(payload: unknown): HistoryPage {
-    const response = object(payload);
-    if (response.code === -101) {
-        throw new Error("Sign in to Bilibili in this Brave profile, then try again. Your session was not accepted.");
-    }
-    if (response.code !== 0) {
-        const code = number(response.code);
-        throw new Error(code === null ? "Unexpected Bilibili response." : `Bilibili returned error ${code}. Try again later.`);
-    }
-    const list = object(response.data).list;
-    if (!Array.isArray(list)) throw new Error("Bilibili returned an invalid history list.");
-
-    const cursor = historyCursorSchema.safeParse(object(response.data).cursor);
-    const nextCursor = list.length && cursor.success ? { max: cursor.data.max, viewAt: cursor.data.view_at, business: cursor.data.business } : null;
-    const page: HistoryPage = {
-        records: [],
-        received: list.length,
-        unsupported: 0,
-        invalid: 0,
-        nextCursor,
+    const data = object(responseData(payload, describeFailure));
+    if (!Array.isArray(data.list)) throw new Error("Bilibili returned an invalid history list.");
+    const rows = data.list.map(parseRow);
+    return {
+        records: rows.filter((row) => typeof row !== "string"),
+        received: rows.length,
+        unsupported: rows.filter((row) => row === "unsupported").length,
+        invalid: rows.filter((row) => row === "invalid").length,
+        nextCursor: rows.length ? parseCursor(data.cursor) : null,
     };
-    for (const item of list) {
-        const business = object(object(item).history).business;
-        if (typeof business !== "string") {
-            page.invalid++;
-            continue;
-        }
-        if (business !== "archive") {
-            page.unsupported++;
-            continue;
-        }
-        const parsed = historyRowSchema.safeParse(item);
-        if (!parsed.success) {
-            page.invalid++;
-            continue;
-        }
-        const row = parsed.data;
-        const history = row.history;
-        const authorId = row.author_mid;
-        const part = history.page;
-        const contentId = history.cid;
-        const position = row.progress;
-        const duration = row.duration;
-        const viewedAt = row.view_at;
-        const cover = row.cover || row.covers[0];
-        const thumbnailUrl = typeof cover === "string" && /^(https?:)?\/\//.test(cover) ? cover.replace(/^http:/, "https:").replace(/^\/\//, "https://") : null;
-        page.records.push({
-            identifier: history.bvid,
-            title: row.title,
-            thumbnailUrl,
-            author: row.author_name,
-            authorId: authorId !== null && authorId > 0 ? String(authorId) : null,
-            part: part !== null && Number.isInteger(part) && part > 0 ? part : null,
-            contentId: contentId !== null && Number.isSafeInteger(contentId) && contentId > 0 ? String(contentId) : null,
-            positionSeconds: position !== null && position >= 0 ? position : null,
-            durationSeconds: duration !== null && duration >= 0 ? duration : null,
-            completionReported: position === -1,
-            viewedAt: viewedAt !== null && viewedAt > 0 && viewedAt <= 8.64e12 ? viewedAt * 1000 : null,
-        });
-    }
-    return page;
 }
 
 export function historyCursorKey(cursor: HistoryCursor): string {

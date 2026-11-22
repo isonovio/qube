@@ -2,6 +2,7 @@ import type { HistoryRecord } from "#integrations/bilibili/api/endpoints/history
 import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 import type { HistoryVideoUpdate } from "#integrations/bilibili/data/models/history-video-update.ts";
 import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
+import { videoUrl } from "#integrations/bilibili/data/models/video.ts";
 import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
 
 export function historySnapshot(record: HistoryRecord, fetchedAt: number): VideoSnapshot {
@@ -10,7 +11,7 @@ export function historySnapshot(record: HistoryRecord, fetchedAt: number): Video
         fetchedAt,
         metadata: {
             title: record.title,
-            url: `https://www.bilibili.com/video/${encodeURIComponent(record.identifier)}/`,
+            url: videoUrl(record.identifier),
             thumbnailUrl: record.thumbnailUrl ?? null,
             publishedAt: null,
         },

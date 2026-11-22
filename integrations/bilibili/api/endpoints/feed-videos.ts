@@ -1,5 +1,8 @@
+import * as z from "zod/mini";
+
+import { bvidSchema, imageUrl, nonBlankSchema, secondsToTime } from "#integrations/bilibili/api/schemas/fields.ts";
 import { request } from "#integrations/bilibili/api/transport/request.ts";
-import { object } from "#integrations/bilibili/api/transport/response.ts";
+import { responseData } from "#integrations/bilibili/api/transport/response.ts";
 import { signWbi } from "#integrations/bilibili/api/transport/wbi.ts";
 
 export type FeedUpload = {
@@ -17,52 +20,35 @@ export type FeedUploadPage = {
     pageSize: number;
 };
 
-export function normalizeFeedVideos(payload: unknown, page: number, pageSize: number = 30): FeedUploadPage {
-    const response = object(payload);
-    if (response.code !== 0) throw new Error(`Could not load feed videos (Bilibili code ${response.code ?? "unknown"}). Try again later.`);
-    const data = object(response.data);
-    const paging = object(data.page);
-    const rows = object(data.list).vlist;
-    if (
-        paging.pn !== page ||
-        paging.ps !== pageSize ||
-        typeof paging.count !== "number" ||
-        !Number.isSafeInteger(paging.count) ||
-        paging.count < 0 ||
-        !Array.isArray(rows) ||
-        rows.length !== Math.min(pageSize, Math.max(0, paging.count - (page - 1) * pageSize))
-    ) {
+const listSchema = z.object({
+    page: z.object({ pn: z.optional(z.unknown()), ps: z.optional(z.unknown()), count: z.int().check(z.gte(0)) }),
+    list: z.object({ vlist: z.array(z.unknown()) }),
+});
+const uploadSchema = z.object({ bvid: bvidSchema, title: nonBlankSchema, created: z.int(), pic: z.optional(z.unknown()) });
+
+// The page Bilibili returned must be the one asked for, and as full as its total allows.
+function parseList(data: unknown, page: number, pageSize: number): { total: number; rows: unknown[] } {
+    const list = listSchema.safeParse(data);
+    const expected = list.success ? Math.min(pageSize, Math.max(0, list.data.page.count - (page - 1) * pageSize)) : 0;
+    if (!list.success || list.data.page.pn !== page || list.data.page.ps !== pageSize || list.data.list.vlist.length !== expected) {
         throw new Error("Bilibili returned an incomplete video page. Retry loading latest videos.");
     }
-    const videos = rows.map((value): FeedUpload => {
-        const row = object(value);
-        if (
-            typeof row.bvid !== "string" ||
-            !/^BV[0-9A-Za-z]+$/.test(row.bvid) ||
-            typeof row.title !== "string" ||
-            !row.title.trim() ||
-            typeof row.created !== "number" ||
-            !Number.isSafeInteger(row.created) ||
-            row.created <= 0 ||
-            row.created > 8.64e12
-        ) {
-            throw new Error("Bilibili returned invalid feed video metadata.");
-        }
-        return {
-            bvid: row.bvid,
-            title: row.title,
-            thumbnailUrl: typeof row.pic === "string" && /^(https?:)?\/\//.test(row.pic) ? row.pic.replace(/^http:/, "https:").replace(/^\/\//, "https://") : null,
-            publishedAt: row.created * 1000,
-        };
-    });
+    return { total: list.data.page.count, rows: list.data.list.vlist };
+}
+
+function parseUpload(value: unknown): FeedUpload {
+    const row = uploadSchema.safeParse(value);
+    const publishedAt = row.success ? secondsToTime(row.data.created) : null;
+    if (!row.success || publishedAt === null) throw new Error("Bilibili returned invalid feed video metadata.");
+    return { bvid: row.data.bvid, title: row.data.title, thumbnailUrl: imageUrl(row.data.pic), publishedAt };
+}
+
+export function normalizeFeedVideos(payload: unknown, page: number, pageSize: number = 30): FeedUploadPage {
+    const data = responseData(payload, (code) => `Could not load feed videos (Bilibili code ${code ?? "unknown"}). Try again later.`);
+    const { total, rows } = parseList(data, page, pageSize);
+    const videos = rows.map(parseUpload);
     if (new Set(videos.map((video) => video.bvid)).size !== videos.length) throw new Error("Bilibili returned duplicate videos in a page.");
-    return {
-        videos,
-        page,
-        total: paging.count,
-        hasMore: page * pageSize < paging.count,
-        pageSize,
-    };
+    return { videos, page, total, hasMore: page * pageSize < total, pageSize };
 }
 
 export async function fetchFeedUploads(mid: string, page: number, pageSize: number, signingKeys: string): Promise<FeedUploadPage> {

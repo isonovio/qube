@@ -1,5 +1,8 @@
+import * as z from "zod/mini";
+
+import { bvidSchema, imageUrl, midSchema, nonBlankSchema, secondsToTime } from "#integrations/bilibili/api/schemas/fields.ts";
 import { request } from "#integrations/bilibili/api/transport/request.ts";
-import { object } from "#integrations/bilibili/api/transport/response.ts";
+import { object, responseData } from "#integrations/bilibili/api/transport/response.ts";
 
 export type DynamicUpload = {
     bvid: string;
@@ -16,66 +19,58 @@ export type DynamicsPage = {
     latestActivityAt: number | null;
 };
 
-function thumbnail(value: unknown): string | null {
-    return typeof value === "string" && /^(https?:)?\/\//.test(value) ? value.replace(/^http:/, "https:").replace(/^\/\//, "https://") : null;
+type DynamicRow = { id: string; activityAt: number | null; video: DynamicUpload | null };
+
+const pageSchema = z.object({ items: z.array(z.unknown()), has_more: z.boolean(), offset: z.catch(z.string(), "") });
+const rowSchema = z.object({ id_str: z.string().check(z.regex(/^\d+$/)), type: z.string() });
+const archiveSchema = z.object({ bvid: bvidSchema, title: nonBlankSchema, cover: z.optional(z.unknown()) });
+const authorSchema = z.object({ mid: midSchema, name: nonBlankSchema, face: z.optional(z.unknown()) });
+
+function parsePage(data: unknown): z.infer<typeof pageSchema> {
+    const page = pageSchema.safeParse(data);
+    if (!page.success || (page.data.has_more && (!page.data.offset || page.data.items.length === 0))) throw new Error("Bilibili returned an incomplete dynamics page.");
+    return page.data;
+}
+
+// A direct upload by the author. Reposts are other row types, and blocked or removed uploads carry no archive.
+function parseUpload(modules: Record<string, unknown>, activityAt: number | null): DynamicUpload | null {
+    const major = object(object(modules.module_dynamic).major);
+    if (major.type === "MAJOR_TYPE_BLOCKED" || major.type === "MAJOR_TYPE_NONE") return null;
+    const archive = archiveSchema.safeParse(major.archive);
+    const author = authorSchema.safeParse(modules.module_author);
+    if (!archive.success || !author.success) throw new Error("Bilibili returned incomplete dynamic video metadata.");
+    return {
+        bvid: archive.data.bvid,
+        title: archive.data.title,
+        thumbnailUrl: imageUrl(archive.data.cover),
+        activityAt,
+        creator: { mid: String(author.data.mid), name: author.data.name, thumbnailUrl: imageUrl(author.data.face) },
+    };
+}
+
+function parseRow(value: unknown): DynamicRow {
+    const row = rowSchema.safeParse(value);
+    if (!row.success) throw new Error("Bilibili returned an invalid dynamic identity.");
+    const modules = object(object(value).modules);
+    const activityAt = secondsToTime(object(modules.module_author).pub_ts);
+    return { id: row.data.id_str, activityAt, video: row.data.type === "DYNAMIC_TYPE_AV" ? parseUpload(modules, activityAt) : null };
+}
+
+function latestActivity(rows: DynamicRow[]): number | null {
+    const times = rows.map((row) => row.activityAt);
+    return times.length > 0 && times.every((time) => time !== null) ? Math.max(...times) : null;
 }
 
 export function normalizeDynamics(payload: unknown): DynamicsPage {
-    const response = object(payload);
-    if (response.code !== 0) throw new Error(`Could not load Bilibili dynamics (code ${response.code ?? "unknown"}).`);
-    const data = object(response.data);
-    if (!Array.isArray(data.items) || typeof data.has_more !== "boolean" || (data.has_more && (typeof data.offset !== "string" || !data.offset || data.items.length === 0))) {
-        throw new Error("Bilibili returned an incomplete dynamics page.");
-    }
-    const ids: string[] = [];
-    const activityTimes: (number | null)[] = [];
-    const videos = [] as DynamicUpload[];
-    for (const value of data.items) {
-        const row = object(value);
-        if (typeof row.id_str !== "string" || !/^\d+$/.test(row.id_str) || typeof row.type !== "string") {
-            throw new Error("Bilibili returned an invalid dynamic identity.");
-        }
-        ids.push(row.id_str);
-        const modules = object(row.modules);
-        const author = object(modules.module_author);
-        const timestamp = typeof author.pub_ts === "string" && /^\d+$/.test(author.pub_ts) ? Number(author.pub_ts) : author.pub_ts;
-        const activityAt = typeof timestamp === "number" && Number.isSafeInteger(timestamp) && timestamp > 0 && timestamp <= 8.64e12 ? timestamp * 1000 : null;
-        activityTimes.push(activityAt);
-        if (row.type !== "DYNAMIC_TYPE_AV") continue;
-        const major = object(object(modules.module_dynamic).major);
-        if (major.type === "MAJOR_TYPE_BLOCKED" || major.type === "MAJOR_TYPE_NONE") continue;
-        const archive = object(major.archive);
-        if (
-            typeof archive.bvid !== "string" ||
-            !/^BV[0-9A-Za-z]+$/.test(archive.bvid) ||
-            typeof archive.title !== "string" ||
-            !archive.title.trim() ||
-            typeof author.mid !== "number" ||
-            !Number.isSafeInteger(author.mid) ||
-            author.mid <= 0 ||
-            typeof author.name !== "string" ||
-            !author.name.trim()
-        ) {
-            throw new Error("Bilibili returned incomplete dynamic video metadata.");
-        }
-        videos.push({
-            bvid: archive.bvid,
-            title: archive.title,
-            thumbnailUrl: thumbnail(archive.cover),
-            activityAt,
-            creator: {
-                mid: String(author.mid),
-                name: author.name,
-                thumbnailUrl: thumbnail(author.face),
-            },
-        });
-    }
+    const page = parsePage(responseData(payload, (code) => `Could not load Bilibili dynamics (code ${code ?? "unknown"}).`));
+    const rows = page.items.map(parseRow);
+    const ids = rows.map((row) => row.id);
     if (new Set(ids).size !== ids.length) throw new Error("Bilibili repeated a dynamic in the same page.");
     return {
         ids,
-        videos: videos,
-        nextOffset: data.has_more ? (data.offset as string) : null,
-        latestActivityAt: activityTimes.length > 0 && activityTimes.every((time) => time !== null) ? Math.max(...activityTimes) : null,
+        videos: rows.flatMap((row) => (row.video ? [row.video] : [])),
+        nextOffset: page.has_more ? page.offset : null,
+        latestActivityAt: latestActivity(rows),
     };
 }
 

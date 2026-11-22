@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
 
+import { bvidSchema } from "./fields.ts";
+
 const number = z.catch(z.nullable(z.number()), null);
 const text = z.catch(z.nullable(z.string()), null);
 
@@ -12,7 +14,7 @@ export const historyCursorSchema = z.object({
 export const historyRowSchema = z.object({
     title: z.string(),
     history: z.object({
-        bvid: z.string().check(z.regex(/^BV[0-9A-Za-z]+$/)),
+        bvid: bvidSchema,
         page: number,
         cid: number,
     }),

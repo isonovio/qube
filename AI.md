@@ -201,7 +201,7 @@ All requests go through `api/transport/request.ts` (cookies included, no cache, 
 | Video details         | `/x/web-interface/view`              | `bvid`                                                          | Owner plus staff, `pages` (cid, page, title, duration), `pubdate`. Codes `-404` and `62002` mean unavailable or private.                                                     |
 | One creator's uploads | `/x/space/wbi/arc/search`            | `mid`, `pn`, `ps`, `order=pubdate`, signed                      | WBI-signed. `ps=50` is accepted. Offset pagination can shift if the list changes.                                                                                            |
 
-Validation style is mixed: video details, followings and history rows use Zod schemas in `api/schemas`; account, dynamics and creator uploads use hand-written checks. History skips malformed or unsupported rows; followings, dynamics and uploads reject the whole page.
+Every endpoint module follows one shape: `responseData(payload, describe)` unwraps the `{ code, data }` envelope and turns a failure code into that endpoint's message; Zod schemas check the fields that are consumed; small parse functions handle one row or one page; and the exported `normalizeX` assembles the result and applies the cross-row policy (duplicates, page consistency). Shared pieces live in `api/schemas/fields.ts`: `bvidSchema`, `midSchema`, `nonBlankSchema`, `imageUrl` (absolute or protocol-relative addresses, always returned as https) and `secondsToTime` (Unix seconds as a number or decimal string, to milliseconds). `videoUrl(bvid)` lives with the video model. History skips malformed or unsupported rows; followings, dynamics and uploads reject the whole page.
 
 ### Models
 
@@ -277,8 +277,7 @@ These exist today; avoid copying them into new code. The cleanup order is in TOD
 
 - The four collections are enumerated by hand in roughly ten modules.
 - Dependencies are passed as the typed objects that own them, narrowed with `Pick` or a small structural type (the card builder takes the item control, the selection controller, the visible-metadata service and a `CardScope`; the sidebar and the active-feed watcher take the queue). Two places still take loose callbacks: `createLibrary(collections, ready, storage)` in the data layer and the `HeaderContext` getters the queue controller hands to its header builder.
-- A few functions still mix levels of logic in one long body: `normalizeDynamics` and `normalizeHistory` (to be rewritten with the Bilibili API boundary), `prepareRestore`, the backup service's run loop, and `reconcileVideoStatus`.
-- Bilibili endpoint validation is split between Zod and hand-written checks, with small normalizers (thumbnail URL, BVID pattern, time bounds) duplicated.
+- A few functions still mix levels of logic in one long body: `prepareRestore`, the backup service's run loop, and `reconcileVideoStatus`.
 - `refreshDynamics` mixes planning with network calls in one long loop.
 
 ## References

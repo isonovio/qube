@@ -55,3 +55,7 @@ export function videoIdentity(bvid: string): ItemIdentity {
 export function videoKey(bvid: string): ItemKey {
     return itemKey(videoIdentity(bvid));
 }
+
+export function videoUrl(bvid: string): string {
+    return `https://www.bilibili.com/video/${encodeURIComponent(bvid)}/`;
+}

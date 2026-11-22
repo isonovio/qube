@@ -1,4 +1,5 @@
 import { fetchFollowings } from "#integrations/bilibili/api/endpoints/followings.ts";
+import { imageUrl } from "#integrations/bilibili/api/schemas/fields.ts";
 import type { FollowingsResponse } from "#integrations/bilibili/api/schemas/followings.ts";
 import { type BilibiliCreator, bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 
@@ -6,8 +7,7 @@ export function followedFeedPage(page: FollowingsResponse): { feeds: BilibiliCre
     return {
         total: page.total,
         feeds: page.list.map((creator) => {
-            const thumbnail = creator.face !== null && /^(https?:)?\/\//.test(creator.face) ? creator.face.replace(/^http:/, "https:").replace(/^\/\//, "https://") : null;
-            return bilibiliUp(String(creator.mid), creator.uname, thumbnail);
+            return bilibiliUp(String(creator.mid), creator.uname, imageUrl(creator.face));
         }),
     };
 }

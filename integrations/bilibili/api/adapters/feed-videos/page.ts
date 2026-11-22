@@ -2,6 +2,7 @@ import { type FeedUploadPage, fetchFeedUploads } from "#integrations/bilibili/ap
 import { fetchWbiKeys } from "#integrations/bilibili/api/transport/wbi.ts";
 import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
 import type { FeedVideoBatch } from "#integrations/bilibili/data/models/feed-video-batch.ts";
+import { videoUrl } from "#integrations/bilibili/data/models/video.ts";
 
 export function feedVideoPage(page: FeedUploadPage, feed: BilibiliCreator, fetchedAt: number): FeedVideoBatch {
     return {
@@ -10,7 +11,7 @@ export function feedVideoPage(page: FeedUploadPage, feed: BilibiliCreator, fetch
             bvid: video.bvid,
             fetchedAt,
             metadata: {
-                url: `https://www.bilibili.com/video/${video.bvid}/`,
+                url: videoUrl(video.bvid),
                 title: video.title,
                 thumbnailUrl: video.thumbnailUrl,
                 publishedAt: video.publishedAt,

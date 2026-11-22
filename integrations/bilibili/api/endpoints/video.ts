@@ -1,15 +1,16 @@
+import { isBvid } from "#integrations/bilibili/api/schemas/fields.ts";
 import { type VideoDetails, videoDetailsSchema } from "#integrations/bilibili/api/schemas/video.ts";
 import { request } from "#integrations/bilibili/api/transport/request.ts";
-import { object } from "#integrations/bilibili/api/transport/response.ts";
+import { responseData, unexpectedCode } from "#integrations/bilibili/api/transport/response.ts";
+
+function describeFailure(code: unknown): string {
+    if (code === -101) return "Sign in to Bilibili in this Brave profile, then try again.";
+    if (code === -404 || code === 62002) return "This video is unavailable or private.";
+    return unexpectedCode(code);
+}
 
 export function normalizeVideo(payload: unknown, identifier: string): VideoDetails {
-    const response = object(payload);
-    if (response.code === -101) throw new Error("Sign in to Bilibili in this Brave profile, then try again.");
-    if (response.code === -404 || response.code === 62002) throw new Error("This video is unavailable or private.");
-    if (response.code !== 0) {
-        throw new Error(typeof response.code === "number" ? `Bilibili returned error ${response.code}. Try again later.` : "Unexpected Bilibili response.");
-    }
-    const parsed = videoDetailsSchema.safeParse(response.data);
+    const parsed = videoDetailsSchema.safeParse(responseData(payload, describeFailure));
     if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Unexpected Bilibili video details.");
     const raw = parsed.data;
     if (raw.bvid !== identifier) throw new Error("Bilibili returned details for a different video.");
@@ -24,7 +25,7 @@ export function normalizeVideo(payload: unknown, identifier: string): VideoDetai
 }
 
 export async function fetchVideo(identifier: string): Promise<VideoDetails> {
-    if (!/^BV[0-9A-Za-z]+$/.test(identifier)) throw new Error("Invalid Bilibili video ID.");
+    if (!isBvid(identifier)) throw new Error("Invalid Bilibili video ID.");
     const payload = await request(`https://api.bilibili.com/x/web-interface/view?bvid=${identifier}`);
     return normalizeVideo(payload, identifier);
 }

@@ -158,3 +158,12 @@ test("decimal string timestamps from the live API date videos and establish page
         assert.equal(page.latestActivityAt, null);
     }
 });
+
+test("an upload without a cover or avatar is accepted with no thumbnails", () => {
+    const bare = entry("1");
+    Reflect.deleteProperty(bare.modules.module_author, "face");
+    Reflect.deleteProperty(bare.modules.module_dynamic.major.archive, "cover");
+    const page = normalizeDynamics({ code: 0, data: { has_more: false, items: [bare] } });
+    assert.equal(page.videos[0]?.thumbnailUrl, null);
+    assert.equal(page.videos[0]?.creator.thumbnailUrl, null);
+});

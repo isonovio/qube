@@ -35,3 +35,9 @@ test("upload rows validate publication time and thumbnail", () => {
     invalid.data.list.vlist[0]!.created = -1;
     assert.throws(() => normalizeFeedVideos(invalid, 1), /invalid/);
 });
+
+test("an upload row without a picture is accepted with no thumbnail", () => {
+    const bare = payload();
+    Reflect.deleteProperty(bare.data.list.vlist[0]!, "pic");
+    assert.equal(normalizeFeedVideos(bare, 1).videos[0]?.thumbnailUrl, null);
+});
