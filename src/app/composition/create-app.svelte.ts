@@ -16,6 +16,7 @@ import { createSnapshotExport } from "#src/app/services/export/snapshot.ts";
 import { type ActiveJob, createJobs } from "#src/app/services/jobs/state.svelte.ts";
 import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import { createLibraryService } from "#src/app/services/library/state.svelte.ts";
+import { isRunning } from "#src/app/services/operations/operation.svelte.ts";
 import { selectSnapshotRestore } from "#src/app/services/restore/snapshot.ts";
 import { createStorageConnection } from "#src/app/services/storage/connection.ts";
 
@@ -56,7 +57,7 @@ export function createApp(): DashboardController {
     const queueCategories = createCategoryControl(
         library.data,
         () => library.categories,
-        () => feeds.savingCategory,
+        () => isRunning(feeds.category),
     );
     const sidebarCategories = createCategoryControl(
         library.data,

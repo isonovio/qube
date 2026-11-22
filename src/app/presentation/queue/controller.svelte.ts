@@ -13,6 +13,7 @@ import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
 import { filterItems, sortItems } from "#src/app/services/library/queries/items.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
+import { failureMessage } from "#src/app/services/operations/operation.svelte.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
@@ -81,7 +82,7 @@ export function createQueueController(
             if (!library.loading && !resolved) select(selected.fallback());
         });
     });
-    const error = $derived(items.error || feeds.error || library.error);
+    const error = $derived(items.error || failureMessage(feeds.priority) || failureMessage(feeds.category) || library.error);
     const header = createQueueHeaderViewModel(library, feeds, categories, integrations, {
         get resolved() {
             return resolved;

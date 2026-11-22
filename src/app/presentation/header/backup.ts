@@ -3,16 +3,18 @@ import { action } from "#src/app/contracts/controls.ts";
 import type { BackupActions } from "#src/app/controls/backup/control.svelte.ts";
 import type { RestoreControl } from "#src/app/controls/restore/control.svelte.ts";
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
+import { failureMessage, isRunning, successMessage } from "#src/app/services/operations/operation.svelte.ts";
 
 import { restorePreviewControls } from "./restore.ts";
 
 export function backupGroup(control: BackupActions, recovery: RestoreControl): ControlGroup {
     const status = control.status;
-    const available = !control.working && !status.busy && !recovery.busy;
+    const available = !isRunning(control.action) && !status.busy && !recovery.busy;
+    const message = successMessage(control.action);
     return {
         id: "backup",
         title: "Backup",
-        error: recovery.error || control.error || status.error,
+        error: recovery.error || failureMessage(control.action) || status.error,
         controls: [
             {
                 kind: "text",
@@ -50,12 +52,12 @@ export function backupGroup(control: BackupActions, recovery: RestoreControl): C
                       },
                   ]
                 : []),
-            ...(control.message
+            ...(message
                 ? [
                       {
                           kind: "text" as const,
                           id: "message",
-                          text: control.message,
+                          text: message,
                       },
                   ]
                 : []),

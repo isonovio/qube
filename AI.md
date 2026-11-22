@@ -136,6 +136,7 @@ Where types live: what a factory provides is an explicit interface declared in t
 - Views (`contracts/library.ts`): `ItemView { identity, metadata { title, url, thumbnailUrl, publishedAt }, status, feeds [{ key: FeedKey, name }], sortTime, playback }` and `FeedView { identity, metadata, status { followed, priority, categoryId, itemsLoadState } }`.
 - Jobs: `createJobs()` (`services/jobs/state.svelte.ts`) makes the reactive registry shown in the header's right column. It is created once in `createApp` and injected into services, controls and integrations. `jobs.set(id, job | null)` sets one directly; `createJobControl(jobs, id)` adds phases (idle, running, disposed), an optional Stop, and `shouldStop()`. IDs in use: `library`, `backup`, `details`, `export`, `restore`, `backup-recovery`, `bilibili`, `feed:<feedKey>`.
 - `runExclusive(name, op, locks, skipIfBusy)` wraps a Web Lock so an operation runs in one tab at a time.
+- Operation state (`services/operations/operation.svelte.ts`): `createOperation()` owns one user-started async action as a typed state, `idle`, `running`, `succeeded { message }` or `failed { message }`. `run(work, failure)` ignores a call while one is in flight, stores the outcome, and tells the caller whether the work completed. Controls expose that state (`ExportControl.state`, `BackupActions.action`, `FeedPreferences.priority` and `.category`) and presentation reads it through `isRunning`, `failureMessage` and `successMessage`. Use it for new controls in place of a busy flag plus an error string.
 - Controls: `items` (single and bulk state changes), `feeds` (priority, category), `categories` (create, rename, remove; two instances, one for the queue header and one for the sidebar), `metadata` (serialized, deduplicated detail loading), `backup`, `export`, `restore` (shared by file restore and folder recovery).
 - `createApp` builds jobs and the storage connection → registry → library service → integration runtimes → controls → queue controller and sidebar view model, and owns `start()` and `dispose()`. No module holds mutable state at top level; shared state is created here and passed down.
 
@@ -269,8 +270,8 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
 
 - The four collections are enumerated by hand in roughly ten modules.
-- Controls repeat the same busy flag, error message and getter boilerplate.
-- State is often a combination of flags with more than one owner (for example backup busy and error in both the service and the control; Bilibili `busy` + `pending` + `pendingMode` + `error`). New state should be one typed union with one owner.
+- The item, category, selection, restore and Bilibili controls and the library service still pair a busy flag with an error string by hand; the export, feed-preference and backup controls use the shared operation state.
+- Some state is still a combination of flags with more than one owner (backup busy and error live in both the service status and the control's action; Bilibili has `busy` + `pending` + `pendingMode` + `error`; restore has `busy` + `preview` + `candidate`). New state should be one typed union with one owner.
 - Dependencies are often injected as bags of getter and setter callbacks (`CardContext`, `HeaderContext`, `isBusy` / `setBusy`), which hides the call path. Inject a typed object instead.
 - Several functions mix levels of logic in one long body (`normalizeDynamics`, `normalizeHistory`, the sidebar `entries` getter, `prepareRestore`).
 - Bilibili endpoint validation is split between Zod and hand-written checks, with small normalizers (thumbnail URL, BVID pattern, time bounds) duplicated.

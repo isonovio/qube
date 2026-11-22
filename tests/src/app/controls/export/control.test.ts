@@ -40,7 +40,7 @@ test("export guards duplicate clicks, downloads once, cleans resources, and can 
     });
     context.after(control.dispose);
     const running = control.exportSnapshot();
-    assert.equal(control.busy, true);
+    assert.equal(control.state.phase, "running");
     await control.exportSnapshot();
     assert.equal(attempts, 1);
     complete({ filename: "snapshot.json.gz", data: new Blob(["data"]) });
@@ -52,8 +52,7 @@ test("export guards duplicate clicks, downloads once, cleans resources, and can 
     assert.equal(revoke.mock.callCount(), 0);
     release();
     assert.equal(revoke.mock.callCount(), 1);
-    assert.equal(control.message, "Snapshot download started.");
-    assert.equal(control.busy, false);
+    assert.deepEqual(control.state, { phase: "succeeded", message: "Snapshot download started." });
     let failing = true;
     const retry = createExportControl(createJobs(), async () => {
         if (failing) throw new Error("Read failed");
@@ -61,11 +60,10 @@ test("export guards duplicate clicks, downloads once, cleans resources, and can 
     });
     context.after(retry.dispose);
     await retry.exportSnapshot();
-    assert.equal(retry.error, "Read failed");
-    assert.equal(retry.busy, false);
+    assert.deepEqual(retry.state, { phase: "failed", message: "Read failed" });
     failing = false;
     await retry.exportSnapshot();
-    assert.equal(retry.error, "");
+    assert.equal(retry.state.phase, "succeeded");
     assert.equal(clicked, 2);
     release();
 });
@@ -85,6 +83,5 @@ test("disposing during preparation prevents a late download", async () => {
     await running;
     await control.exportSnapshot();
     assert.equal(attempts, 1);
-    assert.equal(control.message, "");
-    assert.equal(control.error, "");
+    assert.deepEqual(control.state, { phase: "idle" });
 });

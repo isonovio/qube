@@ -21,7 +21,7 @@ function fixture() {
         status: { priority: 2, categoryId: "science", followed: true, itemsLoadState: "partial" },
     };
     const library: LibraryView = { items: [], feeds: [feed], categories: [{ id: "science", name: "Science" }], loading: false, error: "" };
-    const preferences: FeedPreferences = { savingPriority: false, savingCategory: false, error: "", assignPriority: async () => {}, assignCategory: async () => {} };
+    const preferences: FeedPreferences = { priority: { phase: "idle" }, category: { phase: "idle" }, assignPriority: async () => {}, assignCategory: async () => {} };
     let page: QueuePage = feedPage(feedKey(feed.identity));
     let search = "";
     let status: StatusChoice = "unwatched";

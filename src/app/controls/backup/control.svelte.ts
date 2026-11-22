@@ -2,6 +2,7 @@ import { browseBackupDirectory } from "#src/app/services/backup/directory.ts";
 import { backupErrorMessage } from "#src/app/services/backup/errors.ts";
 import { type BackupService, type BackupStatus, clearOldBackups, disconnectBackupDirectory, selectBackupDirectory, startBackups } from "#src/app/services/backup/service.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
+import { createOperation, isRunning, type OperationState } from "#src/app/services/operations/operation.svelte.ts";
 import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { chooseDirectory, folderPickerAvailable } from "#src/data/filesystem/directory.ts";
 
@@ -13,9 +14,8 @@ export interface BackupActions {
         readonly error: string;
     };
     readonly supported: boolean;
-    readonly working: boolean;
-    readonly error: string;
-    readonly message: string;
+    // The folder action the user last started; automatic backup runs report through status.
+    readonly action: OperationState;
     select(): Promise<void>;
     reconnect(): Promise<void>;
     clear(): Promise<void>;
@@ -24,134 +24,78 @@ export interface BackupActions {
 }
 
 export function createBackupControl(connection: Pick<StorageConnection, "storage" | "subscribe">, jobs: Jobs): BackupActions & { start(): void; dispose(): void } {
-    let status = $state.raw<BackupStatus>({
-        directory: null,
-        lastSavedAt: null,
-        busy: false,
-        error: "",
-    });
-    let working = $state(false);
-    let error = $state("");
-    let message = $state("");
+    let status = $state.raw<BackupStatus>({ directory: null, lastSavedAt: null, busy: false, error: "" });
     let service: BackupService | undefined;
+    const action = createOperation();
+    const supported = folderPickerAvailable();
     const cleanup = $effect.root(() => {
         $effect(() => {
-            jobs.set("backup", working || status.busy ? { label: "Back up library" } : null);
+            jobs.set("backup", isRunning(action.state) || status.busy ? { label: "Back up library" } : null);
         });
     });
-    function dispose(): void {
-        cleanup();
-        service?.stop();
-        jobs.set("backup", null);
-    }
-    const supported = folderPickerAvailable();
 
-    function start(): void {
-        service = startBackups(connection, (next) => {
-            status = next;
-        });
+    function describe(fallback: string): (cause: unknown) => string {
+        return (cause) => backupErrorMessage(cause, fallback);
     }
 
-    async function select(): Promise<void> {
-        working = true;
-        error = "";
-        message = "";
+    async function chooseFolder(): Promise<void> {
         try {
-            const directory = await chooseDirectory("qube-backups");
-            await selectBackupDirectory(directory);
-            service?.request();
+            await selectBackupDirectory(await chooseDirectory("qube-backups"));
         } catch (cause) {
-            if (!(cause instanceof DOMException && cause.name === "AbortError")) error = backupErrorMessage(cause, "Could not select backup folder.");
-        } finally {
-            working = false;
+            if (cause instanceof DOMException && cause.name === "AbortError") return;
+            throw cause;
         }
+        service?.request();
     }
 
-    async function reconnect(): Promise<void> {
-        if (!status.directory) return;
-        working = true;
-        error = "";
-        try {
-            if (
-                (await status.directory.requestPermission({
-                    mode: "readwrite",
-                })) !== "granted"
-            )
-                throw new Error("Write permission was not granted.");
-            await selectBackupDirectory(status.directory);
-            service?.request();
-        } catch (cause) {
-            error = backupErrorMessage(cause, "Could not reconnect.");
-        } finally {
-            working = false;
-        }
+    async function regainFolder(directory: FileSystemDirectoryHandle): Promise<void> {
+        if ((await directory.requestPermission({ mode: "readwrite" })) !== "granted") throw new Error("Write permission was not granted.");
+        await selectBackupDirectory(directory);
+        service?.request();
     }
 
-    async function disconnect(): Promise<void> {
-        if (working) return;
-        working = true;
-        error = "";
-        message = "";
-        try {
-            await disconnectBackupDirectory();
-            status = { directory: null, lastSavedAt: null, busy: false, error: "" };
-            message = "Disconnected. Existing backup files were kept.";
-            service?.request();
-        } catch (cause) {
-            error = backupErrorMessage(cause, "Could not disconnect the backup folder.");
-        } finally {
-            working = false;
-        }
-    }
-
-    async function openFolder(): Promise<void> {
-        if (working || !status.directory) return;
-        working = true;
-        error = "";
-        message = "";
-        try {
-            await browseBackupDirectory(status.directory);
-        } catch (cause) {
-            error = backupErrorMessage(cause, "Could not open the backup folder.");
-        } finally {
-            working = false;
-        }
-    }
-
-    async function clear(): Promise<void> {
-        if (!window.confirm("Delete backups older than the latest snapshot in this Qube backup set? The latest snapshot and all later increments will be kept.")) return;
-        working = true;
-        error = "";
-        message = "";
-        try {
-            message = `Removed ${await clearOldBackups()} older backup files.`;
-        } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not remove older backups.";
-        } finally {
-            working = false;
-        }
+    async function forgetFolder(): Promise<string> {
+        await disconnectBackupDirectory();
+        status = { directory: null, lastSavedAt: null, busy: false, error: "" };
+        service?.request();
+        return "Disconnected. Existing backup files were kept.";
     }
 
     return {
-        start,
-        dispose,
-        select,
-        reconnect,
-        clear,
-        disconnect,
-        openFolder,
         supported,
         get status() {
             return status;
         },
-        get working() {
-            return working;
+        get action() {
+            return action.state;
         },
-        get error() {
-            return error;
+        start() {
+            service = startBackups(connection, (next) => {
+                status = next;
+            });
         },
-        get message() {
-            return message;
+        dispose() {
+            cleanup();
+            service?.stop();
+            jobs.set("backup", null);
+        },
+        async select() {
+            await action.run(chooseFolder, describe("Could not select backup folder."));
+        },
+        async reconnect() {
+            const directory = status.directory;
+            if (directory) await action.run(() => regainFolder(directory), describe("Could not reconnect."));
+        },
+        async disconnect() {
+            await action.run(forgetFolder, describe("Could not disconnect the backup folder."));
+        },
+        async openFolder() {
+            const directory = status.directory;
+            if (directory) await action.run(() => browseBackupDirectory(directory), describe("Could not open the backup folder."));
+        },
+        async clear() {
+            if (!window.confirm("Delete backups older than the latest snapshot in this Qube backup set? The latest snapshot and all later increments will be kept.")) return;
+            await action.run(async () => `Removed ${await clearOldBackups()} older backup files.`, "Could not remove older backups.");
         },
     };
 }

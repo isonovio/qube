@@ -5,12 +5,13 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 - [ ] Verify in Brave after the import sort: the dashboard opens and loads the library (module order in the bundle changed)
 - [ ] Verify in Brave after the key types: mark an item, bulk-update a selection, assign a feed priority and category, open a feed page, and run Refresh updates
 - [ ] Verify in Brave after the injection change: jobs appear in the header while loading, a change made in one dashboard tab shows up in a second tab, and a backup is written after an edit
+- [ ] Verify in Brave after the operation state: Export snapshot reports its download; assigning a feed priority and category works and disables its buttons while saving; Choose folder, Reconnect, Open backup folder, Clear older backups and Disconnect each report success or failure
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Direct tests for the backup service loop and the library service, now that the connection and jobs are injected (the backup loop still reaches for `navigator.locks`, its IndexedDB state and the planner worker directly)
 - [ ] Typed states with one owner instead of flag combinations
-    - [ ] Shared task state for controls (idle, running, failed, with a guarded run) in place of the repeated busy flag and error string; apply to backup, categories, feeds, items, export
+    - [ ] Apply the shared operation state to the remaining hand-rolled busy and error pairs: item control, queue selection, Bilibili feed control, library service
     - [ ] Restore control: idle, preparing, previewing, restoring instead of `busy` + `preview` + `candidate`
     - [ ] Bilibili control: idle, loading, awaiting confirmation, failed instead of `busy` + `pending` + `pendingMode` + `error`
     - [ ] Backup: one owner for busy and error (today both the service status and the control hold them)

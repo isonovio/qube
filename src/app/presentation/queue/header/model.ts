@@ -7,6 +7,7 @@ import { categoryAction, categoryEditorGroups } from "#src/app/presentation/cate
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import type { QueuePage, ResolvedPage } from "#src/app/presentation/queue/pages/page.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
+import { isRunning } from "#src/app/services/operations/operation.svelte.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 
 import { membersGroup } from "./members.ts";
@@ -56,13 +57,15 @@ export function createQueueHeaderViewModel(
             for (const section of page?.sections ?? []) {
                 if (section.kind === "members") append(membersGroup(section.feeds, context.select));
                 else {
-                    const [create, ...editing] = categoryEditorGroups(categories, feeds.savingCategory);
+                    const [create, ...editing] = categoryEditorGroups(categories, isRunning(feeds.category));
                     append({
                         ...create,
                         id: "feed-categories",
                         controls: [
-                            ...library.categories.map((category) => categoryAction(category, section.feed.status.categoryId, assignCategory, categories, feeds.savingCategory)),
-                            categoryAction(null, section.feed.status.categoryId, assignCategory, categories, feeds.savingCategory),
+                            ...library.categories.map((category) =>
+                                categoryAction(category, section.feed.status.categoryId, assignCategory, categories, isRunning(feeds.category)),
+                            ),
+                            categoryAction(null, section.feed.status.categoryId, assignCategory, categories, isRunning(feeds.category)),
                             ...create.controls,
                         ],
                     });
