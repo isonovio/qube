@@ -1,5 +1,5 @@
 # Qube
 
-A personal video queue, built with Svelte, Tailwind CSS and WXT.
-
-Toolchain managed with mise.
+- Imagined on 2025-04-08; Started on 2026-10-24
+- Tech Stack: Svelte, Tailwind CSS, WXT
+- Toolchain: mise
