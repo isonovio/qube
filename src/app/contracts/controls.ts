@@ -51,3 +51,7 @@ export interface ControlGroup {
     controls: readonly Control[];
     error?: string;
 }
+
+export function text(id: string, value: string): TextControl {
+    return { kind: "text", id, text: value };
+}

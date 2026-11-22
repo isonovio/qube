@@ -1,4 +1,4 @@
-import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { type ControlGroup, text } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import { failureMessage } from "#src/app/services/operations/operation.svelte.ts";
 import { type BilibiliControl, bilibiliFailure } from "#integrations/bilibili/app/controls/bilibili.svelte.ts";
@@ -25,11 +25,7 @@ export function bilibiliGroups(control: BilibiliControl, available: boolean): re
         groups.push({
             id: "confirm-account",
             controls: [
-                {
-                    kind: "text",
-                    id: "account",
-                    text: `Add Bilibili account ${account.name ?? ""} (${account.id}) to this library?`,
-                },
+                text("account", `Add Bilibili account ${account.name ?? ""} (${account.id}) to this library?`),
                 action("confirm", "Confirm", control.confirm, available),
                 action("cancel", "Cancel", control.cancel, available),
             ],
@@ -48,15 +44,7 @@ export function feedVideoGroups(status: BilibiliUpStatus, controller: FeedVideoC
                 action("latest", "Load latest videos", () => controller.load("latest"), available),
                 action("older", "Load older videos", () => controller.load("older"), available && !!cursor?.nextPage),
                 action("all", "Load all videos", () => controller.load("all"), available),
-                ...(cursor?.nextPage === null
-                    ? [
-                          {
-                              kind: "text" as const,
-                              id: "end",
-                              text: "Reached the end of this upload list.",
-                          },
-                      ]
-                    : []),
+                ...(cursor?.nextPage === null ? [text("end", "Reached the end of this upload list.")] : []),
             ],
         },
     ];

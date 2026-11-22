@@ -4,16 +4,13 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 
 - [ ] Verify in Brave after the last typed states: Refresh shows "Loading…" and re-enables; multiselect bulk actions apply and report a failure; the queue shows a library load error and clears it after a successful refresh
 - [ ] Verify in Brave after the injected objects: cards mark, select and retry details; creator names on cards open their feed page; sidebar filters and category editing work; opening a feed page still triggers its refresh
+- [ ] Verify in Brave after the presentation split: the sidebar shows the same groups and counts with Show all filters on and off; the Backup group shows the same controls connected and disconnected; multiselect controls behave as before
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Direct tests for the backup service loop and the library service, now that the connection and jobs are injected (the backup loop still reaches for `navigator.locks`, its IndexedDB state and the planner worker directly)
 - [ ] Last loose callbacks: `createLibrary(collections, ready, storage)` and the `HeaderContext` getters (the header could read a queue-state object once selection reset no longer has to be called by hand)
-- [ ] One level of logic per function: extract inner details into helpers
-    - [ ] `normalizeDynamics`, `normalizeHistory` (row parsing versus page assembly)
-    - [ ] Sidebar `entries` (one helper per group), `backupGroup`, the selection `controls` getter
-    - [ ] `prepareRestore` (per-collection parsing versus cross-record checks)
-    - [ ] `startBackups` run loop, `reconcileVideoStatus`, `createApp` header assembly
+- [ ] One level of logic per function, remaining: `prepareRestore` (per-collection parsing versus cross-record checks), the `startBackups` run loop, `reconcileVideoStatus`; `normalizeDynamics` and `normalizeHistory` are handled with the API boundary step
 - [ ] Unify the Bilibili API boundary
     - [ ] Zod schemas for dynamics, creator uploads and account; one envelope and error-code helper
     - [ ] Shared field schemas and helpers: BVID, MID, image URL, Unix seconds, video URL

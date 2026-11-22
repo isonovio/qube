@@ -1,4 +1,4 @@
-import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { type ControlGroup, text } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 
@@ -10,7 +10,7 @@ export function statusGroup(selected: StatusChoice, counts: Readonly<Record<Stat
             ...(["all", "unwatched", "watch_later", "watched", "ignored"] as const).map((choice) =>
                 action(choice, `${labels[choice]} (${counts[choice]})`, () => select(choice), true, choice === selected),
             ),
-            ...(loading ? [{ kind: "text" as const, id: "loading", text: "Loading…" }] : []),
+            ...(loading ? [text("loading", "Loading…")] : []),
         ],
     };
 }

@@ -1,11 +1,11 @@
-import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { type ControlGroup, text } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 
 export function searchGroup(value: string, change: (value: string) => void): ControlGroup {
     return {
         id: "queue-search",
         controls: [
-            { kind: "text", id: "label", text: "Search" },
+            text("label", "Search"),
             {
                 kind: "input",
                 id: "search",

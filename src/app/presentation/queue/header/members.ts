@@ -1,4 +1,4 @@
-import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { type ControlGroup, text } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { FeedView } from "#src/app/contracts/library.ts";
 import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
@@ -11,7 +11,7 @@ export function membersGroup(feeds: readonly FeedView[], select: (page: QueuePag
         title: `Feeds (${feeds.length})`,
         controls: [
             ...feeds.map((feed) => action(feedKey(feed.identity), feed.metadata.name, () => select(feedPage(feedKey(feed.identity))))),
-            ...(!feeds.length ? [{ kind: "text" as const, id: "empty", text: "No followed feeds in this category." }] : []),
+            ...(!feeds.length ? [text("empty", "No followed feeds in this category.")] : []),
         ],
     };
 }

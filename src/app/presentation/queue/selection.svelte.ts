@@ -1,4 +1,4 @@
-import type { ControlGroup } from "#src/app/contracts/controls.ts";
+import { type ActionControl, type Control, type ControlGroup, text } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
 import type { ItemActions } from "#src/app/controls/items/state.svelte.ts";
@@ -7,6 +7,13 @@ import { filterItems } from "#src/app/services/library/queries/items.ts";
 import { createOperation, failureMessage, isRunning, type OperationState } from "#src/app/services/operations/operation.svelte.ts";
 import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
+
+const bulkActions = [
+    { state: "watched", label: "Mark Watched" },
+    { state: "watch_later", label: "Watch Later" },
+    { state: "ignored", label: "Ignore" },
+    { state: "unwatched", label: "Unset Status" },
+] as const;
 
 export interface SelectionController {
     readonly selecting: boolean;
@@ -34,6 +41,26 @@ export function createSelectionController(records: () => readonly ItemView[], it
         const applied = await operation.run(() => items.updateStateMany([...selected], state), "Could not update selected videos.");
         if (applied) keys = [];
     }
+    function toggleMode(): void {
+        selecting = !selecting;
+        keys = [];
+        operation.clear();
+    }
+
+    function modeAction(): ActionControl {
+        return action("mode", selecting ? "Done" : "Multiselect", toggleMode, !saving, selecting);
+    }
+
+    function selectionControls(): Control[] {
+        const canApply = !saving && !items.pending.length && selected.size > 0;
+        return [
+            action("all", "Select all", () => void (keys = [...visible]), !saving && visible.size > 0),
+            action("clear", "Clear selection", () => void (keys = []), !saving && selected.size > 0),
+            text("count", `${selected.size} selected`),
+            ...bulkActions.map(({ state, label }) => action(state, label, () => apply(state), canApply)),
+        ];
+    }
+
     return {
         reset,
         toggle(key: ItemKey): void {
@@ -49,74 +76,10 @@ export function createSelectionController(records: () => readonly ItemView[], it
             return operation.state;
         },
         get controls(): ControlGroup {
-            const available = !saving && !items.pending.length && selected.size > 0;
             return {
                 id: "Queue selection",
                 error: failureMessage(operation.state),
-                controls: [
-                    action(
-                        "mode",
-                        selecting ? "Done" : "Multiselect",
-                        () => {
-                            selecting = !selecting;
-                            keys = [];
-                            operation.clear();
-                        },
-                        !saving,
-                        selecting,
-                    ),
-                    ...(selecting
-                        ? [
-                              action(
-                                  "all",
-                                  "Select all",
-                                  () => {
-                                      keys = [...visible];
-                                  },
-                                  !saving && visible.size > 0,
-                              ),
-                              action(
-                                  "clear",
-                                  "Clear selection",
-                                  () => {
-                                      keys = [];
-                                  },
-                                  !saving && selected.size > 0,
-                              ),
-                              {
-                                  kind: "text" as const,
-                                  id: "count",
-                                  text: `${selected.size} selected`,
-                              },
-                              ...(
-                                  [
-                                      {
-                                          state: "watched",
-                                          label: "Mark Watched",
-                                      },
-                                      {
-                                          state: "watch_later",
-                                          label: "Watch Later",
-                                      },
-                                      { state: "ignored", label: "Ignore" },
-                                      {
-                                          state: "unwatched",
-                                          label: "Unset Status",
-                                      },
-                                  ] as const
-                              ).map(({ state, label }) => action(state, label, () => apply(state), available)),
-                          ]
-                        : []),
-                    ...(saving
-                        ? [
-                              {
-                                  kind: "text" as const,
-                                  id: "saving",
-                                  text: "Saving…",
-                              },
-                          ]
-                        : []),
-                ],
+                controls: [modeAction(), ...(selecting ? selectionControls() : []), ...(saving ? [text("saving", "Saving…")] : [])],
             };
         },
     };

@@ -1,4 +1,4 @@
-import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { ControlGroup } from "#src/app/contracts/controls.ts";
 import { createBackupControl } from "#src/app/controls/backup/control.svelte.ts";
 import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import { createExportControl } from "#src/app/controls/export/control.svelte.ts";
@@ -8,6 +8,7 @@ import { createItemControls } from "#src/app/controls/items/state.svelte.ts";
 import { createMetadataControl } from "#src/app/controls/metadata/control.ts";
 import { createRestoreControl } from "#src/app/controls/restore/control.svelte.ts";
 import { backupGroup } from "#src/app/presentation/header/backup.ts";
+import { libraryGroup } from "#src/app/presentation/header/library.ts";
 import { snapshotGroup } from "#src/app/presentation/header/snapshot.ts";
 import { createQueueController, type QueueViewModel } from "#src/app/presentation/queue/controller.svelte.ts";
 import { createSidebarViewModel, type SidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
@@ -61,20 +62,7 @@ export function createApp(): DashboardController {
     return {
         get header() {
             return [
-                {
-                    id: "library",
-                    title: "Library",
-                    controls: [
-                        action(
-                            "refresh",
-                            "Refresh",
-                            async () => {
-                                await library.refresh().catch(() => {});
-                            },
-                            library.status.phase !== "loading",
-                        ),
-                    ],
-                },
+                libraryGroup(library),
                 backupGroup(backup, backupRecovery),
                 snapshotGroup(snapshotExport, snapshotRestore),
                 ...integrations.flatMap((runtime) => runtime.controls()),
