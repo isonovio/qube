@@ -1,5 +1,14 @@
 # Qube — AI context
 
+## Atomic replacement — checkpoint 3 (2026-11-21)
+
+- `data/snapshot/library/apply.ts` revalidates a complete snapshot immediately before passing its detached records to Storage.replace. Preparation/application remain independent of app services and concrete IndexedDB.
+- `data/storage/indexeddb/replacement.ts` clears/repopulates all four aggregate stores and advances local revision and generation in one transaction. It publishes one ordinary committed delta with replacement:true only after commit; deletions include records absent from the replacement. Failed operations roll back records and metadata and emit nothing. Imported snapshots never dictate local revision/generation.
+- Each createStorage session captures the persisted generation when constructed. Every write/replace checks it inside its transaction before invoking caller code. A successful replacement makes all existing sessions (including the initiating session) read-only; a new session after dashboard reload can write. Notifications are not required for this protection. createLibrary pins its initialized storage session so a connection-provider change cannot accidentally authorize an old job against a new generation.
+- Generation uses the existing numeric metadata store, defaulting to zero when absent. No IndexedDB version bump or migration is needed. Existing library-state handling applies the replacement delta; notification validation preserves its marker. Revision-gap/visibility recovery still reloads a consistent snapshot when messages are missed.
+- BackupQueue invalidates on replacement, ignores acknowledgments from its earlier generation, and requires the next backup to capture a full snapshot. Existing backup files remain valid historical states. Restore UI lifecycle/reload and folder reconnection/new-chain orchestration remain checkpoints 5 and 6.
+- All 254 tests pass, covering exact replacement across collections, post-commit subscriber isolation, rollback, simultaneous restores, old sessions with no notifications, storage-provider changes during jobs, backup invalidation, and revalidation before restore. Type checking, formatting and production build are checked. No restore UI yet; no real user data was changed.
+
 ## Schema/model consolidation before checkpoint 3 (2026-11-21)
 
 - Core identity, item/feed/account status and metadata, categories, and snapshot record/envelope types now derive from colocated Zod Mini schemas. Generic AppItemRecord/AppFeedRecord/AppAccountRecord still parameterize metadata/status while taking identity from the aggregate schema. Behavioral contracts and derived views remain explicit.

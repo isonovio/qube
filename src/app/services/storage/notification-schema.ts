@@ -11,6 +11,7 @@ function changes<T extends z.ZodMiniType>(record: T) {
 
 export const committedUpdateSchema = z.looseObject({
     revision: z.int().check(z.gte(1)),
+    replacement: z.optional(z.literal(true)),
     items: changes(itemRecordSchema),
     feeds: changes(feedRecordSchema),
     accounts: changes(accountRecordSchema),

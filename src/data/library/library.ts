@@ -16,14 +16,23 @@ export interface Library extends LibraryWriter {
 }
 
 export function createLibrary(collections: () => LibraryCollections, ready: () => Promise<void>, storage: () => Promise<Storage>): Library {
+    let session: Promise<Storage> | undefined;
+    async function initialize(): Promise<void> {
+        await ready();
+        session ??= storage().catch((error) => {
+            session = undefined;
+            throw error;
+        });
+        await session;
+    }
     return {
-        ready,
+        ready: initialize,
         item: (id) => itemById(collections(), id),
         account: (identity) => accountByIdentity(collections(), identity),
         feed: (id) => feedById(collections(), id),
         async update(reconcile) {
-            await ready();
-            return updateRecords(await storage(), reconcile);
+            await initialize();
+            return updateRecords(await session!, reconcile);
         },
     };
 }

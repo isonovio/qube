@@ -9,6 +9,7 @@ export interface RecordChanges<T> {
 }
 export interface CommittedUpdate {
     revision: number;
+    replacement?: true;
     items: RecordChanges<AppItemRecord>;
     feeds: RecordChanges<AppFeedRecord>;
     accounts: RecordChanges<AppAccountRecord>;

@@ -27,6 +27,8 @@ export interface WriteAccess extends ReadAccess {
 // Accesses live only within the callback; fetch external data before starting it.
 export interface Storage {
     snapshot(): Promise<LibraryCollections>;
+    // Replacement invalidates writes from all existing storage sessions, including this one.
+    replace(records: Omit<LibraryCollections, "revision">): Promise<void>;
     revision(): Promise<number>;
     subscribe(listener: (update: CommittedUpdate) => void): () => void;
     read<T>(operation: (access: ReadAccess) => Promise<T>): Promise<T>;

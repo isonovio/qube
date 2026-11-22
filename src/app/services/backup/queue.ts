@@ -24,7 +24,7 @@ export function createBackupQueue(): BackupQueue {
     return {
         invalidate,
         push(update: CommittedUpdate | null): void {
-            if (!update) {
+            if (!update || update.replacement) {
                 invalidate();
                 return;
             }
