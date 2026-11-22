@@ -1,0 +1,41 @@
+import type { ExportControl } from "../../contracts/export.ts";
+import type { SnapshotExport } from "../../services/export/snapshot.ts";
+import { createJobControl } from "../../services/jobs/control.ts";
+import { downloadFile } from "../../../data/filesystem/download.ts";
+
+export function createExportControl(prepare: () => Promise<SnapshotExport>): ExportControl {
+    let busy = $state(false);
+    let error = $state("");
+    let message = $state("");
+    const job = createJobControl("export");
+    return {
+        get busy() {
+            return busy;
+        },
+        get error() {
+            return error;
+        },
+        get message() {
+            return message;
+        },
+        async exportSnapshot() {
+            if (busy || job.disposed()) return;
+            busy = true;
+            error = "";
+            message = "";
+            job.start("Export snapshot", false);
+            try {
+                const file = await prepare();
+                if (job.disposed()) return;
+                downloadFile(file.filename, file.data);
+                message = "Snapshot download started.";
+            } catch (cause) {
+                if (!job.disposed()) error = cause instanceof Error ? cause.message : "Could not export the library.";
+            } finally {
+                busy = false;
+                job.finish();
+            }
+        },
+        dispose: job.dispose,
+    };
+}

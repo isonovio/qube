@@ -1,5 +1,13 @@
 # Qube — AI context
 
+## Standalone snapshot export — checkpoint 4 (2026-11-21)
+
+- The Snapshot header group exposes Export snapshot through an independent ExportControl. The control owns busy/error/message state and a visible export job, guards duplicate requests, supports retry, and suppresses downloads after disposal. No UI component contains export logic.
+- `app/services/export/snapshot.ts` reads one consistent storage snapshot, creates a standalone sequence-1 snapshot with a fresh chain ID, and encodes it using the existing compressed JSON/checksum format and filename convention. It includes every persisted aggregate and extension, not just filtered queue items. It never reads/writes backup connection state, checkpoints or folder files and never mutates the library.
+- `data/filesystem/download.ts` owns the browser download link and temporary object URL. The link is removed immediately and the URL released after allowing the browser to consume it. UI reports only that the download started, since browser save completion/cancellation is outside this helper's visibility. No new extension permission is required.
+- Composition supplies the export preparation operation and disposes the control with the dashboard. The shared Snapshot control group can host the separate restore control in checkpoint 5; automatic Backup remains independent.
+- All 258 tests and type checking pass. Coverage includes decoding exported files, restore preparation compatibility, all four collections and source extensions, read-only behavior, fresh chains, empty exports, errors/retries, duplicate clicks and disposal during preparation. Formatting and production build are checked. Brave download behavior is pending in TODO.md.
+
 ## Atomic replacement — checkpoint 3 (2026-11-21)
 
 - `data/snapshot/library/apply.ts` revalidates a complete snapshot immediately before passing its detached records to Storage.replace. Preparation/application remain independent of app services and concrete IndexedDB.

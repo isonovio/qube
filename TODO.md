@@ -1,5 +1,5 @@
 - [ ] Verify reorganized automatic backup: incremental writes, daily snapshots, reconnect, and clearing older backups.
-- [ ] Snapshot checkpoint 4: add standalone snapshot export/download, independent of automatic backup state.
+- [ ] Verify standalone Export snapshot in Brave: one compressed snapshot download, including when no backup folder is connected.
 - [ ] Snapshot checkpoint 5: add single-file restore with selection, validation preview, replacement confirmation and dashboard reinitialization.
 - [ ] Snapshot checkpoint 6: add disconnected backup-folder recovery using chain replay and the shared restore path; connect only after success and begin a new chain without deleting old files.
 - [ ] Add an Open folder button to the Backup ControlGroup for the connected backup folder.
