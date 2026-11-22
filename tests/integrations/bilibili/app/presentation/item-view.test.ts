@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { itemView } from "../../../../../integrations/bilibili/app/presentation/item-view.ts";
-import { videoIdentity } from "../../../../../integrations/bilibili/data/models/video.ts";
-import { reconcileVideoMetadata } from "../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
-import { snapshot, status } from "../../fixtures.ts";
+import { itemView } from "#integrations/bilibili/app/presentation/item-view.ts";
+import { videoIdentity } from "#integrations/bilibili/data/models/video.ts";
+import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
+import { snapshot, status } from "#tests/integrations/bilibili/fixtures.ts";
 function record() {
     const metadata = reconcileVideoMetadata(null, snapshot());
     const userState = status(metadata);

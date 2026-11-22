@@ -1,6 +1,6 @@
-import { itemStates, type ItemState } from "../../models/item.ts";
+import { itemStates, type ItemState } from "#src/data/models/item.ts";
 import type { LibraryWriter, RecordUpdates } from "./records.ts";
-import type { AppItemRecord } from "../../models/item.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
 
 async function setItemStateInUpdate(records: RecordUpdates, itemId: string, state: ItemState): Promise<AppItemRecord["status"]> {
     const record = await records.item(itemId, (previous) => {

@@ -1,19 +1,19 @@
-import { testWriter } from "../../../../src/data/library/fixtures.ts";
-import { seedItemAndFeeds } from "../../../../src/data/fixtures.ts";
-import { testLibrary } from "../../../../src/data/library/fixtures.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
+import { seedItemAndFeeds } from "#tests/src/data/fixtures.ts";
+import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { videoKey } from "../../../../../integrations/bilibili/data/models/video.ts";
-import { saveVideoSnapshot } from "../../../../../integrations/bilibili/data/updates/item.ts";
-import { setItemState, setItemStates } from "../../../../../src/data/library/updates/item.ts";
-import { feedKey } from "../../../../../src/data/models/feed.ts";
-import { itemKey } from "../../../../../src/data/models/item.ts";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
-import { snapshot } from "../../fixtures.ts";
-import { readItems } from "../../read-items.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
+import { setItemState, setItemStates } from "#src/data/library/updates/item.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
+import { readItems } from "#tests/integrations/bilibili/read-items.ts";
 test("metadata reconciliation preserves edits and status extensions, then reopens only for new parts", async (context) => {
     const name = `qube-app-test-${crypto.randomUUID()}`;
     const db = await openLibrary(name);
@@ -299,7 +299,7 @@ test("creator persistence failure rolls back the reconciled video and all creato
     next.metadata.title = "Updated";
     next.creators[0]!.metadata.name = "Updated creator";
     next.creators.push({ identity: { integration: "bilibili", id: "20" }, metadata: { name: "Second", url: "https://space.bilibili.com/20", thumbnailUrl: null } });
-    const failing: import("../../../../../src/data/library/updates/records.ts").LibraryWriter = {
+    const failing: import("#src/data/library/updates/records.ts").LibraryWriter = {
         update: (operation) =>
             library.update((records) =>
                 operation({

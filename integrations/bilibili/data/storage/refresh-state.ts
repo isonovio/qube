@@ -1,4 +1,4 @@
-import type { RefreshState } from "../models/refresh-state.ts";
+import type { RefreshState } from "#integrations/bilibili/data/models/refresh-state.ts";
 
 export const refreshStateKey = "qube:bilibili:refresh";
 

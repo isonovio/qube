@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { directoryFiles } from "../../../../src/data/filesystem/directory.ts";
+import { directoryFiles } from "#src/data/filesystem/directory.ts";
 
 test("a failed write aborts its stream and does not report success", async () => {
     let aborted = false;

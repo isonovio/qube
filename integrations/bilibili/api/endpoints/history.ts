@@ -1,7 +1,7 @@
-import { historyCursorSchema, historyRowSchema } from "../schemas/history.ts";
-import type { HistoryCursor } from "../../data/models/history-cursor.ts";
-import { request } from "../transport/request.ts";
-import { object } from "../transport/response.ts";
+import { historyCursorSchema, historyRowSchema } from "#integrations/bilibili/api/schemas/history.ts";
+import type { HistoryCursor } from "#integrations/bilibili/data/models/history-cursor.ts";
+import { request } from "#integrations/bilibili/api/transport/request.ts";
+import { object } from "#integrations/bilibili/api/transport/response.ts";
 
 export interface HistoryRecord {
     identifier: string;

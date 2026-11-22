@@ -11,8 +11,8 @@ test("data, UI, and integration dependencies respect their architectural boundar
         const source = await readFile(path.join(root, "src", file), "utf8");
         for (const match of source.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)) {
             const specifier = match[1]!;
-            if (!specifier.startsWith(".")) continue;
-            const target = path.relative(root, path.resolve(root, "src", path.dirname(file), specifier));
+            if (!specifier.startsWith(".") && !specifier.startsWith("#")) continue;
+            const target = specifier.startsWith("#") ? specifier.slice(1) : path.relative(root, path.resolve(root, "src", path.dirname(file), specifier));
             if (target.startsWith("integrations/")) assert.equal(file, "app/composition/integrations.ts", `${file} imports concrete integration`);
             if (file.startsWith("app/contracts/"))
                 assert.ok(

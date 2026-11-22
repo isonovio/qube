@@ -1,4 +1,4 @@
-import type { SnapshotHead } from "../../../../data/snapshot/models/file.ts";
+import type { SnapshotHead } from "#src/data/snapshot/models/file.ts";
 
 export type Checkpoint = SnapshotHead & {
     libraryRevision?: number;

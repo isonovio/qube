@@ -1,7 +1,7 @@
-import type { DirectoryFiles } from "../../../../../src/data/filesystem/access.ts";
-import type { SnapshotRecord } from "../../../../../src/data/snapshot/models/record.ts";
-import type { Checkpoint } from "../../../../../src/app/services/backup/models/checkpoint.ts";
-import { prepare } from "../../../../../src/app/services/backup/planning/prepare.ts";
+import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
+import type { SnapshotRecord } from "#src/data/snapshot/models/record.ts";
+import type { Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
+import { prepare } from "#src/app/services/backup/planning/prepare.ts";
 
 export const chain = "11111111-1111-4111-8111-111111111111";
 export const today = new Date(2026, 10, 14, 12).getTime();

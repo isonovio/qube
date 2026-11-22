@@ -1,12 +1,12 @@
-import { itemKey } from "../models/item.ts";
-import { feedKey } from "../models/feed.ts";
-import { accountKey, type AppAccountRecord } from "../models/account.ts";
-import type { FeedCategory } from "../models/feed-category.ts";
-import type { WriteAccess } from "../library/access.ts";
-import type { AppItemRecord } from "../models/item.ts";
-import type { AppFeedRecord } from "../models/feed.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { accountKey, type AppAccountRecord } from "#src/data/models/account.ts";
+import type { FeedCategory } from "#src/data/models/feed-category.ts";
+import type { WriteAccess } from "#src/data/library/access.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
 
-import type { CommittedUpdate, RecordChanges } from "../library/changes.ts";
+import type { CommittedUpdate, RecordChanges } from "#src/data/library/changes.ts";
 
 function collection<T>(key: (record: T) => string) {
     const records = new Map<string, T>();

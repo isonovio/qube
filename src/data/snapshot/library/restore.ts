@@ -1,4 +1,4 @@
-import type { LibraryCollections } from "../../library/collections.ts";
+import type { LibraryCollections } from "#src/data/library/collections.ts";
 
 export type RestoreRecords = Omit<LibraryCollections, "revision">;
 

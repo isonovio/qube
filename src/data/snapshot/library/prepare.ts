@@ -1,12 +1,12 @@
-import { itemRecordSchema } from "../../models/item.ts";
-import { feedRecordSchema } from "../../models/feed.ts";
-import { accountRecordSchema } from "../../models/account.ts";
-import { categorySchema } from "../../models/feed-category.ts";
-import { itemKey } from "../../models/item.ts";
-import { feedKey } from "../../models/feed.ts";
-import { accountKey } from "../../models/account.ts";
-import { snapshotVersion } from "../models/file.ts";
-import { validateSnapshotFile } from "../format/validation.ts";
+import { itemRecordSchema } from "#src/data/models/item.ts";
+import { feedRecordSchema } from "#src/data/models/feed.ts";
+import { accountRecordSchema } from "#src/data/models/account.ts";
+import { categorySchema } from "#src/data/models/feed-category.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { accountKey } from "#src/data/models/account.ts";
+import { snapshotVersion } from "#src/data/snapshot/models/file.ts";
+import { validateSnapshotFile } from "#src/data/snapshot/format/validation.ts";
 import type { PreparedRestore, RestoreRecords, SnapshotValidator } from "./restore.ts";
 
 export function prepareRestore(value: unknown, validators: readonly SnapshotValidator[]): PreparedRestore {

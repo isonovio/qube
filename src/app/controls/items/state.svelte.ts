@@ -1,7 +1,7 @@
-import type { ItemActions } from "../../contracts/item-actions.ts";
-import type { ItemState } from "../../../data/models/item.ts";
-import { setItemState, setItemStates } from "../../../data/library/updates/item.ts";
-import type { LibraryWriter } from "../../../data/library/updates/records.ts";
+import type { ItemActions } from "#src/app/contracts/item-actions.ts";
+import type { ItemState } from "#src/data/models/item.ts";
+import { setItemState, setItemStates } from "#src/data/library/updates/item.ts";
+import type { LibraryWriter } from "#src/data/library/updates/records.ts";
 
 export function createItemControls(library: LibraryWriter): ItemActions {
     let pending = $state<string[]>([]);

@@ -2,12 +2,12 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { deleteDB } from "idb";
-import { createLibraryState } from "../../../../src/data/library/state.ts";
-import { emptyLibrary, type LibraryCollections } from "../../../../src/data/library/collections.ts";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import type { CommittedUpdate } from "../../../../src/data/library/changes.ts";
-import { itemRecord } from "../fixtures.ts";
+import { createLibraryState } from "#src/data/library/state.ts";
+import { emptyLibrary, type LibraryCollections } from "#src/data/library/collections.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import type { CommittedUpdate } from "#src/data/library/changes.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
 
 async function fixture(context: TestContext) {
     const name = `qube-library-${crypto.randomUUID()}`;

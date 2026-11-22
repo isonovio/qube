@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepare } from "../../../../../src/app/services/backup/planning/prepare.ts";
-import { replayChain } from "../../../../../src/data/snapshot/arithmetic/replay.ts";
-import { checksum } from "../../../../../src/data/snapshot/format/checksum.ts";
-import { decodeSnapshot, encodeSnapshot } from "../../../../../src/data/snapshot/format/codec.ts";
-import { filename } from "../../../../../src/data/snapshot/format/filename.ts";
-import { recordKey } from "../../../../../src/data/snapshot/models/record.ts";
-import { chain, today, item, state, snapshot } from "../../../app/services/backup/fixtures.ts";
+import { prepare } from "#src/app/services/backup/planning/prepare.ts";
+import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
+import { checksum } from "#src/data/snapshot/format/checksum.ts";
+import { decodeSnapshot, encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { filename } from "#src/data/snapshot/format/filename.ts";
+import { recordKey } from "#src/data/snapshot/models/record.ts";
+import { chain, today, item, state, snapshot } from "#tests/src/app/services/backup/fixtures.ts";
 
 test("checksums and replay reject tampering, skipped increments, and unrelated chains", async () => {
     const first = snapshot();

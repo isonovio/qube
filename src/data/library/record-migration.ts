@@ -1,6 +1,6 @@
-import type { AppItemRecord } from "../models/item.ts";
-import type { AppFeedRecord } from "../models/feed.ts";
-import type { AppAccountRecord } from "../models/account.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import type { AppAccountRecord } from "#src/data/models/account.ts";
 
 export interface RecordMigration {
     integration: string;

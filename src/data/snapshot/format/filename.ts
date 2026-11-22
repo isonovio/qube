@@ -1,4 +1,4 @@
-import type { SnapshotPayload } from "../models/file.ts";
+import type { SnapshotPayload } from "#src/data/snapshot/models/file.ts";
 
 export function filename(payload: SnapshotPayload): string {
     return `qube-${payload.chainId}-${String(payload.sequence).padStart(12, "0")}.json.gz`;

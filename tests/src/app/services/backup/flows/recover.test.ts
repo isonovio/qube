@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fixture, chain } from "../fixtures.ts";
-import { readRecoverySnapshot } from "../../../../../../src/app/services/backup/flows/replay.ts";
-import { prepareFolderRecovery } from "../../../../../../src/app/services/backup/flows/recover.ts";
-import { createSnapshot } from "../../../../../../src/data/snapshot/arithmetic/snapshot.ts";
-import { createIncrement } from "../../../../../../src/data/snapshot/arithmetic/increment.ts";
-import { encodeSnapshot } from "../../../../../../src/data/snapshot/format/codec.ts";
-import { filename } from "../../../../../../src/data/snapshot/format/filename.ts";
-import { recordKey, type SnapshotRecord } from "../../../../../../src/data/snapshot/models/record.ts";
-import type { SnapshotResult } from "../../../../../../src/data/snapshot/models/file.ts";
-import { itemRecord } from "../../../../data/fixtures.ts";
-import { itemKey } from "../../../../../../src/data/models/item.ts";
+import { fixture, chain } from "#tests/src/app/services/backup/fixtures.ts";
+import { readRecoverySnapshot } from "#src/app/services/backup/flows/replay.ts";
+import { prepareFolderRecovery } from "#src/app/services/backup/flows/recover.ts";
+import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
+import { createIncrement } from "#src/data/snapshot/arithmetic/increment.ts";
+import { encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { filename } from "#src/data/snapshot/format/filename.ts";
+import { recordKey, type SnapshotRecord } from "#src/data/snapshot/models/record.ts";
+import type { SnapshotResult } from "#src/data/snapshot/models/file.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
+import { itemKey } from "#src/data/models/item.ts";
 
 function record(id: string): SnapshotRecord {
     const value = itemRecord(id);

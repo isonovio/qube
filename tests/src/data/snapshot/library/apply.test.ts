@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { restoreSnapshot } from "../../../../../src/data/snapshot/library/apply.ts";
-import { createSnapshot } from "../../../../../src/data/snapshot/arithmetic/snapshot.ts";
-import { emptyLibrary } from "../../../../../src/data/library/collections.ts";
+import { restoreSnapshot } from "#src/data/snapshot/library/apply.ts";
+import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
+import { emptyLibrary } from "#src/data/library/collections.ts";
 
 test("restore revalidates input before replacement and propagates commit failure", async () => {
     const file = createSnapshot([], crypto.randomUUID(), 1, Date.now()).file;

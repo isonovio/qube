@@ -1,9 +1,9 @@
-import { videoKey } from "../models/video.ts";
-import type { LibraryWriter } from "../../../../src/data/library/updates/records.ts";
-import type { AccountIdentity } from "../../../../src/data/models/account.ts";
-import type { BilibiliAccountStatus } from "../models/account.ts";
-import type { HistoryVideoUpdate } from "../models/history-video-update.ts";
-import { reconcileHistoryVideo } from "../reconciliation/video/history.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import type { LibraryWriter } from "#src/data/library/updates/records.ts";
+import type { AccountIdentity } from "#src/data/models/account.ts";
+import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import type { HistoryVideoUpdate } from "#integrations/bilibili/data/models/history-video-update.ts";
+import { reconcileHistoryVideo } from "#integrations/bilibili/data/reconciliation/video/history.ts";
 import { applyAccountUpdate } from "./account.ts";
 
 export async function applyVideoUpdates(library: LibraryWriter, identity: AccountIdentity, status: BilibiliAccountStatus, updates: HistoryVideoUpdate[]): Promise<void> {

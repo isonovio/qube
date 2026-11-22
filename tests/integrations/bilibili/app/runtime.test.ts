@@ -1,8 +1,8 @@
-import { bilibiliIntegration } from "../../../../integrations/bilibili/app/runtime.svelte.ts";
-import type { Library } from "../../../../src/data/library/library.ts";
-import { feedKey } from "../../../../src/data/models/feed.ts";
-import { bilibiliUp, createUploadsStatus, type BilibiliFeedRecord } from "../../../../integrations/bilibili/data/models/feed.ts";
-import { createLibraryRegistry } from "../../../../src/app/services/library/registry.ts";
+import { bilibiliIntegration } from "#integrations/bilibili/app/runtime.svelte.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { bilibiliUp, createUploadsStatus, type BilibiliFeedRecord } from "#integrations/bilibili/data/models/feed.ts";
+import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -35,8 +35,8 @@ test("Bilibili dependencies preserve model, transport, persistence, and applicat
         const source = await readFile(path.join(integration, file), "utf8");
         for (const match of source.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)) {
             const specifier = match[1]!;
-            if (!specifier.startsWith(".")) continue;
-            const target = path.relative(root, path.resolve(integration, path.dirname(file), specifier));
+            if (!specifier.startsWith(".") && !specifier.startsWith("#")) continue;
+            const target = specifier.startsWith("#") ? specifier.slice(1) : path.relative(root, path.resolve(integration, path.dirname(file), specifier));
             if (target.startsWith("integrations/bilibili/")) {
                 const dependency = target.slice("integrations/bilibili/".length);
                 assert.ok(

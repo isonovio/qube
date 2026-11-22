@@ -1,6 +1,6 @@
-import { browseDirectory } from "../../../data/filesystem/browse.ts";
-import { directoryFiles } from "../../../data/filesystem/directory.ts";
-import type { DirectoryFiles } from "../../../data/filesystem/access.ts";
+import { browseDirectory } from "#src/data/filesystem/browse.ts";
+import { directoryFiles } from "#src/data/filesystem/directory.ts";
+import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
 
 export async function openBackupFiles(directory: FileSystemDirectoryHandle): Promise<DirectoryFiles> {
     if ((await directory.queryPermission({ mode: "readwrite" })) !== "granted") {

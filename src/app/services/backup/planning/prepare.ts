@@ -1,4 +1,4 @@
-import type { BackupPlan, PlanRequest } from "../models/plan.ts";
+import type { BackupPlan, PlanRequest } from "#src/app/services/backup/models/plan.ts";
 import { prepareSnapshot } from "./snapshot.ts";
 import { prepareIncrement } from "./increment.ts";
 

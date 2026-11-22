@@ -1,7 +1,7 @@
-import type { LibraryWriter } from "../../../../src/data/library/updates/records.ts";
-import type { AccountIdentity } from "../../../../src/data/models/account.ts";
-import type { BilibiliAccountStatus } from "../models/account.ts";
-import type { VideoSnapshot } from "../models/video-snapshot.ts";
+import type { LibraryWriter } from "#src/data/library/updates/records.ts";
+import type { AccountIdentity } from "#src/data/models/account.ts";
+import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
 import { writeVideoSnapshot } from "./item.ts";
 import { applyAccountUpdate } from "./account.ts";
 

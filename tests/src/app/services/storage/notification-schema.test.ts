@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { committedUpdateSchema } from "../../../../../src/app/services/storage/notification-schema.ts";
+import { committedUpdateSchema } from "#src/app/services/storage/notification-schema.ts";
 
 function update() {
     const identity = { integration: "example", id: "1" };

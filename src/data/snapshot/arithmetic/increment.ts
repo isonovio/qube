@@ -1,6 +1,6 @@
-import { snapshotVersion, type SnapshotFile, type SnapshotHead, type SnapshotResult } from "../models/file.ts";
-import { recordKey, type SnapshotRecord } from "../models/record.ts";
-import { checksum } from "../format/checksum.ts";
+import { snapshotVersion, type SnapshotFile, type SnapshotHead, type SnapshotResult } from "#src/data/snapshot/models/file.ts";
+import { recordKey, type SnapshotRecord } from "#src/data/snapshot/models/record.ts";
+import { checksum } from "#src/data/snapshot/format/checksum.ts";
 
 export function createIncrement(records: SnapshotRecord[], deleted: string[], previous: SnapshotHead, now: number): SnapshotResult | null {
     const hashes = { ...previous.hashes };

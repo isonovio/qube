@@ -1,8 +1,8 @@
-import type { BackupPlan } from "../models/plan.ts";
-import { backupDay, type Checkpoint } from "../models/checkpoint.ts";
-import { createIncrement } from "../../../../data/snapshot/arithmetic/increment.ts";
-import { filename } from "../../../../data/snapshot/format/filename.ts";
-import type { SnapshotRecord } from "../../../../data/snapshot/models/record.ts";
+import type { BackupPlan } from "#src/app/services/backup/models/plan.ts";
+import { backupDay, type Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
+import { createIncrement } from "#src/data/snapshot/arithmetic/increment.ts";
+import { filename } from "#src/data/snapshot/format/filename.ts";
+import type { SnapshotRecord } from "#src/data/snapshot/models/record.ts";
 
 export function prepareIncrement(records: SnapshotRecord[], deleted: string[], previous: Checkpoint, chainId: string, now: number): BackupPlan | null {
     if (previous.chainId !== chainId || previous.snapshotDay !== backupDay(now)) throw new Error("A full snapshot is required.");

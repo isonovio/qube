@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import type { AccountIdentity, AccountStatus } from "../../../../src/data/models/account.ts";
+import type { AccountIdentity, AccountStatus } from "#src/data/models/account.ts";
 import { historyCursorSchema } from "./history-cursor.ts";
 import { count, time, strings } from "./schema.ts";
 

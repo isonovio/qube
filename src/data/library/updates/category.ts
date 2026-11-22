@@ -1,6 +1,6 @@
-import type { FeedCategory } from "../../models/feed-category.ts";
+import type { FeedCategory } from "#src/data/models/feed-category.ts";
 import type { LibraryWriter, RecordUpdates } from "./records.ts";
-import { feedKey } from "../../models/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 
 async function categoryName(records: RecordUpdates, name: string, id?: string): Promise<string> {
     const trimmed = name.trim();

@@ -1,6 +1,6 @@
-import type { PlaybackUpdate } from "../../models/playback-update.ts";
-import { isPartComplete } from "../../models/part-completion.ts";
-import type { BilibiliPart, BilibiliVideoMetadata, BilibiliVideoStatus, PlaybackEvidence } from "../../models/video.ts";
+import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
+import { isPartComplete } from "#integrations/bilibili/data/models/part-completion.ts";
+import type { BilibiliPart, BilibiliVideoMetadata, BilibiliVideoStatus, PlaybackEvidence } from "#integrations/bilibili/data/models/video.ts";
 
 function validTime(value: number | null): value is number {
     return value !== null && Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;

@@ -1,17 +1,17 @@
-import { feedKey } from "../../../data/models/feed.ts";
-import type { SidebarViewModel, SidebarEntry, FilterEntry } from "../../contracts/sidebar.ts";
-import type { PageLibrary, QueuePage } from "../../contracts/queue-page.ts";
-import { action } from "../../contracts/controls.ts";
-import { countUnwatched } from "../../services/library/queries/counts.ts";
-import { groupFeeds, orderFeeds } from "../../services/library/queries/feeds.ts";
-import { priorities } from "../filters/choices.ts";
-import type { ItemView } from "../../contracts/library.ts";
-import type { CategoryControl } from "../../contracts/category-control.ts";
-import { categoryAction, categoryEditorGroups } from "../categories/controls.ts";
-import { allPage } from "../queue/pages/all.ts";
-import { priorityPage } from "../queue/pages/priority.ts";
-import { categoryPage } from "../queue/pages/category.ts";
-import { feedPage } from "../queue/pages/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import type { SidebarViewModel, SidebarEntry, FilterEntry } from "#src/app/contracts/sidebar.ts";
+import type { PageLibrary, QueuePage } from "#src/app/contracts/queue-page.ts";
+import { action } from "#src/app/contracts/controls.ts";
+import { countUnwatched } from "#src/app/services/library/queries/counts.ts";
+import { groupFeeds, orderFeeds } from "#src/app/services/library/queries/feeds.ts";
+import { priorities } from "#src/app/presentation/filters/choices.ts";
+import type { ItemView } from "#src/app/contracts/library.ts";
+import type { CategoryControl } from "#src/app/contracts/category-control.ts";
+import { categoryAction, categoryEditorGroups } from "#src/app/presentation/categories/controls.ts";
+import { allPage } from "#src/app/presentation/queue/pages/all.ts";
+import { priorityPage } from "#src/app/presentation/queue/pages/priority.ts";
+import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
+import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
 
 export function createSidebarViewModel(
     library: PageLibrary & { readonly items: readonly ItemView[] },

@@ -5,8 +5,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import ts from "typescript-eslint";
 
-const relativeImport = "[source.value=/^\\.\\.?\\//]:not([source.value=/\\.(ts|svelte|css)$/])";
-const explicitExtension = "Relative imports name the file with its extension, so Node can load the module in tests.";
+const localImport = "[source.value=/^(\\.|#)/]:not([source.value=/\\.(ts|svelte|css)$/])";
+const explicitExtension = "Local imports name the file with its extension, so Node can load the module in tests.";
 
 export default defineConfig(
     globalIgnores([".output/", ".wxt/"]),
@@ -31,12 +31,13 @@ export default defineConfig(
             "no-empty": ["error", { allowEmptyCatch: true }],
             // Sets here are immutable derived values or deliberately non-reactive bookkeeping.
             "svelte/prefer-svelte-reactivity": "off",
+            "no-restricted-imports": ["error", { patterns: [{ regex: "^\\.\\./", message: "Import from outside the current directory through #src, #integrations or #tests." }] }],
             "no-restricted-syntax": [
                 "error",
-                { selector: `ImportDeclaration${relativeImport}`, message: explicitExtension },
-                { selector: `ExportNamedDeclaration${relativeImport}`, message: explicitExtension },
-                { selector: `ExportAllDeclaration${relativeImport}`, message: explicitExtension },
-                { selector: `ImportExpression${relativeImport}`, message: explicitExtension },
+                { selector: `ImportDeclaration${localImport}`, message: explicitExtension },
+                { selector: `ExportNamedDeclaration${localImport}`, message: explicitExtension },
+                { selector: `ExportAllDeclaration${localImport}`, message: explicitExtension },
+                { selector: `ImportExpression${localImport}`, message: explicitExtension },
             ],
         },
     },

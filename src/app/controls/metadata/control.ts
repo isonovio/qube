@@ -1,10 +1,10 @@
-import type { Library } from "../../../data/library/library.ts";
-import { itemKey } from "../../../data/models/item.ts";
-import type { LibraryRegistry } from "../../contracts/library-provider.ts";
-import type { IntegrationRuntime } from "../../contracts/integration.ts";
-import type { MetadataControl } from "../../contracts/metadata.ts";
-import { createMetadataQueue } from "../../services/metadata/queue.ts";
-import { setJob } from "../../services/jobs/state.svelte.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import type { LibraryRegistry } from "#src/app/contracts/library-provider.ts";
+import type { IntegrationRuntime } from "#src/app/contracts/integration.ts";
+import type { MetadataControl } from "#src/app/contracts/metadata.ts";
+import { createMetadataQueue } from "#src/app/services/metadata/queue.ts";
+import { setJob } from "#src/app/services/jobs/state.svelte.ts";
 
 export function createMetadataControl(
     library: Library,

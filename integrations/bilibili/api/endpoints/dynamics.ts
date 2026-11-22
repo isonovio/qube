@@ -1,5 +1,5 @@
-import { request } from "../transport/request.ts";
-import { object } from "../transport/response.ts";
+import { request } from "#integrations/bilibili/api/transport/request.ts";
+import { object } from "#integrations/bilibili/api/transport/response.ts";
 
 export type DynamicUpload = {
     bvid: string;

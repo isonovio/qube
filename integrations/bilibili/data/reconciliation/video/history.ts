@@ -1,7 +1,7 @@
-import type { AppItemRecord } from "../../../../../src/data/models/item.ts";
-import type { HistoryVideoUpdate } from "../../models/history-video-update.ts";
-import { asBilibiliVideoRecord, type BilibiliVideoRecord } from "../../models/video-record.ts";
-import { videoIdentity } from "../../models/video.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { HistoryVideoUpdate } from "#integrations/bilibili/data/models/history-video-update.ts";
+import { asBilibiliVideoRecord, type BilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
+import { videoIdentity } from "#integrations/bilibili/data/models/video.ts";
 import { reconcileVideoMetadata } from "./metadata.ts";
 import { reconcileVideoStatus } from "./status.ts";
 

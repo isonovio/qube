@@ -1,10 +1,10 @@
-import type { Storage } from "../../../../data/library/access.ts";
-import type { DirectoryFiles } from "../../../../data/filesystem/access.ts";
-import { captureSnapshot } from "../../../../data/snapshot/library/capture.ts";
+import type { Storage } from "#src/data/library/access.ts";
+import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
+import { captureSnapshot } from "#src/data/snapshot/library/capture.ts";
 import { validatePrevious, writeBackup } from "./write.ts";
-import { backupDay, type Checkpoint } from "../models/checkpoint.ts";
-import type { BackupPlanner, PlanRequest } from "../models/plan.ts";
-import type { BackupQueue } from "../queue.ts";
+import { backupDay, type Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
+import type { BackupPlanner, PlanRequest } from "#src/app/services/backup/models/plan.ts";
+import type { BackupQueue } from "#src/app/services/backup/queue.ts";
 
 export interface BackupUpdateAccess extends BackupPlanner {
     storage: Pick<Storage, "snapshot" | "revision">;

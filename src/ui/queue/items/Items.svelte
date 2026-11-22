@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { QueueViewModel } from "../../../app/contracts/queue.ts";
-    import VirtualGrid from "../../shared/VirtualGrid.svelte";
+    import type { QueueViewModel } from "#src/app/contracts/queue.ts";
+    import VirtualGrid from "#src/ui/shared/VirtualGrid.svelte";
     import ItemCard from "./ItemCard.svelte";
     interface Props {
         model: QueueViewModel;

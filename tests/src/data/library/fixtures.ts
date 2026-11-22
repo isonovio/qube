@@ -1,9 +1,9 @@
-import { updateRecords, type LibraryWriter } from "../../../../src/data/library/updates/records.ts";
+import { updateRecords, type LibraryWriter } from "#src/data/library/updates/records.ts";
 import { after } from "node:test";
-import type { Storage } from "../../../../src/data/library/access.ts";
-import { createLibrary, type Library } from "../../../../src/data/library/library.ts";
-import { createLibraryState } from "../../../../src/data/library/state.ts";
-import { emptyLibrary } from "../../../../src/data/library/collections.ts";
+import type { Storage } from "#src/data/library/access.ts";
+import { createLibrary, type Library } from "#src/data/library/library.ts";
+import { createLibraryState } from "#src/data/library/state.ts";
+import { emptyLibrary } from "#src/data/library/collections.ts";
 
 const clients = new WeakMap<Storage, Library>();
 export async function testLibrary(storage: Storage): Promise<Library> {

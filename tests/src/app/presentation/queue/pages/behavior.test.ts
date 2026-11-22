@@ -1,14 +1,14 @@
-import { byStatusFilter } from "../../../../../../src/app/services/library/filters/status.ts";
-import type { StatusChoice } from "../../../../../../src/app/presentation/filters/choices.ts";
-import { countStatuses } from "../../../../../../src/data/library/queries/items.ts";
-import { feedKey } from "../../../../../../src/data/models/feed.ts";
-import { filterItems as applyFilters, sortItems } from "../../../../../../src/app/services/library/queries/items.ts";
-import type { ItemView } from "../../../../../../src/app/contracts/library.ts";
-import type { QueuePage } from "../../../../../../src/app/contracts/queue-page.ts";
-import { allPage } from "../../../../../../src/app/presentation/queue/pages/all.ts";
-import { feedPage } from "../../../../../../src/app/presentation/queue/pages/feed.ts";
-import { priorityPage } from "../../../../../../src/app/presentation/queue/pages/priority.ts";
-import { categoryPage } from "../../../../../../src/app/presentation/queue/pages/category.ts";
+import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
+import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
+import { countStatuses } from "#src/data/library/queries/items.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { filterItems as applyFilters, sortItems } from "#src/app/services/library/queries/items.ts";
+import type { ItemView } from "#src/app/contracts/library.ts";
+import type { QueuePage } from "#src/app/contracts/queue-page.ts";
+import { allPage } from "#src/app/presentation/queue/pages/all.ts";
+import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
+import { priorityPage } from "#src/app/presentation/queue/pages/priority.ts";
+import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
 function filterItems(items: ItemView[], feeds: AppFeedRecord[], filter: QueuePage, status: StatusChoice): ItemView[] {
     const categories = [...new Set(feeds.map((feed) => feed.status.categoryId))].filter((id) => id !== null).map((id) => ({ id, name: id }));
     const scope = filter.resolve({ feeds, categories })?.filter;
@@ -19,12 +19,12 @@ function videoTime(record: ItemView): number | null {
 }
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countUnwatched } from "../../../../../../src/app/services/library/queries/counts.ts";
-import { groupFeeds } from "../../../../../../src/app/services/library/queries/feeds.ts";
-import { priorities } from "../../../../../../src/app/presentation/filters/choices.ts";
-import type { FeedView } from "../../../../../../src/app/contracts/library.ts";
+import { countUnwatched } from "#src/app/services/library/queries/counts.ts";
+import { groupFeeds } from "#src/app/services/library/queries/feeds.ts";
+import { priorities } from "#src/app/presentation/filters/choices.ts";
+import type { FeedView } from "#src/app/contracts/library.ts";
 type AppFeedRecord = FeedView;
-import { bilibiliUp } from "../../../../../../integrations/bilibili/data/models/feed.ts";
+import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
 function feed(id: string, priority: number | null, name: string = id): AppFeedRecord {
     const creator = bilibiliUp(id, name);
     return {

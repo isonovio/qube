@@ -2,12 +2,9 @@
 
 Steps from the repository audit, in order. One reviewable checkpoint each.
 
-- [ ] Verify in Brave after the dead-code removal: the dashboard opens and loads the library, and sidebar filters still select their pages
-- [ ] Verify in Brave after the picker change: Choose folder, Recover and Open backup folder still open their native dialogs
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
-    - [ ] Path aliases through `package.json` `imports`; verify in the WXT build
-    - [ ] Import ordering rule, applied once after the path aliases so each import line is rewritten only once
+    - [ ] Import ordering rule (external packages, then `#` aliases, then `./`), applied in one pass
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Separate composite keys from platform IDs
     - [ ] One `identityKey` instead of `itemKey` / `feedKey` / `accountKey`

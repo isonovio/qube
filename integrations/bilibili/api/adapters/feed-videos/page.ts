@@ -1,7 +1,7 @@
-import type { FeedVideoBatch } from "../../../data/models/feed-video-batch.ts";
-import type { BilibiliCreator } from "../../../data/models/feed.ts";
-import { fetchFeedUploads, type FeedUploadPage } from "../../endpoints/feed-videos.ts";
-import { fetchWbiKeys } from "../../transport/wbi.ts";
+import type { FeedVideoBatch } from "#integrations/bilibili/data/models/feed-video-batch.ts";
+import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
+import { fetchFeedUploads, type FeedUploadPage } from "#integrations/bilibili/api/endpoints/feed-videos.ts";
+import { fetchWbiKeys } from "#integrations/bilibili/api/transport/wbi.ts";
 
 export function feedVideoPage(page: FeedUploadPage, feed: BilibiliCreator, fetchedAt: number): FeedVideoBatch {
     return {

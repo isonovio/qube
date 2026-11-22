@@ -1,9 +1,9 @@
-import { videoKey } from "../models/video.ts";
-import { normalizeFeedStatus } from "../models/feed.ts";
-import { feedKey } from "../../../../src/data/models/feed.ts";
-import type { LibraryWriter } from "../../../../src/data/library/updates/records.ts";
-import type { FeedVideoBatch } from "../models/feed-video-batch.ts";
-import type { BilibiliUpStatus } from "../models/feed.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import { normalizeFeedStatus } from "#integrations/bilibili/data/models/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import type { LibraryWriter } from "#src/data/library/updates/records.ts";
+import type { FeedVideoBatch } from "#integrations/bilibili/data/models/feed-video-batch.ts";
+import type { BilibiliUpStatus } from "#integrations/bilibili/data/models/feed.ts";
 import { writeVideoSnapshot } from "./item.ts";
 
 export async function applyFeedVideos(library: LibraryWriter, feedId: string, revision: number, page: FeedVideoBatch, refresh?: { headIds: string[] | null }): Promise<void> {

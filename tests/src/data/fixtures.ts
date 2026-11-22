@@ -1,6 +1,6 @@
-import type { LibraryWriter } from "../../../src/data/library/updates/records.ts";
-import type { AppFeedRecord } from "../../../src/data/models/feed.ts";
-import { itemKey, type AppItemRecord, type ItemState } from "../../../src/data/models/item.ts";
+import type { LibraryWriter } from "#src/data/library/updates/records.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import { itemKey, type AppItemRecord, type ItemState } from "#src/data/models/item.ts";
 export function itemRecord(id = "item", integration = "example") {
     const status = { state: "unwatched" as ItemState, parts: [] as { position: number | null }[] };
     return {

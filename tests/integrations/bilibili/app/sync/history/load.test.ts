@@ -1,8 +1,8 @@
-import { accountLibrary, seedAccount } from "../../../library.ts";
+import { accountLibrary, seedAccount } from "#tests/integrations/bilibili/library.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadAllHistory } from "../../../../../../integrations/bilibili/app/sync/history/load-all.ts";
-import { refreshHistory } from "../../../../../../integrations/bilibili/app/sync/history/refresh.ts";
+import { loadAllHistory } from "#integrations/bilibili/app/sync/history/load-all.ts";
+import { refreshHistory } from "#integrations/bilibili/app/sync/history/refresh.ts";
 async function access() {
     return accountLibrary();
 }
@@ -257,7 +257,7 @@ test("failed catch-up retains its boundary and rejects a repeated source cursor"
     assert.equal(state.current().history.latestViewedAt, 100000);
 });
 test("older-history requests reject another account's cursor before fetching history", async (context) => {
-    const { loadHistory } = await import("../../../../../../integrations/bilibili/app/sync/history/load.ts");
+    const { loadHistory } = await import("#integrations/bilibili/app/sync/history/load.ts");
     const state = await access();
     const requested: string[] = [];
     context.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {

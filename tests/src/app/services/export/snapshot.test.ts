@@ -2,14 +2,14 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB } from "idb";
-import { createSnapshotExport } from "../../../../../src/app/services/export/snapshot.ts";
-import { decodeSnapshot } from "../../../../../src/data/snapshot/format/codec.ts";
-import { snapshotRecords } from "../../../../../src/data/snapshot/library/capture.ts";
-import { prepareRestore } from "../../../../../src/data/snapshot/library/prepare.ts";
-import { filename } from "../../../../../src/data/snapshot/format/filename.ts";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
-import { itemRecord } from "../../../data/fixtures.ts";
+import { createSnapshotExport } from "#src/app/services/export/snapshot.ts";
+import { decodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { snapshotRecords } from "#src/data/snapshot/library/capture.ts";
+import { prepareRestore } from "#src/data/snapshot/library/prepare.ts";
+import { filename } from "#src/data/snapshot/format/filename.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
 
 test("standalone export captures all persisted records in a self-contained restore-compatible file without writes", async (context) => {
     const db = await openLibrary(`qube-export-${crypto.randomUUID()}`);

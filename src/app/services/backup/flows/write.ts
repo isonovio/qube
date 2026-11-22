@@ -1,7 +1,7 @@
-import type { DirectoryFiles } from "../../../../data/filesystem/access.ts";
-import type { Checkpoint } from "../models/checkpoint.ts";
-import type { BackupPlan } from "../models/plan.ts";
-import { decodeSnapshot, encodeSnapshot } from "../../../../data/snapshot/format/codec.ts";
+import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
+import type { Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
+import type { BackupPlan } from "#src/app/services/backup/models/plan.ts";
+import { decodeSnapshot, encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
 
 export interface BackupWriteAccess {
     files: DirectoryFiles;

@@ -1,7 +1,7 @@
-import { accountLibrary } from "../../../library.ts";
+import { accountLibrary } from "#tests/integrations/bilibili/library.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadFollowings } from "../../../../../../integrations/bilibili/app/sync/followings/load.ts";
+import { loadFollowings } from "#integrations/bilibili/app/sync/followings/load.ts";
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
 function page(ids: number[], total: number) {
     return {

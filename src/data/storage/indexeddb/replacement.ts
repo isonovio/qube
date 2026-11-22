@@ -1,10 +1,10 @@
 import type { IDBPTransaction } from "idb";
 import type { LibrarySchema, storeNames } from "./schema.ts";
-import type { LibraryCollections } from "../../library/collections.ts";
-import type { CommittedUpdate, RecordChanges } from "../../library/changes.ts";
-import { itemKey } from "../../models/item.ts";
-import { feedKey } from "../../models/feed.ts";
-import { accountKey } from "../../models/account.ts";
+import type { LibraryCollections } from "#src/data/library/collections.ts";
+import type { CommittedUpdate, RecordChanges } from "#src/data/library/changes.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { accountKey } from "#src/data/models/account.ts";
 import { createWriteAccess } from "./access.ts";
 
 function changes<T>(previous: string[], upserts: T[], key: (record: T) => string): RecordChanges<T> {

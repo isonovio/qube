@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { HistoryVideoUpdate } from "../../../../../../integrations/bilibili/data/models/history-video-update.ts";
-import { videoIdentity } from "../../../../../../integrations/bilibili/data/models/video.ts";
-import { reconcileHistoryVideo } from "../../../../../../integrations/bilibili/data/reconciliation/video/history.ts";
-import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
-import { snapshot, status } from "../../../fixtures.ts";
+import type { HistoryVideoUpdate } from "#integrations/bilibili/data/models/history-video-update.ts";
+import { videoIdentity } from "#integrations/bilibili/data/models/video.ts";
+import { reconcileHistoryVideo } from "#integrations/bilibili/data/reconciliation/video/history.ts";
+import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
+import { snapshot, status } from "#tests/integrations/bilibili/fixtures.ts";
 function incoming(): HistoryVideoUpdate {
     const source = snapshot(3000);
     source.metadata = { ...source.metadata, title: "Sparse history title", publishedAt: null, thumbnailUrl: "https://example.com/history.jpg" };

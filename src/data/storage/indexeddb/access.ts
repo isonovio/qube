@@ -1,8 +1,8 @@
-import { accountKey } from "../../models/account.ts";
-import { feedKey } from "../../models/feed.ts";
-import { itemKey } from "../../models/item.ts";
+import { accountKey } from "#src/data/models/account.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { itemKey } from "#src/data/models/item.ts";
 import type { IDBPTransaction } from "idb";
-import type { ReadAccess, WriteAccess } from "../../library/access.ts";
+import type { ReadAccess, WriteAccess } from "#src/data/library/access.ts";
 import type { LibrarySchema, storeNames } from "./schema.ts";
 
 export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof storeNames, "readonly" | "readwrite">): ReadAccess {

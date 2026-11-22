@@ -1,4 +1,4 @@
-import type { BackupPlan, BackupPlanner } from "../models/plan.ts";
+import type { BackupPlan, BackupPlanner } from "#src/app/services/backup/models/plan.ts";
 import type { PlanResponse } from "./messages.ts";
 
 export function createBackupPlanner(): BackupPlanner & { stop(): void } {

@@ -1,14 +1,14 @@
-import { createLibrary, type Library } from "../../../data/library/library.ts";
-import { sortedCategories } from "../../../data/library/queries/categories.ts";
-import { createLibraryState, type LibraryState } from "../../../data/library/state.ts";
-import { emptyLibrary } from "../../../data/library/collections.ts";
-import type { AppItemRecord } from "../../../data/models/item.ts";
-import type { AppFeedRecord } from "../../../data/models/feed.ts";
-import type { ItemView, FeedView, LibraryView } from "../../contracts/library.ts";
-import type { LibraryRegistry } from "../../contracts/library-provider.ts";
-import { libraryStorage } from "../storage/connection.ts";
-import { subscribeLibraryChanges } from "../storage/notifications.ts";
-import { setJob } from "../jobs/state.svelte.ts";
+import { createLibrary, type Library } from "#src/data/library/library.ts";
+import { sortedCategories } from "#src/data/library/queries/categories.ts";
+import { createLibraryState, type LibraryState } from "#src/data/library/state.ts";
+import { emptyLibrary } from "#src/data/library/collections.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import type { ItemView, FeedView, LibraryView } from "#src/app/contracts/library.ts";
+import type { LibraryRegistry } from "#src/app/contracts/library-provider.ts";
+import { libraryStorage } from "#src/app/services/storage/connection.ts";
+import { subscribeLibraryChanges } from "#src/app/services/storage/notifications.ts";
+import { setJob } from "#src/app/services/jobs/state.svelte.ts";
 
 export function createLibraryService(registry: LibraryRegistry): LibraryView & { data: Library; refresh(): Promise<void>; dispose(): void } {
     let collections = $state.raw(emptyLibrary());

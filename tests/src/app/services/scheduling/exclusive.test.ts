@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { runExclusive } from "../../../../../src/app/services/scheduling/exclusive.ts";
+import { runExclusive } from "#src/app/services/scheduling/exclusive.ts";
 
 function locks(available: boolean): Pick<LockManager, "request"> {
     return {

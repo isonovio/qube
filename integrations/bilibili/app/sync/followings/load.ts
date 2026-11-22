@@ -1,13 +1,13 @@
-import { applyFollowedFeeds } from "../../../data/updates/followings.ts";
-import { accountStatus } from "../../../data/queries/account.ts";
-import type { Library } from "../../../../../src/data/library/library.ts";
-import { feedKey } from "../../../../../src/data/models/feed.ts";
-import { fetchAccount } from "../../../api/endpoints/account.ts";
-import { fetchFollowedFeedPage } from "../../../api/adapters/followings/page.ts";
-import { type BilibiliSession } from "../../../api/endpoints/session.ts";
-import { accountIdentity } from "../../../data/models/account.ts";
-import type { BilibiliCreator } from "../../../data/models/feed.ts";
-import { UnknownAccountError } from "../../accounts/unknown-account.ts";
+import { applyFollowedFeeds } from "#integrations/bilibili/data/updates/followings.ts";
+import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
+import { fetchFollowedFeedPage } from "#integrations/bilibili/api/adapters/followings/page.ts";
+import { type BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
+import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
+import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
+import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 
 export async function loadFollowings(
     library: Library,

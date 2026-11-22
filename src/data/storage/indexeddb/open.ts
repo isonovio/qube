@@ -1,4 +1,4 @@
-import type { RecordMigration } from "../../library/record-migration.ts";
+import type { RecordMigration } from "#src/data/library/record-migration.ts";
 import { migrateIntegrationRecords } from "./migrations/integration-records.ts";
 import { openDB } from "idb";
 import { createSchema } from "./create.ts";

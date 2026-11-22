@@ -1,6 +1,6 @@
-import type { FeedPreferences } from "../../contracts/feed-preferences.ts";
-import { setFeedPreferences } from "../../../data/library/updates/feed.ts";
-import type { LibraryWriter } from "../../../data/library/updates/records.ts";
+import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
+import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
+import type { LibraryWriter } from "#src/data/library/updates/records.ts";
 
 export function createFeedControls(library: LibraryWriter): FeedPreferences {
     let savingPriority = $state(false);

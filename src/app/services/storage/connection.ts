@@ -1,7 +1,7 @@
-import type { RecordMigration } from "../../../data/library/record-migration.ts";
-import type { Storage } from "../../../data/library/access.ts";
-import { openLibrary } from "../../../data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../data/storage/indexeddb/storage.ts";
+import type { RecordMigration } from "#src/data/library/record-migration.ts";
+import type { Storage } from "#src/data/library/access.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 import { publishCommittedUpdate } from "./notifications.ts";
 
 let migrations: readonly RecordMigration[] = [];

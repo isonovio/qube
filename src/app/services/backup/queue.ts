@@ -1,6 +1,6 @@
-import type { CommittedUpdate } from "../../../data/library/changes.ts";
-import { deltaRecords } from "../../../data/snapshot/library/capture.ts";
-import { recordKey, type SnapshotRecord } from "../../../data/snapshot/models/record.ts";
+import type { CommittedUpdate } from "#src/data/library/changes.ts";
+import { deltaRecords } from "#src/data/snapshot/library/capture.ts";
+import { recordKey, type SnapshotRecord } from "#src/data/snapshot/models/record.ts";
 
 export interface BackupQueue {
     readonly revision: number | null;

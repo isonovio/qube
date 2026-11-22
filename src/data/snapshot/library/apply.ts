@@ -1,4 +1,4 @@
-import type { Storage } from "../../library/access.ts";
+import type { Storage } from "#src/data/library/access.ts";
 import type { SnapshotValidator } from "./restore.ts";
 import { prepareRestore } from "./prepare.ts";
 

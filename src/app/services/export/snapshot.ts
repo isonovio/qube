@@ -1,8 +1,8 @@
-import type { Storage } from "../../../data/library/access.ts";
-import { captureSnapshot } from "../../../data/snapshot/library/capture.ts";
-import { createSnapshot } from "../../../data/snapshot/arithmetic/snapshot.ts";
-import { encodeSnapshot } from "../../../data/snapshot/format/codec.ts";
-import { filename } from "../../../data/snapshot/format/filename.ts";
+import type { Storage } from "#src/data/library/access.ts";
+import { captureSnapshot } from "#src/data/snapshot/library/capture.ts";
+import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
+import { encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { filename } from "#src/data/snapshot/format/filename.ts";
 
 export interface SnapshotExport {
     filename: string;

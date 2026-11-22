@@ -1,5 +1,5 @@
-import type { RecordMigration } from "../../library/record-migration.ts";
-import type { SnapshotRecord } from "../models/record.ts";
+import type { RecordMigration } from "#src/data/library/record-migration.ts";
+import type { SnapshotRecord } from "#src/data/snapshot/models/record.ts";
 
 export function migrateSnapshot(records: SnapshotRecord[], migrations: readonly RecordMigration[]): SnapshotRecord[] {
     return records.map((record) => {

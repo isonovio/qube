@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { historyPlayback } from "../../../../../../integrations/bilibili/api/adapters/history/convert.ts";
-import type { HistoryRecord } from "../../../../../../integrations/bilibili/api/endpoints/history.ts";
-import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
-import { reconcileVideoStatus } from "../../../../../../integrations/bilibili/data/reconciliation/video/status.ts";
-import { snapshot, status } from "../../../fixtures.ts";
+import { historyPlayback } from "#integrations/bilibili/api/adapters/history/convert.ts";
+import type { HistoryRecord } from "#integrations/bilibili/api/endpoints/history.ts";
+import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
+import { reconcileVideoStatus } from "#integrations/bilibili/data/reconciliation/video/status.ts";
+import { snapshot, status } from "#tests/integrations/bilibili/fixtures.ts";
 const row: HistoryRecord = {
     identifier: "BVexample",
     title: "Ignored source title",

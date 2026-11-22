@@ -1,5 +1,5 @@
-import type { RestoreCandidate, RestoreControl, RestoreSelection } from "../../contracts/restore.ts";
-import { createJobControl } from "../../services/jobs/control.ts";
+import type { RestoreCandidate, RestoreControl, RestoreSelection } from "#src/app/contracts/restore.ts";
+import { createJobControl } from "#src/app/services/jobs/control.ts";
 
 export function createRestoreControl(select: () => Promise<RestoreSelection | null>, reload: () => void, jobId = "restore"): RestoreControl {
     let busy = $state(false);

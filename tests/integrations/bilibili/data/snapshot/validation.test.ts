@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bilibiliSnapshotValidator } from "../../../../../integrations/bilibili/data/snapshot/validation.ts";
-import { reconcileVideoSnapshot } from "../../../../../integrations/bilibili/data/reconciliation/video/snapshot.ts";
-import { normalizeAccountStatus } from "../../../../../integrations/bilibili/data/models/account.ts";
-import { createUploadsStatus } from "../../../../../integrations/bilibili/data/models/feed.ts";
-import { snapshot } from "../../fixtures.ts";
-import { createFeedStatus, feedKey } from "../../../../../src/data/models/feed.ts";
-import { emptyLibrary } from "../../../../../src/data/library/collections.ts";
-import { snapshotRecords } from "../../../../../src/data/snapshot/library/capture.ts";
-import { createSnapshot } from "../../../../../src/data/snapshot/arithmetic/snapshot.ts";
-import { prepareRestore } from "../../../../../src/data/snapshot/library/prepare.ts";
+import { bilibiliSnapshotValidator } from "#integrations/bilibili/data/snapshot/validation.ts";
+import { reconcileVideoSnapshot } from "#integrations/bilibili/data/reconciliation/video/snapshot.ts";
+import { normalizeAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import { createUploadsStatus } from "#integrations/bilibili/data/models/feed.ts";
+import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
+import { createFeedStatus, feedKey } from "#src/data/models/feed.ts";
+import { emptyLibrary } from "#src/data/library/collections.ts";
+import { snapshotRecords } from "#src/data/snapshot/library/capture.ts";
+import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
+import { prepareRestore } from "#src/data/snapshot/library/prepare.ts";
 
 function records() {
     const item = reconcileVideoSnapshot(null, snapshot());

@@ -1,17 +1,17 @@
-import { setItemStates } from "../../../../src/data/library/updates/item.ts";
-import { addCategory, removeCategory } from "../../../../src/data/library/updates/category.ts";
-import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
-import type { CommittedUpdate } from "../../../../src/data/library/changes.ts";
+import { setItemStates } from "#src/data/library/updates/item.ts";
+import { addCategory, removeCategory } from "#src/data/library/updates/category.ts";
+import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
+import type { CommittedUpdate } from "#src/data/library/changes.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { deleteDB } from "idb";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { itemKey } from "../../../../src/data/models/item.ts";
-import { accountKey } from "../../../../src/data/models/account.ts";
-import { feedKey } from "../../../../src/data/models/feed.ts";
-import { itemRecord } from "../fixtures.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { accountKey } from "#src/data/models/account.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
 import { testLibrary } from "./fixtures.ts";
 
 async function fixture(context: TestContext) {

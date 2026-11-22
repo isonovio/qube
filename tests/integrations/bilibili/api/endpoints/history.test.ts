@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fetchHistoryPage, normalizeHistory } from "../../../../../integrations/bilibili/api/endpoints/history.ts";
+import { fetchHistoryPage, normalizeHistory } from "#integrations/bilibili/api/endpoints/history.ts";
 
 test("history retains part identity, leaves publication unknown, and counts skipped rows", () => {
     const result = normalizeHistory({

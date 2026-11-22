@@ -1,6 +1,6 @@
-import { feedKey } from "../../../../../src/data/models/feed.ts";
-import type { VideoSnapshot } from "../../models/video-snapshot.ts";
-import { type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "../../models/video.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
+import { type BilibiliPart, type BilibiliVideoMetadata, type PartMetadata } from "#integrations/bilibili/data/models/video.ts";
 
 function validTime(value: number): boolean {
     return Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;

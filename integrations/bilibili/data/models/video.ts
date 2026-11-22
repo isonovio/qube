@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { itemKey, itemStatusSchema, type ItemIdentity } from "../../../../src/data/models/item.ts";
+import { itemKey, itemStatusSchema, type ItemIdentity } from "#src/data/models/item.ts";
 import { creatorSchema } from "./feed.ts";
 import { count, positive, time, id, strings } from "./schema.ts";
 

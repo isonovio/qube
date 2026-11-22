@@ -1,9 +1,9 @@
-import type { DirectoryFiles } from "../../../../data/filesystem/access.ts";
-import { snapshotVersion, type SnapshotFile } from "../../../../data/snapshot/models/file.ts";
-import { parseFilename } from "../../../../data/snapshot/format/filename.ts";
-import { decodeSnapshot } from "../../../../data/snapshot/format/codec.ts";
-import { replayChain } from "../../../../data/snapshot/arithmetic/replay.ts";
-import { createSnapshot } from "../../../../data/snapshot/arithmetic/snapshot.ts";
+import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
+import { snapshotVersion, type SnapshotFile } from "#src/data/snapshot/models/file.ts";
+import { parseFilename } from "#src/data/snapshot/format/filename.ts";
+import { decodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
+import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
 
 export async function readRecoverySnapshot(files: Pick<DirectoryFiles, "names" | "read">): Promise<SnapshotFile> {
     const chains = new Map<string, { name: string; sequence: number }[]>();

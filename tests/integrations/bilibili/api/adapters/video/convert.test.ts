@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { videoSnapshot } from "../../../../../../integrations/bilibili/api/adapters/video/convert.ts";
-import { normalizeVideo } from "../../../../../../integrations/bilibili/api/endpoints/video.ts";
-import { videoResponse } from "../../fixtures.ts";
+import { videoSnapshot } from "#integrations/bilibili/api/adapters/video/convert.ts";
+import { normalizeVideo } from "#integrations/bilibili/api/endpoints/video.ts";
+import { videoResponse } from "#tests/integrations/bilibili/api/fixtures.ts";
 
 test("video details convert once into a complete snapshot with ordered parts and deduplicated creators", () => {
     const payload = videoResponse();

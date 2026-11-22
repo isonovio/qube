@@ -1,10 +1,10 @@
-import { itemRecord } from "../../fixtures.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deleteDB } from "idb";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 
 test("a failed composition rolls back edited categories and newly written records", async (context) => {
     const name = `qube-transaction-test-${crypto.randomUUID()}`;
@@ -35,7 +35,7 @@ test("committed deltas contain final values, are isolated between listeners, and
         await deleteDB(name);
     });
     const storage = createStorage(db);
-    const events: import("../../../../../src/data/library/changes.ts").CommittedUpdate[] = [];
+    const events: import("#src/data/library/changes.ts").CommittedUpdate[] = [];
     const observedErrors: unknown[] = [];
     context.mock.method(console, "error", (...args: unknown[]) => observedErrors.push(args));
     storage.subscribe((update) => {

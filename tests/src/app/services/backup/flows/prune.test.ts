@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { writeBackup } from "../../../../../../src/app/services/backup/flows/write.ts";
-import { removeOldBackups } from "../../../../../../src/app/services/backup/flows/prune.ts";
-import { decodeSnapshot, encodeSnapshot } from "../../../../../../src/data/snapshot/format/codec.ts";
-import { replayChain } from "../../../../../../src/data/snapshot/arithmetic/replay.ts";
-import { prepare } from "../../../../../../src/app/services/backup/planning/prepare.ts";
-import { chain, today, tomorrow, item, state, snapshot, fixture } from "../fixtures.ts";
+import { writeBackup } from "#src/app/services/backup/flows/write.ts";
+import { removeOldBackups } from "#src/app/services/backup/flows/prune.ts";
+import { decodeSnapshot, encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
+import { prepare } from "#src/app/services/backup/planning/prepare.ts";
+import { chain, today, tomorrow, item, state, snapshot, fixture } from "#tests/src/app/services/backup/fixtures.ts";
 
 test("cleanup retains the latest snapshot, its increments, and unrelated files", async () => {
     const f = fixture();

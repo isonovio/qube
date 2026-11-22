@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openBackupFiles } from "../../../../../src/app/services/backup/directory.ts";
+import { openBackupFiles } from "#src/app/services/backup/directory.ts";
 
 test("lost folder permission stops before creating or writing backup files", async () => {
     let accessed = false;
@@ -38,7 +38,7 @@ test("automatic backup opens its established subfolder before writing", async ()
 });
 
 test("Open backup folder browses the existing subfolder without creating, reading or changing files", async (context) => {
-    const { browseBackupDirectory } = await import("../../../../../src/app/services/backup/directory.ts");
+    const { browseBackupDirectory } = await import("#src/app/services/backup/directory.ts");
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
     let calls = 0;
     let cancel = false;

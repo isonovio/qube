@@ -1,8 +1,8 @@
 import type { PlaybackView } from "./playback.ts";
-import type { FeedCategory } from "../../data/models/feed-category.ts";
+import type { FeedCategory } from "#src/data/models/feed-category.ts";
 import type { ItemMetadata } from "./item.ts";
-import type { ItemIdentity, ItemStatus } from "../../data/models/item.ts";
-import type { FeedIdentity, FeedMetadata, FeedStatus } from "../../data/models/feed.ts";
+import type { ItemIdentity, ItemStatus } from "#src/data/models/item.ts";
+import type { FeedIdentity, FeedMetadata, FeedStatus } from "#src/data/models/feed.ts";
 
 export interface FeedStatusView extends Pick<FeedStatus, "followed" | "priority" | "categoryId"> {
     itemsLoadState: "unsupported" | "not_started" | "partial" | "complete";

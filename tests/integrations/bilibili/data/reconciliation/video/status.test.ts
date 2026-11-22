@@ -1,10 +1,10 @@
-import type { PlaybackUpdate } from "../../../../../../integrations/bilibili/data/models/playback-update.ts";
+import type { PlaybackUpdate } from "#integrations/bilibili/data/models/playback-update.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { PlaybackEvidence } from "../../../../../../integrations/bilibili/data/models/video.ts";
-import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
-import { reconcileVideoStatus } from "../../../../../../integrations/bilibili/data/reconciliation/video/status.ts";
-import { snapshot, status } from "../../../fixtures.ts";
+import type { PlaybackEvidence } from "#integrations/bilibili/data/models/video.ts";
+import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
+import { reconcileVideoStatus } from "#integrations/bilibili/data/reconciliation/video/status.ts";
+import { snapshot, status } from "#tests/integrations/bilibili/fixtures.ts";
 function progress(positionSeconds: number | null, durationSeconds: number | null, viewedAt: number = 1500, completionReported: boolean = false): PlaybackEvidence {
     return { positionSeconds, durationSeconds, viewedAt, completionReported };
 }

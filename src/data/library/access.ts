@@ -1,9 +1,9 @@
 import type { LibraryCollections } from "./collections.ts";
 import type { CommittedUpdate } from "./changes.ts";
-import type { AppItemRecord } from "../models/item.ts";
-import type { AppFeedRecord } from "../models/feed.ts";
-import type { AccountIdentity, AppAccountRecord } from "../models/account.ts";
-import type { FeedCategory } from "../models/feed-category.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import type { AccountIdentity, AppAccountRecord } from "#src/data/models/account.ts";
+import type { FeedCategory } from "#src/data/models/feed-category.ts";
 
 export interface ReadAccess {
     loadCategories(): Promise<FeedCategory[]>;

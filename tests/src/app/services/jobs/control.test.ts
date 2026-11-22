@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createJobControl } from "../../../../../src/app/services/jobs/control.ts";
-import { jobs } from "../../../../../src/app/services/jobs/state.svelte.ts";
+import { createJobControl } from "#src/app/services/jobs/control.ts";
+import { jobs } from "#src/app/services/jobs/state.svelte.ts";
 
 test("stop requests keep the job visible until finish and survive completion reporting", () => {
     const job = createJobControl("cancel-test");

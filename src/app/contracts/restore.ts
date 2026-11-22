@@ -1,4 +1,4 @@
-import type { PreparedRestore } from "../../data/snapshot/library/restore.ts";
+import type { PreparedRestore } from "#src/data/snapshot/library/restore.ts";
 
 export interface RestoreCandidate {
     readonly preview: PreparedRestore["preview"];

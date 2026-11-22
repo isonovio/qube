@@ -1,4 +1,4 @@
-import type { AccountIdentity, AppAccountRecord } from "../../models/account.ts";
+import type { AccountIdentity, AppAccountRecord } from "#src/data/models/account.ts";
 import type { LibraryWriter } from "./records.ts";
 
 export async function approveAccount(library: LibraryWriter, identity: AccountIdentity, name: string | null): Promise<AppAccountRecord> {

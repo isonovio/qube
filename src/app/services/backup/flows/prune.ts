@@ -1,8 +1,8 @@
-import type { DirectoryFiles } from "../../../../data/filesystem/access.ts";
-import type { Checkpoint } from "../models/checkpoint.ts";
-import { decodeSnapshot } from "../../../../data/snapshot/format/codec.ts";
-import { filename, parseFilename } from "../../../../data/snapshot/format/filename.ts";
-import { replayChain } from "../../../../data/snapshot/arithmetic/replay.ts";
+import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
+import type { Checkpoint } from "#src/app/services/backup/models/checkpoint.ts";
+import { decodeSnapshot } from "#src/data/snapshot/format/codec.ts";
+import { filename, parseFilename } from "#src/data/snapshot/format/filename.ts";
+import { replayChain } from "#src/data/snapshot/arithmetic/replay.ts";
 
 export async function removeOldBackups(files: DirectoryFiles, checkpoint: Checkpoint): Promise<number> {
     const names = await files.names();

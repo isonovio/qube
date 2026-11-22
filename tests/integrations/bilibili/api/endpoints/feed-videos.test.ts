@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeFeedVideos } from "../../../../../integrations/bilibili/api/endpoints/feed-videos.ts";
+import { normalizeFeedVideos } from "#integrations/bilibili/api/endpoints/feed-videos.ts";
 function payload() {
     return {
         code: 0,

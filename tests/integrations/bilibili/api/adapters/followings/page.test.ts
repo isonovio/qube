@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { followedFeedPage } from "../../../../../../integrations/bilibili/api/adapters/followings/page.ts";
+import { followedFeedPage } from "#integrations/bilibili/api/adapters/followings/page.ts";
 
 test("followed-feed conversion creates domain identities and thumbnails without hiding duplicate rows", () => {
     const source = {

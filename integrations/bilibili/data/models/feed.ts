@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
-import { type AppFeedRecord, type FeedIdentity, type FeedMetadata, type FeedStatus, feedMetadataSchema, feedStatusSchema } from "../../../../src/data/models/feed.ts";
-import { identitySchema } from "../../../../src/data/models/identity.ts";
+import { type AppFeedRecord, type FeedIdentity, type FeedMetadata, type FeedStatus, feedMetadataSchema, feedStatusSchema } from "#src/data/models/feed.ts";
+import { identitySchema } from "#src/data/models/identity.ts";
 import { count, positive, time, strings } from "./schema.ts";
 
 export const creatorSchema = z.looseObject({ identity: identitySchema, metadata: feedMetadataSchema });

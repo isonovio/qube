@@ -1,12 +1,12 @@
-import { feedKey } from "../../../../../../src/data/models/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { videoSnapshot } from "../../../../../../integrations/bilibili/api/adapters/video/convert.ts";
-import { normalizeVideo } from "../../../../../../integrations/bilibili/api/endpoints/video.ts";
-import { bilibiliUp } from "../../../../../../integrations/bilibili/data/models/feed.ts";
-import { reconcileVideoMetadata } from "../../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
-import { createFeedStatus } from "../../../../../../src/data/models/feed.ts";
-import { snapshot } from "../../../fixtures.ts";
+import { videoSnapshot } from "#integrations/bilibili/api/adapters/video/convert.ts";
+import { normalizeVideo } from "#integrations/bilibili/api/endpoints/video.ts";
+import { bilibiliUp } from "#integrations/bilibili/data/models/feed.ts";
+import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
+import { createFeedStatus } from "#src/data/models/feed.ts";
+import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
 test("new parts retain the video's publication and original discovery times", () => {
     const first = reconcileVideoMetadata(null, snapshot());
     const next = snapshot(2000);

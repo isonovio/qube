@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { videoProgress } from "../../../../../integrations/bilibili/app/presentation/playback.ts";
-import { reconcileVideoMetadata } from "../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
-import { snapshot, status } from "../../fixtures.ts";
+import { videoProgress } from "#integrations/bilibili/app/presentation/playback.ts";
+import { reconcileVideoMetadata } from "#integrations/bilibili/data/reconciliation/video/metadata.ts";
+import { snapshot, status } from "#tests/integrations/bilibili/fixtures.ts";
 function setup() {
     const item = reconcileVideoMetadata(null, snapshot());
     const state = status(item);

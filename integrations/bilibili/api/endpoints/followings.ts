@@ -1,6 +1,6 @@
-import { followingsSchema, type FollowingsResponse } from "../schemas/followings.ts";
-import { request } from "../transport/request.ts";
-import { object } from "../transport/response.ts";
+import { followingsSchema, type FollowingsResponse } from "#integrations/bilibili/api/schemas/followings.ts";
+import { request } from "#integrations/bilibili/api/transport/request.ts";
+import { object } from "#integrations/bilibili/api/transport/response.ts";
 
 export function normalizeFollowings(payload: unknown): FollowingsResponse {
     const response = object(payload);

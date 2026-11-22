@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createExportControl } from "../../../../../src/app/controls/export/control.svelte.ts";
+import { createExportControl } from "#src/app/controls/export/control.svelte.ts";
 
 test("export guards duplicate clicks, downloads once, cleans resources, and can retry failures", async (context) => {
     const original = Object.getOwnPropertyDescriptor(globalThis, "document");

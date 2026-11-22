@@ -1,24 +1,24 @@
-import { testWriter } from "../../../../src/data/library/fixtures.ts";
-import { testLibrary } from "../../library.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
+import { testLibrary } from "#tests/integrations/bilibili/library.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { historySnapshot, historyVideoUpdate } from "../../../../../integrations/bilibili/api/adapters/history/convert.ts";
-import type { HistoryPage } from "../../../../../integrations/bilibili/api/endpoints/history.ts";
-import { loadHistory, nextAccountStatus } from "../../../../../integrations/bilibili/app/sync/history/load.ts";
-import type { BilibiliAccountStatus } from "../../../../../integrations/bilibili/data/models/account.ts";
-import { videoKey } from "../../../../../integrations/bilibili/data/models/video.ts";
-import { applyVideoUpdates } from "../../../../../integrations/bilibili/data/updates/history.ts";
-import { saveVideoSnapshot } from "../../../../../integrations/bilibili/data/updates/item.ts";
-import type { Storage } from "../../../../../src/data/library/access.ts";
-import { approveAccount } from "../../../../../src/data/library/updates/account.ts";
-import { setItemState } from "../../../../../src/data/library/updates/item.ts";
-import { itemKey } from "../../../../../src/data/models/item.ts";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
-import { snapshot } from "../../fixtures.ts";
-import { readItems } from "../../read-items.ts";
+import { historySnapshot, historyVideoUpdate } from "#integrations/bilibili/api/adapters/history/convert.ts";
+import type { HistoryPage } from "#integrations/bilibili/api/endpoints/history.ts";
+import { loadHistory, nextAccountStatus } from "#integrations/bilibili/app/sync/history/load.ts";
+import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import { applyVideoUpdates } from "#integrations/bilibili/data/updates/history.ts";
+import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
+import type { Storage } from "#src/data/library/access.ts";
+import { approveAccount } from "#src/data/library/updates/account.ts";
+import { setItemState } from "#src/data/library/updates/item.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
+import { readItems } from "#tests/integrations/bilibili/read-items.ts";
 async function applyPage(storage: Storage, accountId: string, page: HistoryPage, previous: BilibiliAccountStatus | null, restart: boolean, fetchedAt: number) {
     const initial: BilibiliAccountStatus = {
         revision: 0,

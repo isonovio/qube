@@ -1,5 +1,5 @@
-import type { RecordMigration } from "../../../library/record-migration.ts";
-import type { LibraryDatabase } from "../schema.ts";
+import type { RecordMigration } from "#src/data/library/record-migration.ts";
+import type { LibraryDatabase } from "#src/data/storage/indexeddb/schema.ts";
 
 export async function migrateIntegrationRecords(db: LibraryDatabase, migrations: readonly RecordMigration[]): Promise<void> {
     if (!migrations.length) return;

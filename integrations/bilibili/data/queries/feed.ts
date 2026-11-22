@@ -1,5 +1,5 @@
-import type { Library } from "../../../../src/data/library/library.ts";
-import { normalizeFeedStatus, type BilibiliFeedRecord } from "../models/feed.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { normalizeFeedStatus, type BilibiliFeedRecord } from "#integrations/bilibili/data/models/feed.ts";
 
 export function savedFeed(library: Library, id: string): BilibiliFeedRecord | null {
     const record = library.feed(id);

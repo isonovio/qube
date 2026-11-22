@@ -1,8 +1,8 @@
-import { feedKey } from "../../../../data/models/feed.ts";
-import type { FeedView } from "../../../contracts/library.ts";
-import type { QueuePage } from "../../../contracts/queue-page.ts";
-import { action, type ControlGroup } from "../../../contracts/controls.ts";
-import { feedPage } from "../pages/feed.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import type { FeedView } from "#src/app/contracts/library.ts";
+import type { QueuePage } from "#src/app/contracts/queue-page.ts";
+import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
 
 export function membersGroup(feeds: readonly FeedView[], select: (page: QueuePage) => void): ControlGroup {
     return {

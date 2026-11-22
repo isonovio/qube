@@ -1,16 +1,16 @@
-import { testWriter } from "../library/fixtures.ts";
-import { testLibrary } from "../library/fixtures.ts";
+import { testWriter } from "#tests/src/data/library/fixtures.ts";
+import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { saveVideoSnapshot } from "../../../../integrations/bilibili/data/updates/item.ts";
-import { type CommittedUpdate } from "../../../../src/data/library/changes.ts";
-import { setItemStates } from "../../../../src/data/library/updates/item.ts";
-import { itemKey } from "../../../../src/data/models/item.ts";
-import { openLibrary } from "../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../src/data/storage/indexeddb/storage.ts";
-import { snapshot } from "../../../integrations/bilibili/fixtures.ts";
+import { saveVideoSnapshot } from "#integrations/bilibili/data/updates/item.ts";
+import { type CommittedUpdate } from "#src/data/library/changes.ts";
+import { setItemStates } from "#src/data/library/updates/item.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
 test("changes describe committed records and failed batches publish nothing", async (context) => {
     const name = `qube-changes-${crypto.randomUUID()}`;
     const db = await openLibrary(name);

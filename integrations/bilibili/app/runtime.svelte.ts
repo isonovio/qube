@@ -1,8 +1,8 @@
-import { bilibiliSnapshotValidator } from "../data/snapshot/validation.ts";
-import type { Library } from "../../../src/data/library/library.ts";
-import type { IntegrationDefinition, IntegrationRuntime } from "../../../src/app/contracts/integration.ts";
-import { feedKey, type FeedIdentity } from "../../../src/data/models/feed.ts";
-import { savedFeed } from "../data/queries/feed.ts";
+import { bilibiliSnapshotValidator } from "#integrations/bilibili/data/snapshot/validation.ts";
+import type { Library } from "#src/data/library/library.ts";
+import type { IntegrationDefinition, IntegrationRuntime } from "#src/app/contracts/integration.ts";
+import { feedKey, type FeedIdentity } from "#src/data/models/feed.ts";
+import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
 import { createBilibiliControl } from "./controls/bilibili.svelte.ts";
 import { createFeedVideoControl, type FeedVideoControl } from "./controls/feed-controller.svelte.ts";
 import { loadMetadata } from "./controls/metadata.ts";

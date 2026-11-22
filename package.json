@@ -4,6 +4,11 @@
     "private": true,
     "version": "0.1.0",
     "type": "module",
+    "imports": {
+        "#src/*": "./src/*",
+        "#integrations/*": "./integrations/*",
+        "#tests/*": "./tests/*"
+    },
     "scripts": {
         "format": "prettier --write .",
         "format:check": "prettier --check .",

@@ -1,14 +1,14 @@
-import type { Library } from "../../../../src/data/library/library.ts";
-import { createJobControl } from "../../../../src/app/services/jobs/control.ts";
-import { approveAccount } from "../../../../src/data/library/updates/account.ts";
-import type { BilibiliSession } from "../../api/endpoints/session.ts";
-import { UnknownAccountError } from "../accounts/unknown-account.ts";
-import { runBilibiliLoad } from "../services/execution.ts";
-import { refreshDue, refreshOutcome, refreshIntervalMs } from "../services/scheduling.ts";
-import { readRefreshState, saveRefreshState } from "../../data/storage/refresh-state.ts";
-import { loadFollowings } from "../sync/followings/load.ts";
-import { loadHistory, type HistoryLoadResult } from "../sync/history/load.ts";
-import { loadAllHistory } from "../sync/history/load-all.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { createJobControl } from "#src/app/services/jobs/control.ts";
+import { approveAccount } from "#src/data/library/updates/account.ts";
+import type { BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
+import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
+import { runBilibiliLoad } from "#integrations/bilibili/app/services/execution.ts";
+import { refreshDue, refreshOutcome, refreshIntervalMs } from "#integrations/bilibili/app/services/scheduling.ts";
+import { readRefreshState, saveRefreshState } from "#integrations/bilibili/data/storage/refresh-state.ts";
+import { loadFollowings } from "#integrations/bilibili/app/sync/followings/load.ts";
+import { loadHistory, type HistoryLoadResult } from "#integrations/bilibili/app/sync/history/load.ts";
+import { loadAllHistory } from "#integrations/bilibili/app/sync/history/load-all.ts";
 import { refreshUpdates } from "./refresh.ts";
 
 export type LoadMode = "recent" | "resume" | "all" | "feeds" | "refresh";

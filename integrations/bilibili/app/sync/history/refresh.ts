@@ -1,13 +1,13 @@
-import { applyVideoUpdates } from "../../../data/updates/history.ts";
-import { accountStatus } from "../../../data/queries/account.ts";
-import type { Library } from "../../../../../src/data/library/library.ts";
-import { historyVideoUpdate } from "../../../api/adapters/history/convert.ts";
-import { fetchAccount } from "../../../api/endpoints/account.ts";
-import { historyCursorKey, type HistoryPage } from "../../../api/endpoints/history.ts";
-import type { BilibiliAccountStatus } from "../../../data/models/account.ts";
-import { accountIdentity } from "../../../data/models/account.ts";
-import { fetchAccountHistoryPage } from "../../accounts/history-page.ts";
-import { UnknownAccountError } from "../../accounts/unknown-account.ts";
+import { applyVideoUpdates } from "#integrations/bilibili/data/updates/history.ts";
+import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { historyVideoUpdate } from "#integrations/bilibili/api/adapters/history/convert.ts";
+import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
+import { historyCursorKey, type HistoryPage } from "#integrations/bilibili/api/endpoints/history.ts";
+import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
+import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
+import { fetchAccountHistoryPage } from "#integrations/bilibili/app/accounts/history-page.ts";
+import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import { nextAccountStatus } from "./load.ts";
 
 export async function refreshHistory(library: Library, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {

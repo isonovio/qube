@@ -1,6 +1,6 @@
-import type { FeedCategory } from "../../../data/models/feed-category.ts";
-import type { CategoryControl } from "../../contracts/category-control.ts";
-import { action, type ActionControl, type ControlGroup } from "../../contracts/controls.ts";
+import type { FeedCategory } from "#src/data/models/feed-category.ts";
+import type { CategoryControl } from "#src/app/contracts/category-control.ts";
+import { action, type ActionControl, type ControlGroup } from "#src/app/contracts/controls.ts";
 
 export function categoryAction(
     category: FeedCategory | null,

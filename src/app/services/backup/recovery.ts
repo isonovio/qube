@@ -1,7 +1,7 @@
-import type { RestoreSelection } from "../../contracts/restore.ts";
-import type { Storage } from "../../../data/library/access.ts";
-import type { SnapshotValidator } from "../../../data/snapshot/library/restore.ts";
-import { chooseDirectory, directoryFiles } from "../../../data/filesystem/directory.ts";
+import type { RestoreSelection } from "#src/app/contracts/restore.ts";
+import type { Storage } from "#src/data/library/access.ts";
+import type { SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
+import { chooseDirectory, directoryFiles } from "#src/data/filesystem/directory.ts";
 import { backupLockName } from "./lock.ts";
 import { loadBackupState, saveBackupState } from "./indexeddb/state.ts";
 import { prepareFolderRecovery } from "./flows/recover.ts";

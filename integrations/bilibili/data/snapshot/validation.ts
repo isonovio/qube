@@ -1,8 +1,8 @@
-import type { SnapshotValidator, RestoreRecords } from "../../../../src/data/snapshot/library/restore.ts";
-import { feedKey } from "../../../../src/data/models/feed.ts";
-import { videoMetadataSchema, videoStatusSchema } from "../models/video.ts";
-import { bilibiliUpStatusSchema } from "../models/feed.ts";
-import { accountStatusSchema } from "../models/account.ts";
+import type { SnapshotValidator, RestoreRecords } from "#src/data/snapshot/library/restore.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import { videoMetadataSchema, videoStatusSchema } from "#integrations/bilibili/data/models/video.ts";
+import { bilibiliUpStatusSchema } from "#integrations/bilibili/data/models/feed.ts";
+import { accountStatusSchema } from "#integrations/bilibili/data/models/account.ts";
 
 export const bilibiliSnapshotValidator: SnapshotValidator = { integration: "bilibili", validate: validateBilibiliSnapshot };
 

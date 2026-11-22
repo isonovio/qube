@@ -1,6 +1,6 @@
-import { followedFeeds } from "../../../../data/library/queries/feeds.ts";
-import { feedKey } from "../../../../data/models/feed.ts";
-import type { FeedView } from "../../../contracts/library.ts";
+import { followedFeeds } from "#src/data/library/queries/feeds.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import type { FeedView } from "#src/app/contracts/library.ts";
 
 export type FeedGroup = { priority: number | null; feeds: FeedView[] };
 

@@ -1,6 +1,6 @@
-import type { PlaybackView } from "../../../contracts/playback.ts";
-import type { PlaybackViewModel } from "../../../contracts/cards.ts";
-import { formatDuration } from "../../format/duration.ts";
+import type { PlaybackView } from "#src/app/contracts/playback.ts";
+import type { PlaybackViewModel } from "#src/app/contracts/cards.ts";
+import { formatDuration } from "#src/app/presentation/format/duration.ts";
 
 export function createPlaybackViewModel(playback: PlaybackView): PlaybackViewModel | null {
     const parts = playback.segments;

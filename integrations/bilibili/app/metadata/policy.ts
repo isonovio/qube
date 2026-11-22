@@ -1,5 +1,5 @@
-import type { AppItemRecord } from "../../../../src/data/models/item.ts";
-import { asBilibiliVideoRecord } from "../../data/models/video-record.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+import { asBilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
 
 export function needsMetadata(record: AppItemRecord, now: number = Date.now()): boolean {
     const { metadata: item } = asBilibiliVideoRecord(record);

@@ -1,9 +1,9 @@
-import type { DirectoryFiles } from "../../../../data/filesystem/access.ts";
-import type { Storage } from "../../../../data/library/access.ts";
-import type { SnapshotValidator } from "../../../../data/snapshot/library/restore.ts";
-import type { RestoreCandidate } from "../../../contracts/restore.ts";
-import { prepareRestore } from "../../../../data/snapshot/library/prepare.ts";
-import { restoreSnapshot } from "../../../../data/snapshot/library/apply.ts";
+import type { DirectoryFiles } from "#src/data/filesystem/access.ts";
+import type { Storage } from "#src/data/library/access.ts";
+import type { SnapshotValidator } from "#src/data/snapshot/library/restore.ts";
+import type { RestoreCandidate } from "#src/app/contracts/restore.ts";
+import { prepareRestore } from "#src/data/snapshot/library/prepare.ts";
+import { restoreSnapshot } from "#src/data/snapshot/library/apply.ts";
 import { readRecoverySnapshot } from "./replay.ts";
 
 export async function prepareFolderRecovery(

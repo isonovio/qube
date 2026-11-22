@@ -1,5 +1,5 @@
-import type { AppItemRecord } from "../../data/models/item.ts";
-import type { AppFeedRecord } from "../../data/models/feed.ts";
+import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AppFeedRecord } from "#src/data/models/feed.ts";
 import type { ItemView, FeedView, FeedStatusView } from "./library.ts";
 
 export interface LibraryProvider {

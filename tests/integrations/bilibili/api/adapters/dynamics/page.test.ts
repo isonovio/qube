@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dynamicsVideos } from "../../../../../../integrations/bilibili/api/adapters/dynamics/page.ts";
+import { dynamicsVideos } from "#integrations/bilibili/api/adapters/dynamics/page.ts";
 test("repeated uploads merge collaborators and retain newest activity without inventing publication", () => {
     const upload = {
         bvid: "BVexample",

@@ -1,6 +1,6 @@
-import { request } from "../transport/request.ts";
-import { object } from "../transport/response.ts";
-import { signWbi } from "../transport/wbi.ts";
+import { request } from "#integrations/bilibili/api/transport/request.ts";
+import { object } from "#integrations/bilibili/api/transport/response.ts";
+import { signWbi } from "#integrations/bilibili/api/transport/wbi.ts";
 
 export type FeedUpload = {
     bvid: string;

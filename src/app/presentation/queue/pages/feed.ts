@@ -1,6 +1,6 @@
-import { feedById } from "../../../../data/library/queries/feeds.ts";
-import type { QueuePage } from "../../../contracts/queue-page.ts";
-import { byFeedFilter } from "../../../services/library/filters/feed.ts";
+import { feedById } from "#src/data/library/queries/feeds.ts";
+import type { QueuePage } from "#src/app/contracts/queue-page.ts";
+import { byFeedFilter } from "#src/app/services/library/filters/feed.ts";
 import { allPage } from "./all.ts";
 
 export function feedPage(id: string): QueuePage {

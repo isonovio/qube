@@ -1,7 +1,7 @@
-import type { RestoreControl } from "../../contracts/restore.ts";
+import type { RestoreControl } from "#src/app/contracts/restore.ts";
 import { restorePreviewControls } from "./restore.ts";
-import { action, type ControlGroup } from "../../contracts/controls.ts";
-import type { ExportControl } from "../../contracts/export.ts";
+import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
+import type { ExportControl } from "#src/app/contracts/export.ts";
 
 export function snapshotGroup(control: ExportControl, restore: RestoreControl): ControlGroup {
     return {

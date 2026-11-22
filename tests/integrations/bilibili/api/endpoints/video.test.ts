@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fetchVideo, normalizeVideo } from "../../../../../integrations/bilibili/api/endpoints/video.ts";
+import { fetchVideo, normalizeVideo } from "#integrations/bilibili/api/endpoints/video.ts";
 
-import { videoResponse as fixture } from "../fixtures.ts";
+import { videoResponse as fixture } from "#tests/integrations/bilibili/api/fixtures.ts";
 
 test("video schema retains source names and tolerates unknown optional metadata", () => {
     const payload = fixture();

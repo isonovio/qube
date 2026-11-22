@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canonical, checksum } from "../../../../../src/data/snapshot/format/checksum.ts";
+import { canonical, checksum } from "#src/data/snapshot/format/checksum.ts";
 
 test("canonical JSON and SHA-256 remain compatible with existing checksums", () => {
     assert.equal(canonical({ b: 2, a: 1, absent: undefined }), '{"a":1,"b":2}');

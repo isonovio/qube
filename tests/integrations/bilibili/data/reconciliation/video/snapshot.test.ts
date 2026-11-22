@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reconcileVideoSnapshot } from "../../../../../../integrations/bilibili/data/reconciliation/video/snapshot.ts";
-import { snapshot } from "../../../fixtures.ts";
+import { reconcileVideoSnapshot } from "#integrations/bilibili/data/reconciliation/video/snapshot.ts";
+import { snapshot } from "#tests/integrations/bilibili/fixtures.ts";
 
 test("snapshot reconciliation consumes and returns aggregates without persistence instructions", () => {
     const original = reconcileVideoSnapshot(null, snapshot());

@@ -1,4 +1,4 @@
-import type { ItemCardViewModel } from "../../../app/contracts/cards.ts";
+import type { ItemCardViewModel } from "#src/app/contracts/cards.ts";
 
 export const itemColors: Record<ItemCardViewModel["tone"], string> = {
     normal: "var(--color-black)",

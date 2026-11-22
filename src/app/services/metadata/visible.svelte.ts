@@ -1,5 +1,5 @@
-import { itemKey } from "../../../data/models/item.ts";
-import type { ItemView } from "../../contracts/library.ts";
+import { itemKey } from "#src/data/models/item.ts";
+import type { ItemView } from "#src/app/contracts/library.ts";
 
 export interface VisibleMetadata {
     readonly states: Readonly<Record<string, { readonly loading: boolean; readonly error: string }>>;

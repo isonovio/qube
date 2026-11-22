@@ -40,7 +40,7 @@ Qube (queue + YouTube) is a personal, local-first video queue that lives in a br
 - Load `.output/chrome-mv3` as an unpacked extension in Brave Beta. After rebuilding, reload it at brave://extensions and refresh the dashboard.
 - Folder backups need the File System Access API: enable brave://flags/#file-system-access-api and relaunch.
 - Formatting: four spaces, double quotes, semicolons, trailing commas, print width 180.
-- Imports are relative and name the file with its extension (`.ts`, `.svelte.ts`, `.svelte`); a lint rule enforces this so Node can load any module in tests. There is no CI or path alias yet (see TODO.md).
+- Imports inside one directory are relative (`./x.ts`). Anything outside the current directory is imported through the aliases `#src/*`, `#integrations/*` and `#tests/*`, declared under `imports` in `package.json` and resolved natively by Node, TypeScript and Vite. Every local import names the file with its extension (`.ts`, `.svelte.ts`, `.svelte`). Lint forbids `../` specifiers and missing extensions. There is no CI yet.
 - ESLint runs the recommended JavaScript, typescript-eslint and eslint-plugin-svelte rule sets without type information. Local choices: `_`-prefixed names and rest siblings may be unused, empty `catch` blocks are allowed, and `svelte/prefer-svelte-reactivity` is off because the Sets in `.svelte.ts` modules are immutable derived values or deliberate non-reactive bookkeeping. Imports are not yet sorted by a rule.
 
 ## Runtime shape
@@ -67,7 +67,7 @@ integrations/bilibili  api/ (transport, endpoints, schemas, adapters), data/ (mo
 tests/src, tests/integrations   mirror both source roots, `.test.ts` suffix
 ```
 
-Dependency rules. Those for `src/` are enforced by `tests/src/app/composition/boundaries.test.ts`; those inside `integrations/bilibili` by the per-layer allow-list at the top of `tests/integrations/bilibili/app/runtime.test.ts`. Both tests scan import specifiers with a regular expression.
+Dependency rules. Those for `src/` are enforced by `tests/src/app/composition/boundaries.test.ts`; those inside `integrations/bilibili` by the per-layer allow-list at the top of `tests/integrations/bilibili/app/runtime.test.ts`. Both tests scan import specifiers with a regular expression and resolve both relative and aliased ones.
 
 - `data` imports only `data`. `models` imports only `models`. `library` imports only `library` and `models`. `storage` implements contracts owned by `library`.
 - Snapshot `arithmetic` and `format` are pure: no library, storage, filesystem or browser APIs. `filesystem` knows nothing about snapshots or backups.

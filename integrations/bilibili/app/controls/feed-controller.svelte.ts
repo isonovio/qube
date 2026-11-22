@@ -1,10 +1,10 @@
-import type { Library } from "../../../../src/data/library/library.ts";
-import { feedKey, type FeedIdentity } from "../../../../src/data/models/feed.ts";
-import { createJobControl } from "../../../../src/app/services/jobs/control.ts";
-import { runBilibiliLoad } from "../services/execution.ts";
-import { loadFeedVideos } from "../sync/feed-videos/load.ts";
-import { loadAllFeedVideos } from "../sync/feed-videos/load-all.ts";
-import { refreshFeedVideos } from "../sync/feed-videos/refresh.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { feedKey, type FeedIdentity } from "#src/data/models/feed.ts";
+import { createJobControl } from "#src/app/services/jobs/control.ts";
+import { runBilibiliLoad } from "#integrations/bilibili/app/services/execution.ts";
+import { loadFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/load.ts";
+import { loadAllFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/load-all.ts";
+import { refreshFeedVideos } from "#integrations/bilibili/app/sync/feed-videos/refresh.ts";
 
 export type FeedVideoMode = "latest" | "older" | "all" | "refresh";
 

@@ -1,8 +1,8 @@
-import { videoKey } from "../../../data/models/video.ts";
-import { applyFeedVideos } from "../../../data/updates/feed-video.ts";
-import { savedFeed } from "../../../data/queries/feed.ts";
-import type { Library } from "../../../../../src/data/library/library.ts";
-import { createFeedVideoLoader } from "../../../api/adapters/feed-videos/page.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import { applyFeedVideos } from "#integrations/bilibili/data/updates/feed-video.ts";
+import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
+import type { Library } from "#src/data/library/library.ts";
+import { createFeedVideoLoader } from "#integrations/bilibili/api/adapters/feed-videos/page.ts";
 
 export async function refreshFeedVideos(library: Library, feedId: string, onPage: (loaded: number) => Promise<void>, shouldStop: () => boolean): Promise<void> {
     await library.ready();

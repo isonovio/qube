@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filename, parseFilename } from "../../../../../src/data/snapshot/format/filename.ts";
-import { chain, snapshot } from "../../../app/services/backup/fixtures.ts";
+import { filename, parseFilename } from "#src/data/snapshot/format/filename.ts";
+import { chain, snapshot } from "#tests/src/app/services/backup/fixtures.ts";
 
 test("backup filenames round-trip their chain and sequence and unrelated names are ignored", () => {
     assert.deepEqual(parseFilename(filename(snapshot().file.payload)), { chainId: chain, sequence: 1 });

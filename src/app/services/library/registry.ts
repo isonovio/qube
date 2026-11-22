@@ -1,4 +1,4 @@
-import type { LibraryProvider, LibraryRegistry } from "../../contracts/library-provider.ts";
+import type { LibraryProvider, LibraryRegistry } from "#src/app/contracts/library-provider.ts";
 
 export function createLibraryRegistry(providers: readonly LibraryProvider[]): LibraryRegistry {
     return {

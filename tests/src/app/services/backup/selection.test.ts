@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareBackupDirectory } from "../../../../../src/app/services/backup/selection.ts";
-import { backupErrorMessage } from "../../../../../src/app/services/backup/errors.ts";
+import { prepareBackupDirectory } from "#src/app/services/backup/selection.ts";
+import { backupErrorMessage } from "#src/app/services/backup/errors.ts";
 import { snapshot, chain } from "./fixtures.ts";
-import { encodeSnapshot } from "../../../../../src/data/snapshot/format/codec.ts";
+import { encodeSnapshot } from "#src/data/snapshot/format/codec.ts";
 
 function directory(read: () => Promise<Blob>, same: () => Promise<boolean> = async () => true): FileSystemDirectoryHandle {
     return {

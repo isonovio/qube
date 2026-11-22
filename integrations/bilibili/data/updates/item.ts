@@ -1,9 +1,9 @@
-import { videoKey } from "../models/video.ts";
-import { feedKey } from "../../../../src/data/models/feed.ts";
-import type { LibraryWriter, RecordUpdates } from "../../../../src/data/library/updates/records.ts";
-import type { BilibiliVideoRecord } from "../models/video-record.ts";
-import type { VideoSnapshot } from "../models/video-snapshot.ts";
-import { reconcileVideoSnapshot } from "../reconciliation/video/snapshot.ts";
+import { videoKey } from "#integrations/bilibili/data/models/video.ts";
+import { feedKey } from "#src/data/models/feed.ts";
+import type { LibraryWriter, RecordUpdates } from "#src/data/library/updates/records.ts";
+import type { BilibiliVideoRecord } from "#integrations/bilibili/data/models/video-record.ts";
+import type { VideoSnapshot } from "#integrations/bilibili/data/models/video-snapshot.ts";
+import { reconcileVideoSnapshot } from "#integrations/bilibili/data/reconciliation/video/snapshot.ts";
 
 export function saveVideoSnapshot(library: LibraryWriter, snapshot: VideoSnapshot): Promise<BilibiliVideoRecord> {
     return library.update((records) => writeVideoSnapshot(records, snapshot));

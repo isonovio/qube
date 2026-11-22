@@ -1,6 +1,6 @@
-import { recordKey, type SnapshotRecord } from "../models/record.ts";
-import { snapshotVersion, type SnapshotFile, type SnapshotResult } from "../models/file.ts";
-import { checksum } from "../format/checksum.ts";
+import { recordKey, type SnapshotRecord } from "#src/data/snapshot/models/record.ts";
+import { snapshotVersion, type SnapshotFile, type SnapshotResult } from "#src/data/snapshot/models/file.ts";
+import { checksum } from "#src/data/snapshot/format/checksum.ts";
 
 export function createSnapshot(records: SnapshotRecord[], chainId: string, sequence: number, now: number): SnapshotResult {
     const hashes: Record<string, string> = {};

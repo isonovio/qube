@@ -1,4 +1,4 @@
-import type { ItemState } from "../../data/models/item.ts";
+import type { ItemState } from "#src/data/models/item.ts";
 
 export interface ItemActions {
     readonly pending: readonly string[];

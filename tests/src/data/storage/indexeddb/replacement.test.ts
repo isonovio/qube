@@ -2,15 +2,15 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { deleteDB } from "idb";
-import { openLibrary } from "../../../../../src/data/storage/indexeddb/open.ts";
-import { createStorage } from "../../../../../src/data/storage/indexeddb/storage.ts";
-import { emptyLibrary, applyCommittedUpdate } from "../../../../../src/data/library/collections.ts";
-import type { CommittedUpdate } from "../../../../../src/data/library/changes.ts";
-import { createLibraryState } from "../../../../../src/data/library/state.ts";
-import { createLibrary } from "../../../../../src/data/library/library.ts";
-import { createBackupQueue } from "../../../../../src/app/services/backup/queue.ts";
-import { committedUpdateSchema } from "../../../../../src/app/services/storage/notification-schema.ts";
-import { itemRecord } from "../../fixtures.ts";
+import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
+import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
+import { emptyLibrary, applyCommittedUpdate } from "#src/data/library/collections.ts";
+import type { CommittedUpdate } from "#src/data/library/changes.ts";
+import { createLibraryState } from "#src/data/library/state.ts";
+import { createLibrary } from "#src/data/library/library.ts";
+import { createBackupQueue } from "#src/app/services/backup/queue.ts";
+import { committedUpdateSchema } from "#src/app/services/storage/notification-schema.ts";
+import { itemRecord } from "#tests/src/data/fixtures.ts";
 
 async function fixture(context: TestContext) {
     const name = `qube-replace-${crypto.randomUUID()}`;

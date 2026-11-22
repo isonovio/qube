@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { ActionControl } from "../../app/contracts/controls.ts";
+    import type { ActionControl } from "#src/app/contracts/controls.ts";
     import Action from "./Action.svelte";
 
     interface Props {

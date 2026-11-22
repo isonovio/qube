@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFeedStatus } from "../../../../../src/data/models/feed.ts";
-import { normalizeFeedStatus } from "../../../../../integrations/bilibili/data/models/feed.ts";
+import { createFeedStatus } from "#src/data/models/feed.ts";
+import { normalizeFeedStatus } from "#integrations/bilibili/data/models/feed.ts";
 
 test("feed adaptation preserves preferences and extensions without initializing the stored source", () => {
     const source = { ...createFeedStatus(), followed: true, priority: 3, categoryId: "news", custom: { retained: true } };
