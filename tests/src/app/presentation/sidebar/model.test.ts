@@ -28,14 +28,14 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
             throw new Error("Unexpected write");
         },
     });
-    const sidebar = createSidebarViewModel(
-        library,
-        categoryControl,
-        () => selected,
-        (page) => {
+    const sidebar = createSidebarViewModel(library, categoryControl, {
+        get selected() {
+            return selected;
+        },
+        select(page) {
             selected = page;
         },
-    );
+    });
     const first = sidebar.entries[0]!;
     assert.equal(first.kind, "filter");
     if (first.kind !== "filter") assert.fail();

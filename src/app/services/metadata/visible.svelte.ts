@@ -10,7 +10,7 @@ export interface VisibleMetadata {
     dispose(): void;
 }
 
-export function createVisibleMetadata(items: () => readonly ItemView[], load: (record: ItemView, retry?: boolean) => Promise<void>): VisibleMetadata {
+export function createVisibleMetadata(library: { readonly items: readonly ItemView[] }, details: { ensure(record: ItemView, retry?: boolean): Promise<void> }): VisibleMetadata {
     const visible = new Set<ItemKey>();
     const states = $state<Record<string, { loading: boolean; error: string }>>({});
     let stopped = false;
@@ -20,7 +20,7 @@ export function createVisibleMetadata(items: () => readonly ItemView[], load: (r
         if (stopped || states[key]?.loading || (!retry && states[key]?.error)) return;
         states[key] = { loading: true, error: "" };
         try {
-            await load(record, retry);
+            await details.ensure(record, retry);
         } catch (cause) {
             if (!stopped)
                 states[key] = {
@@ -42,7 +42,7 @@ export function createVisibleMetadata(items: () => readonly ItemView[], load: (r
         },
         start(): void {
             timer = setInterval(() => {
-                for (const record of items()) if (visible.has(itemKey(record.identity))) void refresh(record);
+                for (const record of library.items) if (visible.has(itemKey(record.identity))) void refresh(record);
             }, 60000);
         },
         dispose(): void {

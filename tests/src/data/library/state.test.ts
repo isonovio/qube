@@ -47,11 +47,13 @@ test("a commit arriving during the initial snapshot is applied once without anot
                 return snapshot;
             },
         },
-        (next) => {
-            state = next;
-        },
-        (error) => {
-            throw error;
+        {
+            changed(next) {
+                state = next;
+            },
+            failed(error) {
+                throw error;
+            },
         },
     );
     context.after(library.dispose);
@@ -80,15 +82,19 @@ test("updates already included in a snapshot and delayed notifications never reg
     let state = emptyLibrary();
     const library = createLibraryState(
         storage,
-        (next) => {
-            state = next;
+        {
+            changed(next) {
+                state = next;
+            },
+            failed(error) {
+                throw error;
+            },
         },
-        (error) => {
-            throw error;
-        },
-        (listener) => {
-            notify = listener;
-            return () => {};
+        {
+            subscribe(listener) {
+                notify = listener;
+                return () => {};
+            },
         },
     );
     context.after(library.dispose);
@@ -106,15 +112,19 @@ test("a missing cross-tab commit recovers a snapshot, including changes with no 
     let state = emptyLibrary();
     const library = createLibraryState(
         storage,
-        (next) => {
-            state = next;
+        {
+            changed(next) {
+                state = next;
+            },
+            failed(error) {
+                throw error;
+            },
         },
-        (error) => {
-            throw error;
-        },
-        (listener) => {
-            notify = listener;
-            return () => {};
+        {
+            subscribe(listener) {
+                notify = listener;
+                return () => {};
+            },
         },
     );
     context.after(library.dispose);
@@ -138,11 +148,13 @@ test("disposing during a snapshot prevents late state changes", async (context) 
     let changes = 0;
     const library = createLibraryState(
         { ...storage, snapshot: () => snapshot.promise },
-        () => {
-            changes++;
-        },
-        (error) => {
-            throw error;
+        {
+            changed() {
+                changes++;
+            },
+            failed(error) {
+                throw error;
+            },
         },
     );
     const loading = library.refresh();

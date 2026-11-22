@@ -11,15 +11,14 @@ export async function testLibrary(storage: Storage): Promise<Library> {
     let library = clients.get(storage);
     if (!library) {
         let collections = emptyLibrary();
-        const state = createLibraryState(
-            storage,
-            (next) => {
+        const state = createLibraryState(storage, {
+            changed(next) {
                 collections = next;
             },
-            (error) => {
+            failed(error) {
                 throw error;
             },
-        );
+        });
         library = createLibrary(
             () => collections,
             state.ready,

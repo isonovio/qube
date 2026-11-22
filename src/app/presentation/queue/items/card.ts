@@ -1,8 +1,11 @@
 import { action, type ActionControl } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
+import type { ItemActions } from "#src/app/controls/items/state.svelte.ts";
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
+import type { SelectionController } from "#src/app/presentation/queue/selection.svelte.ts";
+import type { VisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
+import { isRunning } from "#src/app/services/operations/operation.svelte.ts";
 import type { FeedKey } from "#src/data/models/feed.ts";
-import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 import { createPlaybackViewModel, type PlaybackViewModel } from "./playback-model.ts";
@@ -28,30 +31,33 @@ export interface ItemCardViewModel {
     visible(value: boolean): void;
 }
 
-export interface CardContext {
-    now(): number;
-    followed(key: FeedKey): boolean;
-    selectFeed(key: FeedKey): void;
-    update(key: ItemKey, state: ItemState): Promise<void>;
-    available(key: ItemKey): boolean;
-    selecting(): boolean;
-    selected(key: ItemKey): boolean;
-    toggle(key: ItemKey): void;
-    details(key: ItemKey): { loading: boolean; error: string } | undefined;
-    retry(record: ItemView): Promise<void>;
-    visible(record: ItemView, value: boolean): void;
+// What the queue itself supplies to every card.
+export interface CardScope {
+    readonly now: number;
+    readonly followed: ReadonlySet<FeedKey>;
+    openFeed(key: FeedKey): void;
 }
 
-export function createItemCardViewModel(record: ItemView, context: CardContext): ItemCardViewModel {
+export function createItemCardViewModel(
+    record: ItemView,
+    queue: CardScope,
+    items: Pick<ItemActions, "pending" | "updateState">,
+    selection: Pick<SelectionController, "selecting" | "selected" | "state" | "toggle">,
+    metadata: Pick<VisibleMetadata, "states" | "refresh" | "visible">,
+): ItemCardViewModel {
     const { metadata: item, identity, status, sortTime, feeds } = record;
+    const key = itemKey(identity);
+    function available(): boolean {
+        return !isRunning(selection.state) && !items.pending.includes(key);
+    }
     return {
-        id: itemKey(identity),
+        id: key,
         title: item.title,
         url: item.url,
         thumbnailUrl: item.thumbnailUrl,
         date: sortTime === null ? "Publication date unknown" : (item.publishedAt === null ? "Updated " : "") + formatDateTime(sortTime),
         get tint() {
-            const age = sortTime === null ? null : context.now() - sortTime;
+            const age = sortTime === null ? null : queue.now - sortTime;
             return age === null || age < 0 ? "none" : age < 6 * 3600000 ? "recent" : age < 24 * 3600000 ? "today" : age < 7 * 24 * 3600000 ? "week" : "none";
         },
         tone: status.state === "watched" ? "watched" : status.state === "watch_later" ? "later" : status.state === "ignored" ? "ignored" : "normal",
@@ -59,7 +65,7 @@ export function createItemCardViewModel(record: ItemView, context: CardContext):
             return feeds.map((feed) => ({
                 id: feed.key,
                 name: feed.name,
-                ...(context.followed(feed.key) ? { select: () => context.selectFeed(feed.key) } : {}),
+                ...(queue.followed.has(feed.key) ? { select: () => queue.openFeed(feed.key) } : {}),
             }));
         },
         get actions() {
@@ -74,39 +80,33 @@ export function createItemCardViewModel(record: ItemView, context: CardContext):
                     { state: "ignored", label: "Ignored", icon: "ignore" },
                 ] as const
             ).map(({ state, label, icon }) => ({
-                ...action(
-                    state,
-                    label,
-                    () => context.update(itemKey(identity), status.state === state ? "unwatched" : state),
-                    context.available(itemKey(identity)),
-                    status.state === state,
-                ),
+                ...action(state, label, () => items.updateState(key, status.state === state ? "unwatched" : state), available(), status.state === state),
                 icon,
                 title: status.state === state ? `${label} — click to mark unwatched` : label,
             }));
         },
         playback: createPlaybackViewModel(record.playback),
         get selecting() {
-            return context.selecting();
+            return selection.selecting;
         },
         get selected() {
-            return context.selected(itemKey(identity));
+            return selection.selected.has(key);
         },
         get available() {
-            return context.available(itemKey(identity));
+            return available();
         },
         toggleSelection: () => {
-            if (context.available(itemKey(identity))) context.toggle(itemKey(identity));
+            if (available()) selection.toggle(key);
         },
         get loadingDetails() {
-            return context.details(itemKey(identity))?.loading ?? false;
+            return metadata.states[key]?.loading ?? false;
         },
         get detailError() {
-            return context.details(itemKey(identity))?.error ?? "";
+            return metadata.states[key]?.error ?? "";
         },
         get retry() {
-            return action("retry", "Retry details", () => context.retry(record), !context.details(itemKey(identity))?.loading);
+            return action("retry", "Retry details", () => metadata.refresh(record, true), !metadata.states[key]?.loading);
         },
-        visible: (value) => context.visible(record, value),
+        visible: (value) => metadata.visible(record, value),
     };
 }

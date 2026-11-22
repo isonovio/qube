@@ -276,7 +276,7 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
 
 - The four collections are enumerated by hand in roughly ten modules.
-- Dependencies are often injected as bags of getter and setter callbacks (`CardContext`, `HeaderContext`), which hides the call path. Inject a typed object instead.
+- Dependencies are passed as the typed objects that own them, narrowed with `Pick` or a small structural type (the card builder takes the item control, the selection controller, the visible-metadata service and a `CardScope`; the sidebar and the active-feed watcher take the queue). Two places still take loose callbacks: `createLibrary(collections, ready, storage)` in the data layer and the `HeaderContext` getters the queue controller hands to its header builder.
 - Several functions mix levels of logic in one long body (`normalizeDynamics`, `normalizeHistory`, the sidebar `entries` getter, `prepareRestore`).
 - Bilibili endpoint validation is split between Zod and hand-written checks, with small normalizers (thumbnail URL, BVID pattern, time bounds) duplicated.
 - `refreshDynamics` mixes planning with network calls in one long loop.

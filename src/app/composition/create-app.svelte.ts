@@ -56,8 +56,8 @@ export function createApp(): DashboardController {
     const queueCategories = createCategoryControl(library.data);
     const sidebarCategories = createCategoryControl(library.data);
     const queue = createQueueController(library, items, feeds, queueCategories, metadata, integrations);
-    const stopActiveFeed = watchActiveFeed(() => queue.activeFeed, integrations);
-    const sidebar = createSidebarViewModel(library, sidebarCategories, () => queue.selected, queue.select);
+    const stopActiveFeed = watchActiveFeed(queue, integrations);
+    const sidebar = createSidebarViewModel(library, sidebarCategories, queue);
     return {
         get header() {
             return [

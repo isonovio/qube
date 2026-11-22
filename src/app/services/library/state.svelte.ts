@@ -65,14 +65,16 @@ export function createLibraryService(
                 if (destroyed) return;
                 library = createLibraryState(
                     storage,
-                    (next) => {
-                        collections = next;
-                        if (status.phase === "failed") status = { phase: "ready" };
+                    {
+                        changed(next) {
+                            collections = next;
+                            if (status.phase === "failed") status = { phase: "ready" };
+                        },
+                        failed(cause) {
+                            status = failed(cause);
+                        },
                     },
-                    (cause) => {
-                        status = failed(cause);
-                    },
-                    connection.subscribe,
+                    connection,
                 );
             })
             .catch((cause) => {

@@ -8,12 +8,17 @@ export interface LibraryState {
     dispose(): void;
 }
 
-export function createLibraryState(
-    storage: Storage,
-    changed: (collections: LibraryCollections) => void,
-    failed: (error: unknown) => void,
-    subscribe: (listener: (update: CommittedUpdate | null) => void) => () => void = storage.subscribe,
-): LibraryState {
+export interface LibraryStateListener {
+    changed(collections: LibraryCollections): void;
+    failed(error: unknown): void;
+}
+
+// Where committed updates arrive from; null means some were missed.
+export interface CommitSource {
+    subscribe(listener: (update: CommittedUpdate | null) => void): () => void;
+}
+
+export function createLibraryState(storage: Storage, listener: LibraryStateListener, commits: CommitSource = storage): LibraryState {
     let current: LibraryCollections | null = null;
     const pending = new Map<number, CommittedUpdate>();
     let loading: Promise<void> | undefined;
@@ -28,7 +33,7 @@ export function createLibraryState(
             pending.delete(update.revision);
             current = applyCommittedUpdate(current, update);
         }
-        changed(current);
+        listener.changed(current);
         return pending.size > 0;
     }
 
@@ -44,7 +49,7 @@ export function createLibraryState(
             } while (flush() || invalidated);
         })()
             .catch((error) => {
-                failed(error);
+                listener.failed(error);
                 throw error;
             })
             .finally(() => {
@@ -53,7 +58,7 @@ export function createLibraryState(
         return loading;
     }
 
-    const unsubscribe = subscribe((update) => {
+    const unsubscribe = commits.subscribe((update) => {
         if (disposed) return;
         if (!update) invalidated = true;
         else {

@@ -44,15 +44,14 @@ test("replacement commits every collection, revision, and generation atomically 
     const { storage, db } = await fixture(context);
     const before = await storage.snapshot();
     let observed = emptyLibrary();
-    const state = createLibraryState(
-        storage,
-        (next) => {
+    const state = createLibraryState(storage, {
+        changed(next) {
             observed = next;
         },
-        (error) => {
+        failed(error) {
             throw error;
         },
-    );
+    });
     context.after(state.dispose);
     await state.ready();
     const updates: CommittedUpdate[] = [];

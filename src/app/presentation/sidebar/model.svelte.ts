@@ -34,19 +34,18 @@ export interface SidebarViewModel {
 export function createSidebarViewModel(
     library: PageLibrary & { readonly items: readonly ItemView[] },
     categories: CategoryControl,
-    selected: () => QueuePage,
-    select: (filter: QueuePage) => void,
+    queue: { readonly selected: QueuePage; select(page: QueuePage): void },
 ): SidebarViewModel {
     let showAll = $state(false);
     const counts = $derived(countUnwatched(library.items, library.feeds));
     function entry(page: QueuePage, label: string, count: number): FilterEntry {
         return {
-            action: action(page.id, label, () => select(page), true, selected().id === page.id),
+            action: action(page.id, label, () => queue.select(page), true, queue.selected.id === page.id),
             count,
         };
     }
     function selectCategory(id: string | null): void {
-        select(categoryPage(id));
+        queue.select(categoryPage(id));
     }
     return {
         get toggle(): SidebarViewModel["toggle"] {
@@ -79,7 +78,8 @@ export function createSidebarViewModel(
                         filters,
                     },
                 });
-            const selectedCategory = selected().id === categoryPage(null).id ? null : library.categories.find((category) => selected().id === categoryPage(category.id).id)?.id;
+            const selectedCategory =
+                queue.selected.id === categoryPage(null).id ? null : library.categories.find((category) => queue.selected.id === categoryPage(category.id).id)?.id;
             const categoryEntries: FilterEntry[] = library.categories
                 .filter((category) => showAll || (counts.categories.get(category.id) ?? 0) > 0)
                 .map((category) => ({

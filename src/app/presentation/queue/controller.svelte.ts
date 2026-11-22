@@ -6,14 +6,14 @@ import type { ItemActions } from "#src/app/controls/items/state.svelte.ts";
 import type { MetadataControl } from "#src/app/controls/metadata/control.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import type { QueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
-import type { ItemCardViewModel } from "#src/app/presentation/queue/items/card.ts";
+import type { CardScope, ItemCardViewModel } from "#src/app/presentation/queue/items/card.ts";
 import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
 import { searchFilter } from "#src/app/services/library/filters/search.ts";
 import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
 import { filterItems, sortItems } from "#src/app/services/library/queries/items.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
-import { failureMessage, isRunning } from "#src/app/services/operations/operation.svelte.ts";
+import { failureMessage } from "#src/app/services/operations/operation.svelte.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
@@ -63,12 +63,17 @@ export function createQueueController(
     const counts = $derived(countStatuses({ items: matches }));
     const visible = $derived(sortItems(filterItems(matches, byStatusFilter(status))));
     const followed = $derived(new Set(library.feeds.filter((feed) => feed.status.followed).map((feed) => feedKey(feed.identity))));
-    const selection = createSelectionController(
-        () => visible,
-        () => items.pending,
-        items.updateStateMany,
-    );
-    const metadata = createVisibleMetadata(() => library.items, details.ensure);
+    const selection = createSelectionController(() => visible, items);
+    const metadata = createVisibleMetadata(library, details);
+    const scope: CardScope = {
+        get now() {
+            return now;
+        },
+        get followed() {
+            return followed;
+        },
+        openFeed: (key) => select(feedPage(key)),
+    };
     function select(filter: QueuePage): void {
         selected = filter;
         selection.reset();
@@ -129,20 +134,7 @@ export function createQueueController(
                   : "No followed feeds loaded. Load followed feeds to get started.";
         },
         recordKey: (record) => itemKey(record.identity),
-        card: (record) =>
-            createItemCardViewModel(record, {
-                now: () => now,
-                followed: (key) => followed.has(key),
-                selectFeed: (key) => select(feedPage(key)),
-                update: items.updateState,
-                available: (key) => !isRunning(selection.state) && !items.pending.includes(key),
-                selecting: () => selection.selecting,
-                selected: (key) => selection.selected.has(key),
-                toggle: selection.toggle,
-                details: (key) => metadata.states[key],
-                retry: (record) => metadata.refresh(record, true),
-                visible: metadata.visible,
-            }),
+        card: (record) => createItemCardViewModel(record, scope, items, selection, metadata),
     };
     return {
         model,

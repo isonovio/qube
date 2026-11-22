@@ -1,6 +1,7 @@
 import type { ControlGroup } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
+import type { ItemActions } from "#src/app/controls/items/state.svelte.ts";
 import { selectedItemsFilter } from "#src/app/services/library/filters/selected.ts";
 import { filterItems } from "#src/app/services/library/queries/items.ts";
 import { createOperation, failureMessage, isRunning, type OperationState } from "#src/app/services/operations/operation.svelte.ts";
@@ -16,11 +17,7 @@ export interface SelectionController {
     toggle(key: ItemKey): void;
 }
 
-export function createSelectionController(
-    records: () => readonly ItemView[],
-    pending: () => readonly ItemKey[],
-    update: (keys: ItemKey[], state: ItemState) => Promise<void>,
-): SelectionController {
+export function createSelectionController(records: () => readonly ItemView[], items: Pick<ItemActions, "pending" | "updateStateMany">): SelectionController {
     let selecting = $state(false);
     let keys = $state<ItemKey[]>([]);
     const operation = createOperation();
@@ -33,8 +30,8 @@ export function createSelectionController(
         operation.clear();
     }
     async function apply(state: ItemState): Promise<void> {
-        if (pending().length || !selected.size) return;
-        const applied = await operation.run(() => update([...selected], state), "Could not update selected videos.");
+        if (items.pending.length || !selected.size) return;
+        const applied = await operation.run(() => items.updateStateMany([...selected], state), "Could not update selected videos.");
         if (applied) keys = [];
     }
     return {
@@ -52,7 +49,7 @@ export function createSelectionController(
             return operation.state;
         },
         get controls(): ControlGroup {
-            const available = !saving && !pending().length && selected.size > 0;
+            const available = !saving && !items.pending.length && selected.size > 0;
             return {
                 id: "Queue selection",
                 error: failureMessage(operation.state),
