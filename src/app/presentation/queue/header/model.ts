@@ -5,7 +5,8 @@ import type { CategoryControl } from "#src/app/controls/categories/control.svelt
 import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
 import { categoryAction, categoryEditorGroups } from "#src/app/presentation/categories/controls.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
-import type { QueuePage, ResolvedPage } from "#src/app/presentation/queue/pages/page.ts";
+import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
+import type { ResolvedPage } from "#src/app/presentation/queue/pages/resolve.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { isRunning } from "#src/app/services/operations/operation.svelte.ts";
 import { feedKey } from "#src/data/models/feed.ts";

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
-import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
-import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
+import { allPage, categoryPage, fallbackPage, feedPage, pageId, priorityPage, samePage } from "#src/app/presentation/queue/pages/page.ts";
+import { resolvePage } from "#src/app/presentation/queue/pages/resolve.ts";
 import { filterItems as applyFilters, sortItems } from "#src/app/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 
@@ -23,24 +23,24 @@ test("category scope and panel members refresh together when assignments change"
         categories: [{ id: "category", name: "Example" }],
     };
     const filter = categoryPage("category");
-    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first] }]);
+    assert.deepEqual(resolvePage(filter, library)?.sections, [{ kind: "members", feeds: [first] }]);
     second.status.categoryId = "category";
-    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "members", feeds: [first, second] }]);
+    assert.deepEqual(resolvePage(filter, library)?.sections, [{ kind: "members", feeds: [first, second] }]);
     library.categories = [];
-    assert.equal(filter.resolve(library), null);
-    assert.equal(filter.fallback().resolve(library)?.title, "Unassigned");
+    assert.equal(resolvePage(filter, library), null);
+    assert.equal(resolvePage(fallbackPage(filter), library)?.title, "Unassigned");
 });
 
 test("unfollowing a selected feed invalidates its panel and falls back to all", () => {
     const selected = feed("a", null);
     const library = { feeds: [selected], categories: [] };
     const filter = feedPage(feedKey(selected.identity));
-    assert.deepEqual(filter.resolve(library)?.sections, [{ kind: "feed", feed: selected }]);
-    assert.equal(filter.resolve(library)?.thumbnailUrl, selected.metadata.thumbnailUrl);
-    assert.equal(filter.resolve(library)?.title, selected.metadata.name);
+    assert.deepEqual(resolvePage(filter, library)?.sections, [{ kind: "feed", feed: selected }]);
+    assert.equal(resolvePage(filter, library)?.thumbnailUrl, selected.metadata.thumbnailUrl);
+    assert.equal(resolvePage(filter, library)?.title, selected.metadata.name);
     selected.status.followed = false;
-    assert.equal(filter.resolve(library), null);
-    assert.equal(filter.fallback().resolve(library)?.title, "All followed feeds");
+    assert.equal(resolvePage(filter, library), null);
+    assert.equal(resolvePage(fallbackPage(filter), library)?.title, "All followed feeds");
 });
 
 test("custom matching behavior works without registering another filter variant", () => {
@@ -61,4 +61,19 @@ test("custom matching behavior works without registering another filter variant"
         items.map((item) => item.identity.id),
         ["0", "1", "2"],
     );
+});
+
+test("pages are equal by kind and target, and every page has its own render ID", () => {
+    const first = feedKey({ integration: "example", id: "1" });
+    const second = feedKey({ integration: "example", id: "2" });
+    const pages = [allPage(), priorityPage(null), priorityPage(1), categoryPage(null), categoryPage("1"), feedPage(first), feedPage(second)];
+    for (const [index, page] of pages.entries()) {
+        assert.deepEqual(
+            pages.map((other) => samePage(page, other)),
+            pages.map((_, position) => position === index),
+        );
+        assert.equal(samePage(page, structuredClone(page)), true);
+    }
+    assert.equal(new Set(pages.map(pageId)).size, pages.length);
+    assert.deepEqual(pages.map(fallbackPage).map(pageId), ["all", "all", "all", "category:null", "category:null", "all", "all"]);
 });

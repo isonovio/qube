@@ -3,7 +3,8 @@ import { test } from "node:test";
 
 import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import { createCategoryControl } from "#src/app/controls/categories/control.svelte.ts";
-import { allPage } from "#src/app/presentation/queue/pages/all.ts";
+import { allPage } from "#src/app/presentation/queue/pages/page.ts";
+import { resolvePage } from "#src/app/presentation/queue/pages/resolve.ts";
 import { createSidebarViewModel } from "#src/app/presentation/sidebar/model.svelte.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 
@@ -48,7 +49,7 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     categories.group.filters[0]!.action.actions![0]!.run();
     assert.equal(categoryControl.renaming?.name, "Science");
     categories.group.filters[0]!.action.run();
-    assert.equal(selected.resolve(library)?.title, "Science");
+    assert.equal(resolvePage(selected, library)?.title, "Science");
     sidebar.toggle.change(true);
     const expanded = sidebar.entries.find((entry) => entry.kind === "group" && entry.group.id === "categories");
     if (expanded?.kind !== "group") assert.fail();

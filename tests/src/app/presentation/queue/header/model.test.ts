@@ -7,10 +7,8 @@ import { createCategoryControl } from "#src/app/controls/categories/control.svel
 import type { FeedPreferences } from "#src/app/controls/feeds/preferences.svelte.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import { createQueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
-import { allPage } from "#src/app/presentation/queue/pages/all.ts";
-import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
-import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
-import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
+import { allPage, categoryPage, feedPage, type QueuePage } from "#src/app/presentation/queue/pages/page.ts";
+import { resolvePage } from "#src/app/presentation/queue/pages/resolve.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 
@@ -29,7 +27,7 @@ function fixture() {
     const counts = { all: 3, unwatched: 2, watched: 1, watch_later: 0, ignored: 0 };
     const context = {
         get resolved() {
-            return page.resolve(library);
+            return resolvePage(page, library);
         },
         get activeFeed() {
             return context.resolved?.sections.find((section) => section.kind === "feed")?.feed ?? null;

@@ -7,7 +7,8 @@ import type { MetadataControl } from "#src/app/controls/metadata/control.ts";
 import type { StatusChoice } from "#src/app/presentation/filters/choices.ts";
 import type { QueueHeaderViewModel } from "#src/app/presentation/queue/header/model.ts";
 import type { CardScope, ItemCardViewModel } from "#src/app/presentation/queue/items/card.ts";
-import type { QueuePage } from "#src/app/presentation/queue/pages/page.ts";
+import { allPage, fallbackPage, feedPage, pageId, type QueuePage } from "#src/app/presentation/queue/pages/page.ts";
+import { resolvePage } from "#src/app/presentation/queue/pages/resolve.ts";
 import { searchFilter } from "#src/app/queries/items.ts";
 import { byStatusFilter } from "#src/app/queries/items.ts";
 import { filterItems, sortItems } from "#src/app/queries/items.ts";
@@ -21,8 +22,6 @@ import { itemKey } from "#src/data/models/item.ts";
 
 import { createQueueHeaderViewModel } from "./header/model.ts";
 import { createItemCardViewModel } from "./items/card.ts";
-import { allPage } from "./pages/all.ts";
-import { feedPage } from "./pages/feed.ts";
 import { createSelectionController } from "./selection.svelte.ts";
 
 export interface QueueViewModel {
@@ -57,7 +56,7 @@ export function createQueueController(
     let search = $state("");
     let now = $state(Date.now());
     let timer: ReturnType<typeof setInterval> | undefined;
-    const resolved = $derived(selected.resolve(library));
+    const resolved = $derived(resolvePage(selected, library));
     const activeFeed = $derived(resolved?.sections.find((section) => section.kind === "feed")?.feed ?? null);
     const scoped = $derived(resolved ? filterItems(library.items, resolved.filter) : []);
     const matches = $derived(filterItems(scoped, searchFilter(search)));
@@ -75,8 +74,8 @@ export function createQueueController(
         },
         openFeed: (key) => select(feedPage(key)),
     };
-    function select(filter: QueuePage): void {
-        selected = filter;
+    function select(page: QueuePage): void {
+        selected = page;
         selection.reset();
     }
     function searchFor(value: string): void {
@@ -87,7 +86,7 @@ export function createQueueController(
     const error = $derived(items.error || failureMessage(feeds.priority) || failureMessage(feeds.category) || (library.status.phase === "failed" ? library.status.message : ""));
     const cleanup = $effect.root(() => {
         $effect(() => {
-            if (!loading && !resolved) select(selected.fallback());
+            if (!loading && !resolved) select(fallbackPage(selected));
         });
     });
     const header = createQueueHeaderViewModel(library, feeds, categories, integrations, {
@@ -122,7 +121,7 @@ export function createQueueController(
             return visible;
         },
         get key() {
-            return JSON.stringify([selected.id, status, search]);
+            return JSON.stringify([pageId(selected), status, search]);
         },
         get error() {
             return error;

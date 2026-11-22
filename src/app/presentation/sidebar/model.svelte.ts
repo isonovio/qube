@@ -3,11 +3,8 @@ import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import type { CategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import { categoryAction, categoryEditorGroups } from "#src/app/presentation/categories/controls.ts";
 import { priorities } from "#src/app/presentation/filters/choices.ts";
-import { allPage } from "#src/app/presentation/queue/pages/all.ts";
-import { categoryPage } from "#src/app/presentation/queue/pages/category.ts";
-import { feedPage } from "#src/app/presentation/queue/pages/feed.ts";
-import type { PageLibrary, QueuePage } from "#src/app/presentation/queue/pages/page.ts";
-import { priorityPage } from "#src/app/presentation/queue/pages/priority.ts";
+import { allPage, categoryPage, feedPage, pageId, priorityPage, type QueuePage, samePage } from "#src/app/presentation/queue/pages/page.ts";
+import type { PageLibrary } from "#src/app/presentation/queue/pages/resolve.ts";
 import { countUnwatched } from "#src/app/queries/counts.ts";
 import { type FeedGroup, groupFeeds, orderFeeds } from "#src/app/queries/feeds.ts";
 import { feedKey } from "#src/data/models/feed.ts";
@@ -44,7 +41,7 @@ export function createSidebarViewModel(
     }
 
     function entry(page: QueuePage, label: string, count: number): FilterEntry {
-        return { action: action(page.id, label, () => queue.select(page), { selected: queue.selected.id === page.id }), count };
+        return { action: action(pageId(page), label, () => queue.select(page), { selected: samePage(queue.selected, page) }), count };
     }
 
     function feedEntry(feed: FeedView): FilterEntry {
@@ -66,8 +63,7 @@ export function createSidebarViewModel(
 
     // undefined while the queue shows something other than a category page.
     function selectedCategory(): string | null | undefined {
-        if (queue.selected.id === categoryPage(null).id) return null;
-        return library.categories.find((category) => queue.selected.id === categoryPage(category.id).id)?.id;
+        return queue.selected.kind === "category" ? queue.selected.id : undefined;
     }
 
     function categoryEntry(category: FeedCategory | null, selected: string | null | undefined): FilterEntry {
