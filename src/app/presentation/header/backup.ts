@@ -1,14 +1,16 @@
+import type { RestoreControl } from "../../contracts/restore.ts";
+import { restorePreviewControls } from "./restore.ts";
 import { action, type ControlGroup } from "../../contracts/controls.ts";
 import { formatDateTime } from "../format/date.ts";
 import type { BackupActions } from "../../contracts/backup.ts";
 
-export function backupGroup(control: BackupActions): ControlGroup {
+export function backupGroup(control: BackupActions, recovery: RestoreControl): ControlGroup {
     const status = control.status;
-    const available = !control.working && !status.busy;
+    const available = !control.working && !status.busy && !recovery.busy;
     return {
         id: "backup",
         title: "Backup",
-        error: control.error || status.error,
+        error: recovery.error || control.error || status.error,
         controls: [
             {
                 kind: "text",
@@ -24,6 +26,11 @@ export function backupGroup(control: BackupActions): ControlGroup {
                           text: "Folder access is unavailable. In Brave, enable File System Access API at brave://flags/#file-system-access-api, then relaunch.",
                       },
                   ]),
+            ...(control.supported && !status.directory ? [action("recover", "Recover", recovery.select, available)] : []),
+            ...(!status.directory ? restorePreviewControls(recovery, available) : []),
+            ...(recovery.preview && !status.directory
+                ? [{ kind: "text" as const, id: "recovery-info", text: "After restoring, connect this folder and start a new backup chain. Existing files will be kept." }]
+                : []),
             ...(control.supported && status.directory
                 ? [action("reconnect", "Reconnect", control.reconnect, available), action("clear", "Clear older backups", control.clear, available && status.lastSavedAt !== null)]
                 : []),

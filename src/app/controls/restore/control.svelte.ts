@@ -1,13 +1,12 @@
-import type { RestoreCandidate, RestoreControl } from "../../contracts/restore.ts";
+import type { RestoreCandidate, RestoreControl, RestoreSelection } from "../../contracts/restore.ts";
 import { createJobControl } from "../../services/jobs/control.ts";
-import { chooseFile } from "../../../data/filesystem/file.ts";
 
-export function createRestoreControl(prepare: (file: File) => Promise<RestoreCandidate>, reload: () => void): RestoreControl {
+export function createRestoreControl(select: () => Promise<RestoreSelection | null>, reload: () => void, jobId = "restore"): RestoreControl {
     let busy = $state(false);
     let error = $state("");
     let preview = $state.raw<RestoreControl["preview"]>(null);
     let candidate: RestoreCandidate | null = null;
-    const job = createJobControl("restore");
+    const job = createJobControl(jobId);
     function clear(): void {
         preview = null;
         candidate = null;
@@ -28,15 +27,14 @@ export function createRestoreControl(prepare: (file: File) => Promise<RestoreCan
             error = "";
             clear();
             try {
-                const file = await chooseFile(".json.gz,.gz");
-                if (!file || job.disposed()) return;
-                job.start("Validate snapshot", false);
-                const prepared = await prepare(file);
-                if (job.disposed()) return;
-                candidate = prepared;
-                preview = { ...prepared.preview, filename: file.name };
+                job.start("Prepare recovery", false);
+                const selected = await select();
+                if (!selected || job.disposed()) return;
+                candidate = selected.candidate;
+                preview = { ...candidate.preview, name: selected.name };
             } catch (cause) {
-                if (!job.disposed()) error = cause instanceof Error ? cause.message : "Could not read snapshot.";
+                if (!job.disposed() && !(cause instanceof DOMException && cause.name === "AbortError"))
+                    error = cause instanceof Error ? cause.message : "Could not prepare recovery.";
             } finally {
                 busy = false;
                 job.finish();
@@ -54,9 +52,12 @@ export function createRestoreControl(prepare: (file: File) => Promise<RestoreCan
             error = "";
             job.start("Restore snapshot", false);
             try {
-                await candidate.restore();
+                const result = await candidate.restore();
                 clear();
-                if (!job.disposed()) reload();
+                if (!job.disposed()) {
+                    if (result?.warning) window.alert(result.warning);
+                    reload();
+                }
             } catch (cause) {
                 if (!job.disposed()) error = cause instanceof Error ? cause.message : "Could not restore snapshot.";
             } finally {

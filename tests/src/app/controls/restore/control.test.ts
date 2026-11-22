@@ -1,3 +1,4 @@
+import { chooseFile } from "../../../../../src/data/filesystem/file.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registerHooks, stripTypeScriptTypes } from "node:module";
@@ -45,12 +46,17 @@ test("restore selection, cancellation, confirmation and retry keep writes explic
     let fail = false;
     const control = createRestoreControl(
         async () => {
+            const file = await chooseFile(".gz");
+            if (!file) return null;
             prepared++;
             return {
-                preview: { createdAt: 100, items: 10, feeds: 2, accounts: 1, categories: 0 },
-                async restore() {
-                    writes++;
-                    if (fail) throw new Error("Commit failed");
+                name: file.name,
+                candidate: {
+                    preview: { createdAt: 100, items: 10, feeds: 2, accounts: 1, categories: 0 },
+                    async restore() {
+                        writes++;
+                        if (fail) throw new Error("Commit failed");
+                    },
                 },
             };
         },
@@ -61,7 +67,7 @@ test("restore selection, cancellation, confirmation and retry keep writes explic
     context.after(control.dispose);
     await control.select();
     assert.equal(control.preview?.items, 10);
-    assert.equal(control.preview?.filename, "snapshot.json.gz");
+    assert.equal(control.preview?.name, "snapshot.json.gz");
     assert.equal(writes, 0);
     assert.equal(removed, 1);
     await control.restore();

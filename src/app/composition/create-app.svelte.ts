@@ -1,5 +1,6 @@
+import { selectBackupRecovery } from "../services/backup/recovery.ts";
 import { createRestoreControl } from "../controls/restore/control.svelte.ts";
-import { prepareSnapshotRestore } from "../services/restore/snapshot.ts";
+import { selectSnapshotRestore } from "../services/restore/snapshot.ts";
 import { createExportControl } from "../controls/export/control.svelte.ts";
 import { createSnapshotExport } from "../services/export/snapshot.ts";
 import { snapshotGroup } from "../presentation/header/snapshot.ts";
@@ -31,14 +32,15 @@ export function createApp(): DashboardController {
     const metadata = createMetadataControl(library.data, registry, integrations);
     const backup = createBackupControl();
     const snapshotExport = createExportControl(async () => createSnapshotExport(await libraryStorage()));
+    const validators = integrationDefinitions.map((definition) => definition.snapshotValidator);
     const snapshotRestore = createRestoreControl(
-        async (file) =>
-            prepareSnapshotRestore(
-                file,
-                await libraryStorage(),
-                integrationDefinitions.map((definition) => definition.snapshotValidator),
-            ),
+        () => selectSnapshotRestore(libraryStorage, validators),
         () => window.location.reload(),
+    );
+    const backupRecovery = createRestoreControl(
+        () => selectBackupRecovery(libraryStorage, validators),
+        () => window.location.reload(),
+        "backup-recovery",
     );
     const queueCategories = createCategoryControl(
         library.data,
@@ -71,7 +73,7 @@ export function createApp(): DashboardController {
                         ),
                     ],
                 },
-                backupGroup(backup),
+                backupGroup(backup, backupRecovery),
                 snapshotGroup(snapshotExport, snapshotRestore),
                 ...integrations.flatMap((runtime) => runtime.controls()),
             ];
@@ -96,6 +98,7 @@ export function createApp(): DashboardController {
             backup.dispose();
             snapshotExport.dispose();
             snapshotRestore.dispose();
+            backupRecovery.dispose();
             library.dispose();
             stopNotifications?.();
         },

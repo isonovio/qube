@@ -1,5 +1,15 @@
 # Qube — AI context
 
+## Backup-folder recovery — checkpoint 6 (2026-11-21)
+
+- The user verified an export–restore roundtrip. Removed single-file restore verification from TODO.md.
+- Backup displays Recover beside Choose folder when no backup directory is configured. Select the original parent folder containing Qube backups. Recovery opens that subfolder without create:true; preparation never creates directories, writes backup files or connects the folder.
+- Backup flows/replay groups recognized filenames into chains, validates each chain head, selects the newest head by payload time, then reads backward to its latest full snapshot. It replays all subsequent contiguous increments using the shared arithmetic and constructs a complete snapshot in memory. Old prefixes before the selected snapshot are unnecessary; unrelated filenames are ignored. Corruption, missing required increments, filename/payload mismatches, unsupported record formats or ambiguous tied latest timestamps fail rather than silently rolling back to an older chain. An unreadable chain head also blocks selection because its date cannot safely be compared.
+- Shared RestoreControl now takes a source-selection callback; file restore and folder recovery reuse its preview, confirmation, cancellation, errors and reload behavior. restorePreviewControls shares the rendering descriptors. Source names replace the file-only preview field. File selection remains in the standalone restore service, independent of backup.
+- Backup recovery uses the same qube:backup Web Lock as writes, pruning and folder changes. It checks persisted disconnected state during preparation and again after confirmation. Before replacement it rereads/replays the folder and rejects changed preview contents. Only after atomic restore succeeds does it save the selected directory with a new random chain ID, null checkpoint and null lastSavedAt. Reload then starts a full snapshot for the new chain; existing files are never deleted or rewritten by recovery.
+- Library restore and backup connection state are in separate databases. If the latter fails after a committed restore, the control explicitly alerts that the library was restored but connection failed, then reloads. Choose folder can finish connection afterward; the failed connection is not reported as a rolled-back restore.
+- All 265 tests pass, including snapshot/increment/deletion replay, newest-chain/latest-snapshot selection, obsolete-prefix exclusion, gaps/corruption, changed previews, restore failures and connection failure after restore. Type checking, formatting and production build are checked. Real-browser recovery remains in TODO.md. Open folder is still a separate pending step.
+
 ## Single-file restore — checkpoint 5 (2026-11-21)
 
 - The user verified standalone export; its verification item has been removed from TODO.md.

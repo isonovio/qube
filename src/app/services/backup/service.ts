@@ -1,3 +1,4 @@
+import { backupLockName } from "./lock.ts";
 import { openBackupFiles } from "./directory.ts";
 import type { BackupPlanner } from "./models/plan.ts";
 import { updateBackup } from "./flows/update.ts";
@@ -15,10 +16,9 @@ export type BackupStatus = {
     busy: boolean;
     error: string;
 };
-const lockName = "qube:backup";
 
 export async function selectBackupDirectory(directory: DirectoryHandle): Promise<void> {
-    await navigator.locks.request(lockName, async () => {
+    await navigator.locks.request(backupLockName, async () => {
         const previous = await loadBackupState();
         if (previous && (await directory.isSameEntry(previous.directory))) {
             await saveBackupState({ ...previous, directory });
@@ -34,7 +34,7 @@ export async function selectBackupDirectory(directory: DirectoryHandle): Promise
 }
 
 export async function clearOldBackups(): Promise<number> {
-    return navigator.locks.request(lockName, async () => {
+    return navigator.locks.request(backupLockName, async () => {
         const backupState = await loadBackupState();
         if (!backupState?.checkpoint) throw new Error("Create a successful snapshot before removing old backups.");
         return removeOldBackups(await openBackupFiles(backupState.directory), backupState.checkpoint);
@@ -70,7 +70,7 @@ export function startBackups(changed: (status: BackupStatus) => void): BackupSer
         running = true;
         const current = revision;
         try {
-            await navigator.locks.request(lockName, async () => {
+            await navigator.locks.request(backupLockName, async () => {
                 if (stopped) return;
                 const backupState = await loadBackupState();
                 publish({
