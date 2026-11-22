@@ -20,7 +20,7 @@ function fixture() {
         metadata: { name: "Creator", url: "https://example.com/creator", thumbnailUrl: "avatar.png" },
         status: { priority: 2, categoryId: "science", followed: true, itemsLoadState: "partial" },
     };
-    const library: LibraryView = { items: [], feeds: [feed], categories: [{ id: "science", name: "Science" }], loading: false, error: "" };
+    const library: LibraryView = { items: [], feeds: [feed], categories: [{ id: "science", name: "Science" }], status: { phase: "ready" } };
     const preferences: FeedPreferences = { priority: { phase: "idle" }, category: { phase: "idle" }, assignPriority: async () => {}, assignCategory: async () => {} };
     let page: QueuePage = feedPage(feedKey(feed.identity));
     let search = "";

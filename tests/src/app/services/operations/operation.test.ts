@@ -47,3 +47,16 @@ test("a failed operation keeps its message until the next run, using the error t
     assert.equal(await operation.run(async () => {}, "Failed."), true);
     assert.equal(failureMessage(operation.state), "");
 });
+
+test("clearing forgets a finished outcome but leaves a run in flight alone", async () => {
+    const operation = createOperation();
+    await operation.run(async () => "Saved.", "Failed.");
+    operation.clear();
+    assert.deepEqual(operation.state, { phase: "idle" });
+    let release!: () => void;
+    const running = operation.run(() => new Promise((resolve) => (release = resolve)), "Failed.");
+    operation.clear();
+    assert.deepEqual(operation.state, { phase: "running" });
+    release();
+    await running;
+});

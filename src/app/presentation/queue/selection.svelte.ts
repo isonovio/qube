@@ -3,13 +3,14 @@ import { action } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
 import { selectedItemsFilter } from "#src/app/services/library/filters/selected.ts";
 import { filterItems } from "#src/app/services/library/queries/items.ts";
+import { createOperation, failureMessage, isRunning, type OperationState } from "#src/app/services/operations/operation.svelte.ts";
 import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 export interface SelectionController {
     readonly selecting: boolean;
     readonly selected: ReadonlySet<ItemKey>;
-    readonly saving: boolean;
+    readonly state: OperationState;
     readonly controls: ControlGroup;
     reset(): void;
     toggle(key: ItemKey): void;
@@ -22,27 +23,19 @@ export function createSelectionController(
 ): SelectionController {
     let selecting = $state(false);
     let keys = $state<ItemKey[]>([]);
-    let saving = $state(false);
-    let error = $state("");
+    const operation = createOperation();
+    const saving = $derived(isRunning(operation.state));
     const visible = $derived(new Set(records().map((record) => itemKey(record.identity))));
     const selected = $derived(new Set(filterItems(records(), selectedItemsFilter(new Set(keys))).map((record) => itemKey(record.identity))));
     function reset(): void {
         selecting = false;
         keys = [];
-        error = "";
+        operation.clear();
     }
     async function apply(state: ItemState): Promise<void> {
-        if (saving || pending().length || !selected.size) return;
-        saving = true;
-        error = "";
-        try {
-            await update([...selected], state);
-            keys = [];
-        } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not update selected videos.";
-        } finally {
-            saving = false;
-        }
+        if (pending().length || !selected.size) return;
+        const applied = await operation.run(() => update([...selected], state), "Could not update selected videos.");
+        if (applied) keys = [];
     }
     return {
         reset,
@@ -55,14 +48,14 @@ export function createSelectionController(
         get selected() {
             return selected;
         },
-        get saving() {
-            return saving;
+        get state() {
+            return operation.state;
         },
         get controls(): ControlGroup {
             const available = !saving && !pending().length && selected.size > 0;
             return {
                 id: "Queue selection",
-                error,
+                error: failureMessage(operation.state),
                 controls: [
                     action(
                         "mode",
@@ -70,7 +63,7 @@ export function createSelectionController(
                         () => {
                             selecting = !selecting;
                             keys = [];
-                            error = "";
+                            operation.clear();
                         },
                         !saving,
                         selecting,

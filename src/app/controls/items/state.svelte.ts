@@ -1,3 +1,4 @@
+import { errorMessage } from "#src/app/services/operations/operation.svelte.ts";
 import { setItemState, setItemStates } from "#src/data/library/updates/item.ts";
 import type { LibraryWriter } from "#src/data/library/updates/records.ts";
 import type { ItemKey, ItemState } from "#src/data/models/item.ts";
@@ -19,7 +20,7 @@ export function createItemControls(library: LibraryWriter): ItemActions {
         try {
             await operation();
         } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not update video.";
+            error = errorMessage(cause, "Could not update video.");
         } finally {
             pending = pending.filter((pendingKey) => pendingKey !== key);
         }
@@ -37,7 +38,7 @@ export function createItemControls(library: LibraryWriter): ItemActions {
         try {
             await setItemStates(library, keys, state);
         } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not update selected videos.";
+            error = errorMessage(cause, "Could not update selected videos.");
             throw cause;
         } finally {
             pending = pending.filter((key) => !changed.has(key));

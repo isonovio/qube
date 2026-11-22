@@ -47,6 +47,7 @@ export function createCategoryControl(library: LibraryWriter): CategoryControl {
         },
         startRename(category) {
             renaming = { id: category.id, name: category.name };
+            operation.clear();
         },
         draftRename(name) {
             if (renaming) renaming = { ...renaming, name };

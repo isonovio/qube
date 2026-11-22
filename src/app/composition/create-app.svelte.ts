@@ -71,7 +71,7 @@ export function createApp(): DashboardController {
                             async () => {
                                 await library.refresh().catch(() => {});
                             },
-                            !library.loading,
+                            library.status.phase !== "loading",
                         ),
                     ],
                 },

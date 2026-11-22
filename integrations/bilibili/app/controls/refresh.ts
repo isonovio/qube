@@ -1,3 +1,4 @@
+import { errorMessage } from "#src/app/services/operations/operation.svelte.ts";
 import type { Library } from "#src/data/library/library.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import { refreshDynamics } from "#integrations/bilibili/app/sync/dynamics/refresh.ts";
@@ -50,7 +51,7 @@ export async function refreshUpdates(library: Library, context: RefreshContext, 
             await step();
         } catch (cause) {
             if (cause instanceof UnknownAccountError) throw cause;
-            context.failed(cause instanceof Error ? cause.message : "Could not refresh updates.");
+            context.failed(errorMessage(cause, "Could not refresh updates."));
         }
     }
 }

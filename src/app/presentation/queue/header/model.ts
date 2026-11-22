@@ -33,7 +33,7 @@ interface HeaderContext {
 }
 
 export function createQueueHeaderViewModel(
-    library: Pick<LibraryView, "categories" | "loading">,
+    library: Pick<LibraryView, "categories" | "status">,
     feeds: FeedPreferences,
     categories: CategoryControl,
     integrations: readonly Pick<IntegrationRuntime, "feedControls">[],
@@ -74,7 +74,7 @@ export function createQueueHeaderViewModel(
                 }
             }
             append(searchGroup(context.search, context.searchFor));
-            append(statusGroup(context.status, context.counts, library.loading, context.selectStatus));
+            append(statusGroup(context.status, context.counts, library.status.phase === "loading", context.selectStatus));
             append(context.selection);
             return sections;
         },

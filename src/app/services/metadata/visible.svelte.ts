@@ -1,4 +1,5 @@
 import type { ItemView } from "#src/app/contracts/library.ts";
+import { errorMessage } from "#src/app/services/operations/operation.svelte.ts";
 import { type ItemKey, itemKey } from "#src/data/models/item.ts";
 
 export interface VisibleMetadata {
@@ -24,7 +25,7 @@ export function createVisibleMetadata(items: () => readonly ItemView[], load: (r
             if (!stopped)
                 states[key] = {
                     loading: false,
-                    error: cause instanceof Error ? cause.message : "Could not load details.",
+                    error: errorMessage(cause, "Could not load details."),
                 };
         } finally {
             if (!stopped && states[key]) states[key].loading = false;

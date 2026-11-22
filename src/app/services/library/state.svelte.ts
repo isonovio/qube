@@ -1,5 +1,6 @@
 import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
+import { errorMessage } from "#src/app/services/operations/operation.svelte.ts";
 import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { emptyLibrary } from "#src/data/library/collections.ts";
 import { createLibrary, type Library } from "#src/data/library/library.ts";
@@ -15,9 +16,11 @@ export interface LibraryView {
     readonly items: readonly ItemView[];
     readonly feeds: readonly FeedView[];
     readonly categories: readonly FeedCategory[];
-    readonly loading: boolean;
-    readonly error: string;
+    readonly status: LibraryStatus;
 }
+
+// loading covers the first load and every explicit refresh; background updates never enter it.
+export type LibraryStatus = { phase: "loading" } | { phase: "ready" } | { phase: "failed"; message: string };
 
 export function createLibraryService(
     registry: LibraryRegistry,
@@ -25,8 +28,7 @@ export function createLibraryService(
     jobs: Jobs,
 ): LibraryView & { data: Library; refresh(): Promise<void>; dispose(): void } {
     let collections = $state.raw(emptyLibrary());
-    let loading = $state(true);
-    let error = $state("");
+    let status = $state.raw<LibraryStatus>({ phase: "loading" });
     let destroyed = false;
     let library: LibraryState | undefined;
     const itemViews = new WeakMap<AppItemRecord, ItemView>();
@@ -65,10 +67,10 @@ export function createLibraryService(
                     storage,
                     (next) => {
                         collections = next;
-                        error = "";
+                        if (status.phase === "failed") status = { phase: "ready" };
                     },
                     (cause) => {
-                        error = cause instanceof Error ? cause.message : "Could not load the library.";
+                        status = failed(cause);
                     },
                     connection.subscribe,
                 );
@@ -80,17 +82,19 @@ export function createLibraryService(
         return initialization;
     }
 
+    function failed(cause: unknown): LibraryStatus {
+        return { phase: "failed", message: errorMessage(cause, "Could not load the library.") };
+    }
+
     async function refresh(): Promise<void> {
-        loading = true;
-        error = "";
+        status = { phase: "loading" };
         try {
             await initialize();
             await library?.refresh();
+            status = { phase: "ready" };
         } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not load the library.";
+            status = failed(cause);
             throw cause;
-        } finally {
-            loading = false;
         }
     }
     const data = createLibrary(
@@ -104,7 +108,7 @@ export function createLibraryService(
     );
     const cleanup = $effect.root(() => {
         $effect(() => {
-            jobs.set("library", loading ? { label: "Load library" } : null);
+            jobs.set("library", status.phase === "loading" ? { label: "Load library" } : null);
         });
     });
     return {
@@ -125,11 +129,8 @@ export function createLibraryService(
         get categories() {
             return categories;
         },
-        get loading() {
-            return loading;
-        },
-        get error() {
-            return error;
+        get status() {
+            return status;
         },
     };
 }

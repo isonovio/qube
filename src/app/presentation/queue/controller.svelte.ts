@@ -13,7 +13,7 @@ import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
 import { filterItems, sortItems } from "#src/app/services/library/queries/items.ts";
 import type { LibraryView } from "#src/app/services/library/state.svelte.ts";
 import { createVisibleMetadata } from "#src/app/services/metadata/visible.svelte.ts";
-import { failureMessage } from "#src/app/services/operations/operation.svelte.ts";
+import { failureMessage, isRunning } from "#src/app/services/operations/operation.svelte.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
@@ -77,12 +77,13 @@ export function createQueueController(
         search = value;
         selection.reset();
     }
+    const loading = $derived(library.status.phase === "loading");
+    const error = $derived(items.error || failureMessage(feeds.priority) || failureMessage(feeds.category) || (library.status.phase === "failed" ? library.status.message : ""));
     const cleanup = $effect.root(() => {
         $effect(() => {
-            if (!library.loading && !resolved) select(selected.fallback());
+            if (!loading && !resolved) select(selected.fallback());
         });
     });
-    const error = $derived(items.error || failureMessage(feeds.priority) || failureMessage(feeds.category) || library.error);
     const header = createQueueHeaderViewModel(library, feeds, categories, integrations, {
         get resolved() {
             return resolved;
@@ -121,7 +122,7 @@ export function createQueueController(
             return error;
         },
         get emptyText() {
-            return library.loading || error || visible.length
+            return loading || error || visible.length
                 ? ""
                 : followed.size
                   ? "No saved videos match the selected filters and search."
@@ -134,7 +135,7 @@ export function createQueueController(
                 followed: (key) => followed.has(key),
                 selectFeed: (key) => select(feedPage(key)),
                 update: items.updateState,
-                available: (key) => !selection.saving && !items.pending.includes(key),
+                available: (key) => !isRunning(selection.state) && !items.pending.includes(key),
                 selecting: () => selection.selecting,
                 selected: (key) => selection.selected.has(key),
                 toggle: selection.toggle,
