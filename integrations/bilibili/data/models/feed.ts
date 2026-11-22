@@ -2,14 +2,20 @@ import * as z from "zod/mini";
 
 import { type AppFeedRecord, type FeedIdentity, type FeedMetadata, feedMetadataSchema, type FeedStatus, feedStatusSchema } from "#src/data/models/feed.ts";
 import { identitySchema } from "#src/data/models/identity.ts";
+import { itemKeySchema } from "#src/data/models/item.ts";
 
-import { count, positive, strings, time } from "./schema.ts";
+import { count, positive, time } from "./schema.ts";
 
 export const creatorSchema = z.looseObject({ identity: identitySchema, metadata: feedMetadataSchema });
 export type BilibiliCreator = z.infer<typeof creatorSchema>;
-export const feedUploadCursorSchema = z.looseObject({ pageSize: positive, nextPage: z.nullable(positive), total: count, seenIds: strings });
+export const feedUploadCursorSchema = z.looseObject({ pageSize: positive, nextPage: z.nullable(positive), total: count, seenIds: z.array(itemKeySchema) });
 export type FeedUploadCursor = z.infer<typeof feedUploadCursorSchema>;
-export const feedUploadsStatusSchema = z.looseObject({ revision: count, fetchedAt: time, headIds: z.nullable(strings), history: z.nullable(feedUploadCursorSchema) });
+export const feedUploadsStatusSchema = z.looseObject({
+    revision: count,
+    fetchedAt: time,
+    headIds: z.nullable(z.array(itemKeySchema)),
+    history: z.nullable(feedUploadCursorSchema),
+});
 export type FeedUploadsStatus = z.infer<typeof feedUploadsStatusSchema>;
 export const bilibiliUpStatusSchema = z.looseObject({ ...feedStatusSchema.shape, uploads: z.optional(feedUploadsStatusSchema) });
 export type PersistedBilibiliUpStatus = z.infer<typeof bilibiliUpStatusSchema>;

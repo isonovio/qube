@@ -1,11 +1,14 @@
 import * as z from "zod/mini";
 
-import { type Identity, identitySchema } from "./identity.ts";
+import { type Identity, identityKey, identitySchema } from "./identity.ts";
 
 export type ItemIdentity = Identity;
 
-export function itemKey(identity: ItemIdentity): string {
-    return JSON.stringify([identity.integration, identity.id]);
+export const itemKeySchema = z.string().check(z.minLength(1)).brand<"ItemKey">();
+export type ItemKey = z.infer<typeof itemKeySchema>;
+
+export function itemKey(identity: ItemIdentity): ItemKey {
+    return identityKey(identity) as ItemKey;
 }
 
 export const itemStates = ["unwatched", "watched", "watch_later", "ignored"] as const;

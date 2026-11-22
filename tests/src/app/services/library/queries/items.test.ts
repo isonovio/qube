@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { ItemView } from "#src/app/contracts/library.ts";
-import { fromFeedIds } from "#src/app/services/library/filters/feeds.ts";
+import { fromFeedKeys } from "#src/app/services/library/filters/feeds.ts";
 import { searchFilter } from "#src/app/services/library/filters/search.ts";
 import { selectedItemsFilter } from "#src/app/services/library/filters/selected.ts";
 import { byStatusFilter } from "#src/app/services/library/filters/status.ts";
 import { filterItems, sortItems } from "#src/app/services/library/queries/items.ts";
 import { countStatuses } from "#src/data/library/queries/items.ts";
+import type { FeedKey } from "#src/data/models/feed.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 function item(id: string, title: string, state: ItemView["status"]["state"], feed: string, time: number): ItemView {
@@ -15,7 +16,7 @@ function item(id: string, title: string, state: ItemView["status"]["state"], fee
         identity: { integration: "example", id },
         metadata: { title, url: "", thumbnailUrl: null, publishedAt: time },
         status: { state },
-        feeds: [{ id: feed, name: feed }],
+        feeds: [{ key: feed as FeedKey, name: feed }],
         sortTime: time,
         playback: { segments: [], watched: null, total: null },
     };
@@ -28,7 +29,7 @@ test("scope and search determine counts before status; selection narrows action 
         item("c", "Science [1]", "unwatched", "outside", 3),
         item("d", "Science [2]", "unwatched", "followed", 4),
     ];
-    const matches = filterItems(records, fromFeedIds(new Set(["followed"])), searchFilter("[1]"));
+    const matches = filterItems(records, fromFeedKeys(new Set(["followed" as FeedKey])), searchFilter("[1]"));
     assert.deepEqual(countStatuses({ items: matches }), { all: 2, unwatched: 1, watched: 1, watch_later: 0, ignored: 0 });
     const visible = filterItems(matches, byStatusFilter("unwatched"));
     const selected = filterItems(visible, selectedItemsFilter(new Set(records.map((record) => itemKey(record.identity)))));

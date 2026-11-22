@@ -1,8 +1,8 @@
-import type { ItemState } from "#src/data/models/item.ts";
+import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 
 export interface ItemActions {
-    readonly pending: readonly string[];
+    readonly pending: readonly ItemKey[];
     readonly error: string;
-    updateState(id: string, state: ItemState): Promise<void>;
-    updateStateMany(ids: string[], state: ItemState): Promise<void>;
+    updateState(key: ItemKey, state: ItemState): Promise<void>;
+    updateStateMany(keys: ItemKey[], state: ItemState): Promise<void>;
 }

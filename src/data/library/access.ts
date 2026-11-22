@@ -1,7 +1,7 @@
-import type { AccountIdentity, AppAccountRecord } from "#src/data/models/account.ts";
-import type { AppFeedRecord } from "#src/data/models/feed.ts";
+import type { AccountKey, AppAccountRecord } from "#src/data/models/account.ts";
+import type { AppFeedRecord, FeedKey } from "#src/data/models/feed.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
-import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AppItemRecord, ItemKey } from "#src/data/models/item.ts";
 
 import type { CommittedUpdate } from "./changes.ts";
 import type { LibraryCollections } from "./collections.ts";
@@ -10,11 +10,11 @@ export interface ReadAccess {
     loadCategories(): Promise<FeedCategory[]>;
     loadCategory(id: string): Promise<FeedCategory | null>;
     loadAccountRecords(): Promise<AppAccountRecord[]>;
-    loadAccountRecord(identity: AccountIdentity): Promise<AppAccountRecord | null>;
-    loadItemRecord(itemId: string): Promise<AppItemRecord | null>;
+    loadAccountRecord(key: AccountKey): Promise<AppAccountRecord | null>;
+    loadItemRecord(key: ItemKey): Promise<AppItemRecord | null>;
     loadItemRecords(): Promise<AppItemRecord[]>;
     loadFeeds(): Promise<AppFeedRecord[]>;
-    loadFeed(feedId: string): Promise<AppFeedRecord | null>;
+    loadFeed(key: FeedKey): Promise<AppFeedRecord | null>;
 }
 
 export interface WriteAccess extends ReadAccess {

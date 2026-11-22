@@ -3,13 +3,10 @@
 Steps from the repository audit, in order. One reviewable checkpoint each.
 
 - [ ] Verify in Brave after the import sort: the dashboard opens and loads the library (module order in the bundle changed)
+- [ ] Verify in Brave after the key types: mark an item, bulk-update a selection, assign a feed priority and category, open a feed page, and run Refresh updates
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
-- [ ] Separate composite keys from platform IDs
-    - [ ] One `identityKey` instead of `itemKey` / `feedKey` / `accountKey`
-    - [ ] Branded key types; name parameters `key` versus `id` consistently
-    - [ ] Make `RecordUpdates.item` / `feed` / `account` take the same kind of argument
 - [ ] Bring ambient singletons into the composition root
     - [ ] Storage connection and migration config created in `createApp` and injected
     - [ ] Job registry injected instead of the global `jobs` map

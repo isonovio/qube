@@ -2,21 +2,22 @@ import type { ItemCardViewModel } from "#src/app/contracts/cards.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
 import { formatDateTime } from "#src/app/presentation/format/date.ts";
-import type { ItemState } from "#src/data/models/item.ts";
+import type { FeedKey } from "#src/data/models/feed.ts";
+import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 import { createPlaybackViewModel } from "./playback-model.ts";
 
 export interface CardContext {
     now(): number;
-    followed(id: string): boolean;
-    selectFeed(id: string): void;
-    update(id: string, state: ItemState): Promise<void>;
-    available(id: string): boolean;
+    followed(key: FeedKey): boolean;
+    selectFeed(key: FeedKey): void;
+    update(key: ItemKey, state: ItemState): Promise<void>;
+    available(key: ItemKey): boolean;
     selecting(): boolean;
-    selected(id: string): boolean;
-    toggle(id: string): void;
-    details(id: string): { loading: boolean; error: string } | undefined;
+    selected(key: ItemKey): boolean;
+    toggle(key: ItemKey): void;
+    details(key: ItemKey): { loading: boolean; error: string } | undefined;
     retry(record: ItemView): Promise<void>;
     visible(record: ItemView, value: boolean): void;
 }
@@ -36,8 +37,9 @@ export function createItemCardViewModel(record: ItemView, context: CardContext):
         tone: status.state === "watched" ? "watched" : status.state === "watch_later" ? "later" : status.state === "ignored" ? "ignored" : "normal",
         get feeds() {
             return feeds.map((feed) => ({
-                ...feed,
-                ...(context.followed(feed.id) ? { select: () => context.selectFeed(feed.id) } : {}),
+                id: feed.key,
+                name: feed.name,
+                ...(context.followed(feed.key) ? { select: () => context.selectFeed(feed.key) } : {}),
             }));
         },
         get actions() {

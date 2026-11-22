@@ -1,12 +1,12 @@
 import type { Library } from "#src/data/library/library.ts";
-import { feedKey } from "#src/data/models/feed.ts";
+import { type FeedKey, feedKey } from "#src/data/models/feed.ts";
 import { fetchFeedVideos } from "#integrations/bilibili/api/adapters/feed-videos/page.ts";
 import { savedFeed } from "#integrations/bilibili/data/queries/feed.ts";
 import { applyFeedVideos } from "#integrations/bilibili/data/updates/feed-video.ts";
 
-export async function loadFeedVideos(library: Library, feedId: string, latest: boolean, fetchPage: typeof fetchFeedVideos = fetchFeedVideos): Promise<number> {
+export async function loadFeedVideos(library: Library, key: FeedKey, latest: boolean, fetchPage: typeof fetchFeedVideos = fetchFeedVideos): Promise<number> {
     await library.ready();
-    const record = savedFeed(library, feedId);
+    const record = savedFeed(library, key);
     const status = record?.status;
     if (!record) throw new Error("This Bilibili feed is not saved.");
     const feed = record;

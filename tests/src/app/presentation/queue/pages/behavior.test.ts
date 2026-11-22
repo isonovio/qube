@@ -44,7 +44,7 @@ function item(id: string, creators: AppFeedRecord[], publishedAt: number | null 
         identity: { integration: "example", id },
         metadata: { title: "Video", url: "https://example.com", thumbnailUrl: null, publishedAt },
         status: { state: "unwatched" as const },
-        feeds: creators.map((feed) => ({ id: feedKey(feed.identity), name: feed.metadata.name })),
+        feeds: creators.map((feed) => ({ key: feedKey(feed.identity), name: feed.metadata.name })),
         sortTime: publishedAt,
         playback: { segments: [], watched: null, total: null },
     };

@@ -1,15 +1,15 @@
 import type { ItemFilter } from "#src/app/contracts/item-filter.ts";
 import type { FeedView } from "#src/app/contracts/library.ts";
 import { followedFeeds } from "#src/data/library/queries/feeds.ts";
-import { feedKey } from "#src/data/models/feed.ts";
+import { type FeedKey, feedKey } from "#src/data/models/feed.ts";
 
-import { fromFeedIds } from "./feeds.ts";
+import { fromFeedKeys } from "./feeds.ts";
 
-export function byFeedFilter(feeds: readonly FeedView[], id: string): ItemFilter {
-    return fromFeedIds(
+export function byFeedFilter(feeds: readonly FeedView[], key: FeedKey): ItemFilter {
+    return fromFeedKeys(
         new Set(
             followedFeeds({ feeds })
-                .filter((feed) => feedKey(feed.identity) === id)
+                .filter((feed) => feedKey(feed.identity) === key)
                 .map((feed) => feedKey(feed.identity)),
         ),
     );

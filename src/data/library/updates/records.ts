@@ -1,9 +1,9 @@
 import type { Storage, WriteAccess } from "#src/data/library/access.ts";
-import type { AccountIdentity, AppAccountRecord } from "#src/data/models/account.ts";
+import type { AccountKey, AppAccountRecord } from "#src/data/models/account.ts";
 import { accountKey } from "#src/data/models/account.ts";
-import { type AppFeedRecord, feedKey } from "#src/data/models/feed.ts";
+import { type AppFeedRecord, type FeedKey, feedKey } from "#src/data/models/feed.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
-import { type AppItemRecord, itemKey } from "#src/data/models/item.ts";
+import { type AppItemRecord, type ItemKey, itemKey } from "#src/data/models/item.ts";
 
 import { saveFeedMetadata } from "./feed.ts";
 
@@ -12,9 +12,9 @@ export interface RecordUpdates {
     categories(): Promise<FeedCategory[]>;
     category(id: string, reconcile: (previous: FeedCategory | null) => FeedCategory | null | Promise<FeedCategory | null>): Promise<FeedCategory | null>;
     accounts(): Promise<AppAccountRecord[]>;
-    item<R extends AppItemRecord>(id: string, reconcile: (previous: AppItemRecord | null) => R | Promise<R>): Promise<R>;
-    feed(id: string, reconcile: (previous: AppFeedRecord | null) => AppFeedRecord | Promise<AppFeedRecord>): Promise<AppFeedRecord>;
-    account(identity: AccountIdentity, reconcile: (previous: AppAccountRecord | null) => AppAccountRecord | Promise<AppAccountRecord>): Promise<AppAccountRecord>;
+    item<R extends AppItemRecord>(key: ItemKey, reconcile: (previous: AppItemRecord | null) => R | Promise<R>): Promise<R>;
+    feed(key: FeedKey, reconcile: (previous: AppFeedRecord | null) => AppFeedRecord | Promise<AppFeedRecord>): Promise<AppFeedRecord>;
+    account(key: AccountKey, reconcile: (previous: AppAccountRecord | null) => AppAccountRecord | Promise<AppAccountRecord>): Promise<AppAccountRecord>;
     feedMetadata(feed: Pick<AppFeedRecord, "identity" | "metadata">, fetchedAt: number, onlyMissing?: boolean): Promise<void>;
 }
 
@@ -40,21 +40,21 @@ function recordUpdates(access: WriteAccess): RecordUpdates {
             return category;
         },
         accounts: () => access.loadAccountRecords(),
-        async item(id, reconcile) {
-            const record = await reconcile(await access.loadItemRecord(id));
-            if (itemKey(record.identity) !== id) throw new Error("Reconciliation changed item identity.");
+        async item(key, reconcile) {
+            const record = await reconcile(await access.loadItemRecord(key));
+            if (itemKey(record.identity) !== key) throw new Error("Reconciliation changed item identity.");
             await access.saveItemRecord(record);
             return record;
         },
-        async feed(id, reconcile) {
-            const record = await reconcile(await access.loadFeed(id));
-            if (feedKey(record.identity) !== id) throw new Error("Reconciliation changed feed identity.");
+        async feed(key, reconcile) {
+            const record = await reconcile(await access.loadFeed(key));
+            if (feedKey(record.identity) !== key) throw new Error("Reconciliation changed feed identity.");
             await access.saveFeed(record);
             return record;
         },
-        async account(identity, reconcile) {
-            const record = await reconcile(await access.loadAccountRecord(identity));
-            if (accountKey(record.identity) !== accountKey(identity)) throw new Error("Reconciliation changed account identity.");
+        async account(key, reconcile) {
+            const record = await reconcile(await access.loadAccountRecord(key));
+            if (accountKey(record.identity) !== key) throw new Error("Reconciliation changed account identity.");
             await access.saveAccountRecord(record);
             return record;
         },

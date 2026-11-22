@@ -2,32 +2,32 @@ import { action, type ControlGroup } from "#src/app/contracts/controls.ts";
 import type { ItemView } from "#src/app/contracts/library.ts";
 import { selectedItemsFilter } from "#src/app/services/library/filters/selected.ts";
 import { filterItems } from "#src/app/services/library/queries/items.ts";
-import type { ItemState } from "#src/data/models/item.ts";
+import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 export interface SelectionController {
     readonly selecting: boolean;
-    readonly selected: ReadonlySet<string>;
+    readonly selected: ReadonlySet<ItemKey>;
     readonly saving: boolean;
     readonly controls: ControlGroup;
     reset(): void;
-    toggle(id: string): void;
+    toggle(key: ItemKey): void;
 }
 
 export function createSelectionController(
     records: () => readonly ItemView[],
-    pending: () => readonly string[],
-    update: (ids: string[], state: ItemState) => Promise<void>,
+    pending: () => readonly ItemKey[],
+    update: (keys: ItemKey[], state: ItemState) => Promise<void>,
 ): SelectionController {
     let selecting = $state(false);
-    let ids = $state<string[]>([]);
+    let keys = $state<ItemKey[]>([]);
     let saving = $state(false);
     let error = $state("");
     const visible = $derived(new Set(records().map((record) => itemKey(record.identity))));
-    const selected = $derived(new Set(filterItems(records(), selectedItemsFilter(new Set(ids))).map((record) => itemKey(record.identity))));
+    const selected = $derived(new Set(filterItems(records(), selectedItemsFilter(new Set(keys))).map((record) => itemKey(record.identity))));
     function reset(): void {
         selecting = false;
-        ids = [];
+        keys = [];
         error = "";
     }
     async function apply(state: ItemState): Promise<void> {
@@ -36,7 +36,7 @@ export function createSelectionController(
         error = "";
         try {
             await update([...selected], state);
-            ids = [];
+            keys = [];
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not update selected videos.";
         } finally {
@@ -45,8 +45,8 @@ export function createSelectionController(
     }
     return {
         reset,
-        toggle(id: string): void {
-            if (!saving) ids = selected.has(id) ? [...selected].filter((value) => value !== id) : [...selected, id];
+        toggle(key: ItemKey): void {
+            if (!saving) keys = selected.has(key) ? [...selected].filter((value) => value !== key) : [...selected, key];
         },
         get selecting() {
             return selecting;
@@ -68,7 +68,7 @@ export function createSelectionController(
                         selecting ? "Done" : "Multiselect",
                         () => {
                             selecting = !selecting;
-                            ids = [];
+                            keys = [];
                             error = "";
                         },
                         !saving,
@@ -80,7 +80,7 @@ export function createSelectionController(
                                   "all",
                                   "Select all",
                                   () => {
-                                      ids = [...visible];
+                                      keys = [...visible];
                                   },
                                   !saving && visible.size > 0,
                               ),
@@ -88,7 +88,7 @@ export function createSelectionController(
                                   "clear",
                                   "Clear selection",
                                   () => {
-                                      ids = [];
+                                      keys = [];
                                   },
                                   !saving && selected.size > 0,
                               ),

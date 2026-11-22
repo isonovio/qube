@@ -1,5 +1,5 @@
 import type { ItemView } from "#src/app/contracts/library.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import { type ItemKey, itemKey } from "#src/data/models/item.ts";
 
 export interface VisibleMetadata {
     readonly states: Readonly<Record<string, { readonly loading: boolean; readonly error: string }>>;
@@ -10,24 +10,24 @@ export interface VisibleMetadata {
 }
 
 export function createVisibleMetadata(items: () => readonly ItemView[], load: (record: ItemView, retry?: boolean) => Promise<void>): VisibleMetadata {
-    const visible = new Set<string>();
+    const visible = new Set<ItemKey>();
     const states = $state<Record<string, { loading: boolean; error: string }>>({});
     let stopped = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     async function refresh(record: ItemView, retry: boolean = false): Promise<void> {
-        const id = itemKey(record.identity);
-        if (stopped || states[id]?.loading || (!retry && states[id]?.error)) return;
-        states[id] = { loading: true, error: "" };
+        const key = itemKey(record.identity);
+        if (stopped || states[key]?.loading || (!retry && states[key]?.error)) return;
+        states[key] = { loading: true, error: "" };
         try {
             await load(record, retry);
         } catch (cause) {
             if (!stopped)
-                states[id] = {
+                states[key] = {
                     loading: false,
                     error: cause instanceof Error ? cause.message : "Could not load details.",
                 };
         } finally {
-            if (!stopped && states[id]) states[id].loading = false;
+            if (!stopped && states[key]) states[key].loading = false;
         }
     }
     return {

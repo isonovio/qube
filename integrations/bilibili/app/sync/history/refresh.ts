@@ -5,7 +5,7 @@ import { historyCursorKey, type HistoryPage } from "#integrations/bilibili/api/e
 import { fetchAccountHistoryPage } from "#integrations/bilibili/app/accounts/history-page.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
-import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
+import { bilibiliAccountKey } from "#integrations/bilibili/data/models/account.ts";
 import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
 import { applyVideoUpdates } from "#integrations/bilibili/data/updates/history.ts";
 
@@ -15,7 +15,7 @@ export async function refreshHistory(library: Library, onPage: (loaded: number) 
     await library.ready();
     if (shouldStop()) return;
     const account = await fetchAccount();
-    let current = accountStatus(library, accountIdentity(account.id));
+    let current = accountStatus(library, bilibiliAccountKey(account.id));
     if (!current) throw new UnknownAccountError(account);
     const boundary = current.history.latestViewedAt || (current.history.cursor ? current.history.cursor.viewAt * 1000 : 0);
     let newest = boundary;
@@ -24,7 +24,7 @@ export async function refreshHistory(library: Library, onPage: (loaded: number) 
     let loaded = 0;
     while (!shouldStop()) {
         const fetchedAt = Date.now();
-        const { page } = await fetchAccountHistoryPage(async (session) => accountStatus(library, accountIdentity(session.id)) !== null, cursor, account.id);
+        const { page } = await fetchAccountHistoryPage(async (session) => accountStatus(library, bilibiliAccountKey(session.id)) !== null, cursor, account.id);
         if (shouldStop()) return;
         newest = Math.max(newest, ...page.records.map((record) => record.viewedAt ?? 0));
         const reached =
@@ -44,7 +44,7 @@ export async function refreshHistory(library: Library, onPage: (loaded: number) 
         };
         await applyVideoUpdates(
             library,
-            accountIdentity(account.id),
+            bilibiliAccountKey(account.id),
             next,
             page.records.map((record) => historyVideoUpdate(record, fetchedAt)),
         );

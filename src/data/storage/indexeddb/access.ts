@@ -18,11 +18,11 @@ export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof store
         async loadAccountRecords() {
             return tx.objectStore("accountRecords").getAll();
         },
-        async loadAccountRecord(identity) {
-            return (await tx.objectStore("accountRecords").get(accountKey(identity))) ?? null;
+        async loadAccountRecord(key) {
+            return (await tx.objectStore("accountRecords").get(key)) ?? null;
         },
-        async loadItemRecord(itemId) {
-            return (await tx.objectStore("itemRecords").get(itemId)) ?? null;
+        async loadItemRecord(key) {
+            return (await tx.objectStore("itemRecords").get(key)) ?? null;
         },
         async loadItemRecords() {
             return tx.objectStore("itemRecords").getAll();
@@ -30,8 +30,8 @@ export function createReadAccess(tx: IDBPTransaction<LibrarySchema, typeof store
         async loadFeeds() {
             return tx.objectStore("feedRecords").getAll();
         },
-        async loadFeed(feedId) {
-            return (await tx.objectStore("feedRecords").get(feedId)) ?? null;
+        async loadFeed(key) {
+            return (await tx.objectStore("feedRecords").get(key)) ?? null;
         },
     };
 }

@@ -1,11 +1,14 @@
 import * as z from "zod/mini";
 
-import { type Identity, identitySchema } from "./identity.ts";
+import { type Identity, identityKey, identitySchema } from "./identity.ts";
 
 export type FeedIdentity = Identity;
 
-export function feedKey(identity: FeedIdentity): string {
-    return JSON.stringify([identity.integration, identity.id]);
+export const feedKeySchema = z.string().check(z.minLength(1)).brand<"FeedKey">();
+export type FeedKey = z.infer<typeof feedKeySchema>;
+
+export function feedKey(identity: FeedIdentity): FeedKey {
+    return identityKey(identity) as FeedKey;
 }
 
 export const feedMetadataSchema = z.looseObject({ name: z.string(), url: z.string(), thumbnailUrl: z.nullable(z.string()) });

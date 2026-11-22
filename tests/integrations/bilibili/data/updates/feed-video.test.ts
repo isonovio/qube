@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { deleteDB } from "idb";
 
-import { itemById } from "#src/data/library/queries/items.ts";
+import { itemByKey } from "#src/data/library/queries/items.ts";
 import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";
 import { feedKey } from "#src/data/models/feed.ts";
@@ -33,7 +33,7 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feed = initial.creators[0]!;
-    await setFeedPreferences(testWriter(storage), { feedId: feedKey(feed.identity), followed: true });
+    await setFeedPreferences(testWriter(storage), { key: feedKey(feed.identity), followed: true });
     const selectedFeed = new Proxy({ ...feed, metadata: new Proxy(feed.metadata, {}) }, {});
     assert.throws(() => structuredClone(selectedFeed), {
         name: "DataCloneError",
@@ -88,7 +88,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     const feedId = feedKey(initial.creators[0]!.identity);
     await db.put("categories", { id: "Test", name: "Test" });
     await setFeedPreferences(testWriter(storage), {
-        feedId,
+        key: feedId,
         followed: true,
         priority: 3,
         categoryId: "Test",
@@ -107,7 +107,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
         total: 31,
         hasMore: true,
     });
-    const saved = itemById(await storage.snapshot(), videoKey(initial.bvid));
+    const saved = itemByKey(await storage.snapshot(), videoKey(initial.bvid));
     assert.equal(saved?.status.state, "ignored");
     assert.ok(saved);
     assert.equal(asBilibiliVideoRecord(saved).metadata.parts.complete, true);
@@ -155,7 +155,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     assert.equal(await db.count("itemRecords"), 2);
     assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.history?.nextPage, null);
     assert.equal((await db.get("itemRecords", videoKey(fresh.bvid)))?.status?.state, "unwatched");
-    await setFeedPreferences(testWriter(storage), { feedId, priority: 7 });
+    await setFeedPreferences(testWriter(storage), { key: feedId, priority: 7 });
     assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.revision, 2);
 });
 test("load all feeds pages until the end and catch-up retains the older cursor", async (context) => {
@@ -169,7 +169,7 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feedId = feedKey(initial.creators[0]!.identity);
-    await setFeedPreferences(testWriter(storage), { feedId, followed: true });
+    await setFeedPreferences(testWriter(storage), { key: feedId, followed: true });
     let refresh = false;
     let keyRequests = 0;
     const requested: number[] = [];
@@ -266,7 +266,7 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feedId = feedKey(initial.creators[0]!.identity);
-    await setFeedPreferences(testWriter(storage), { feedId, followed: true });
+    await setFeedPreferences(testWriter(storage), { key: feedId, followed: true });
     await applyFeedVideos(await testLibrary(storage), feedId, 0, {
         videos: [initial],
         page: 1,
@@ -331,7 +331,7 @@ test("older uploads retain the page size of an existing cursor", async (context)
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feedId = feedKey(initial.creators[0]!.identity);
-    await setFeedPreferences(testWriter(storage), { feedId, followed: true });
+    await setFeedPreferences(testWriter(storage), { key: feedId, followed: true });
     await applyFeedVideos(await testLibrary(storage), feedId, 0, {
         videos: [initial],
         page: 1,

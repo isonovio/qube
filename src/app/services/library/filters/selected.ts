@@ -1,6 +1,6 @@
 import type { ItemFilter } from "#src/app/contracts/item-filter.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import { type ItemKey, itemKey } from "#src/data/models/item.ts";
 
-export function selectedItemsFilter(ids: ReadonlySet<string>): ItemFilter {
-    return { matches: (item) => ids.has(itemKey(item.identity)) };
+export function selectedItemsFilter(keys: ReadonlySet<ItemKey>): ItemFilter {
+    return { matches: (item) => keys.has(itemKey(item.identity)) };
 }

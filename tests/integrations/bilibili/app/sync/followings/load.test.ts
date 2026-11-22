@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { feedKey } from "#src/data/models/feed.ts";
 import { loadFollowings } from "#integrations/bilibili/app/sync/followings/load.ts";
 import { accountLibrary } from "#tests/integrations/bilibili/library.ts";
 const nav = { code: 0, data: { isLogin: true, mid: 1, uname: "One" } };
@@ -103,7 +104,7 @@ test("automatic follow refresh reuses recent coverage but manual refresh still f
     const state = await access();
     const status = state.current();
     status!.followings.fetchedAt = Date.now();
-    status!.followings.feedIds = ['["bilibili","10"]'];
+    status!.followings.feedIds = [feedKey({ integration: "bilibili", id: "10" })];
     let requests = 0;
     context.mock.method(globalThis, "fetch", async (input: string) => {
         requests++;

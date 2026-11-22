@@ -1,5 +1,6 @@
 import type { ItemFilter } from "#src/app/contracts/item-filter.ts";
+import type { FeedKey } from "#src/data/models/feed.ts";
 
-export function fromFeedIds(ids: ReadonlySet<string>): ItemFilter {
-    return { matches: (item) => item.feeds.some((feed) => ids.has(feed.id)) };
+export function fromFeedKeys(keys: ReadonlySet<FeedKey>): ItemFilter {
+    return { matches: (item) => item.feeds.some((feed) => keys.has(feed.key)) };
 }

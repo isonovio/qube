@@ -17,7 +17,7 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
         identity: { integration: "example", id: "video" },
         metadata: { title: "Video", url: "", thumbnailUrl: null, publishedAt: 1 },
         status: { state: "unwatched" },
-        feeds: [{ id: feedKey(feed.identity), name: "Creator" }],
+        feeds: [{ key: feedKey(feed.identity), name: "Creator" }],
         sortTime: 1,
         playback: { segments: [], watched: null, total: null },
     };

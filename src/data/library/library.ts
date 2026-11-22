@@ -1,19 +1,19 @@
-import type { AccountIdentity, AppAccountRecord } from "#src/data/models/account.ts";
-import type { AppFeedRecord } from "#src/data/models/feed.ts";
-import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AccountKey, AppAccountRecord } from "#src/data/models/account.ts";
+import type { AppFeedRecord, FeedKey } from "#src/data/models/feed.ts";
+import type { AppItemRecord, ItemKey } from "#src/data/models/item.ts";
 
 import type { Storage } from "./access.ts";
 import type { LibraryCollections } from "./collections.ts";
-import { accountByIdentity } from "./queries/accounts.ts";
-import { feedById } from "./queries/feeds.ts";
-import { itemById } from "./queries/items.ts";
+import { accountByKey } from "./queries/accounts.ts";
+import { feedByKey } from "./queries/feeds.ts";
+import { itemByKey } from "./queries/items.ts";
 import { type LibraryWriter, updateRecords } from "./updates/records.ts";
 
 export interface Library extends LibraryWriter {
     ready(): Promise<void>;
-    item(id: string): AppItemRecord | null;
-    account(identity: AccountIdentity): AppAccountRecord | null;
-    feed(id: string): AppFeedRecord | null;
+    item(key: ItemKey): AppItemRecord | null;
+    account(key: AccountKey): AppAccountRecord | null;
+    feed(key: FeedKey): AppFeedRecord | null;
 }
 
 export function createLibrary(collections: () => LibraryCollections, ready: () => Promise<void>, storage: () => Promise<Storage>): Library {
@@ -28,9 +28,9 @@ export function createLibrary(collections: () => LibraryCollections, ready: () =
     }
     return {
         ready: initialize,
-        item: (id) => itemById(collections(), id),
-        account: (identity) => accountByIdentity(collections(), identity),
-        feed: (id) => feedById(collections(), id),
+        item: (key) => itemByKey(collections(), key),
+        account: (key) => accountByKey(collections(), key),
+        feed: (key) => feedByKey(collections(), key),
         async update(reconcile) {
             await initialize();
             return updateRecords(await session!, reconcile);

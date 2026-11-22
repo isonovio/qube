@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import { type ItemIdentity, itemKey, itemStatusSchema } from "#src/data/models/item.ts";
+import { type ItemIdentity, type ItemKey, itemKey, itemStatusSchema } from "#src/data/models/item.ts";
 
 import { creatorSchema } from "./feed.ts";
 import { count, id, positive, strings, time } from "./schema.ts";
@@ -52,6 +52,6 @@ export function videoIdentity(bvid: string): ItemIdentity {
     return { integration: "bilibili", id: bvid };
 }
 
-export function videoKey(bvid: string): string {
+export function videoKey(bvid: string): ItemKey {
     return itemKey(videoIdentity(bvid));
 }

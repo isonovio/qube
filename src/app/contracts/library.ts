@@ -1,4 +1,4 @@
-import type { FeedIdentity, FeedMetadata, FeedStatus } from "#src/data/models/feed.ts";
+import type { FeedIdentity, FeedKey, FeedMetadata, FeedStatus } from "#src/data/models/feed.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
 import type { ItemIdentity, ItemStatus } from "#src/data/models/item.ts";
 
@@ -19,7 +19,7 @@ export interface ItemView {
     identity: ItemIdentity;
     metadata: ItemMetadata;
     status: ItemStatus;
-    feeds: { id: string; name: string }[];
+    feeds: { key: FeedKey; name: string }[];
     sortTime: number | null;
     playback: PlaybackView;
 }

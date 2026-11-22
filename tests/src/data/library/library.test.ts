@@ -11,7 +11,7 @@ import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
 import { setItemStates } from "#src/data/library/updates/item.ts";
 import { accountKey } from "#src/data/models/account.ts";
 import { feedKey } from "#src/data/models/feed.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import { type ItemKey, itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 import { itemRecord } from "#tests/src/data/fixtures.ts";
@@ -40,12 +40,12 @@ test("initialized queries read memory and committed updates reach it without rel
     };
     await library.update(async (records) => {
         await records.item(itemKey(item.identity), () => item);
-        await records.account(account.identity, () => account);
+        await records.account(accountKey(account.identity), () => account);
         await records.feed(feedKey(feed.identity), () => feed);
     });
     await library.ready();
     assert.deepEqual(library.item(itemKey(item.identity)), item);
-    assert.deepEqual(library.account(account.identity), account);
+    assert.deepEqual(library.account(accountKey(account.identity)), account);
     assert.deepEqual(library.feed(feedKey(feed.identity)), feed);
     assert.equal(snapshot.mock.callCount(), 1);
 });
@@ -83,7 +83,7 @@ test("reconciliation failures roll back records, cursor state and notifications 
     await assert.rejects(
         library.update(async (records) => {
             await records.item(itemKey(item.identity), () => item);
-            await records.account(identity, () => ({ identity, metadata: { name: "One" }, status: { cursor: 2 } }));
+            await records.account(accountKey(identity), () => ({ identity, metadata: { name: "One" }, status: { cursor: 2 } }));
             throw new Error("invalid batch");
         }),
         /invalid batch/,
@@ -132,7 +132,7 @@ test("core actions use one committed writer path for memory and backup subscribe
         await records.feedMetadata({ identity, metadata: { name: "Creator", url: "", thumbnailUrl: null } }, 1000);
     });
     const category = await addCategory(library, "News");
-    await setFeedPreferences(library, { feedId: feedKey(identity), categoryId: category.id, priority: 3 });
+    await setFeedPreferences(library, { key: feedKey(identity), categoryId: category.id, priority: 3 });
     const commits: CommittedUpdate[] = [];
     storage.subscribe((update) => commits.push(update));
     await setItemStates(library, [itemKey(item.identity), itemKey(item.identity)], "watch_later");
@@ -147,7 +147,7 @@ test("core actions use one committed writer path for memory and backup subscribe
     assert.equal(commits.length, 2);
     assert.deepEqual(commits[1]!.categories.deleted, [category.id]);
     assert.equal(commits[1]!.feeds.upserts[0]?.status.categoryId, null);
-    await assert.rejects(setItemStates(library, [itemKey(item.identity), "missing"], "watched"), /not saved/);
+    await assert.rejects(setItemStates(library, [itemKey(item.identity), "missing" as ItemKey], "watched"), /not saved/);
     assert.equal(commits.length, 2);
     assert.equal(library.item(itemKey(item.identity))?.status.state, "watch_later");
 });

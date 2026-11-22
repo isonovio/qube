@@ -30,13 +30,13 @@ test("category assignment is exclusive, rename retains identity, and removal una
     const second = await addCategory(testWriter(storage), "Music");
     assert.equal(first.name, "Coding");
     await setFeedPreferences(testWriter(storage), {
-        feedId: feedKey(feed.identity),
+        key: feedKey(feed.identity),
         categoryId: first.id,
         followed: true,
         priority: 3,
     });
     await setFeedPreferences(testWriter(storage), {
-        feedId: feedKey(feed.identity),
+        key: feedKey(feed.identity),
         categoryId: second.id,
     });
     assert.equal((await db.get("feedRecords", feedKey(feed.identity)))?.status?.categoryId, second.id);
@@ -59,7 +59,7 @@ test("category assignment is exclusive, rename retains identity, and removal una
         categoryId: null,
     });
     assert.deepEqual(sortedCategories(await storage.snapshot()), [first]);
-    await assert.rejects(setFeedPreferences(testWriter(storage), { feedId: feedKey(feed.identity), categoryId: second.id }), /no longer exists/);
+    await assert.rejects(setFeedPreferences(testWriter(storage), { key: feedKey(feed.identity), categoryId: second.id }), /no longer exists/);
     db.close();
     const reopened = await openLibrary(db.name);
     context.after(() => reopened.close());
@@ -82,7 +82,7 @@ test("category removal and a concurrent assignment cannot leave a dangling refer
     const results = await Promise.allSettled([
         removeCategory(testWriter(storage), category.id),
         setFeedPreferences(testWriter(storage), {
-            feedId: feedKey(feed.identity),
+            key: feedKey(feed.identity),
             categoryId: category.id,
         }),
     ]);

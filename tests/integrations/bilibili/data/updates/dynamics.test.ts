@@ -7,6 +7,7 @@ import { deleteDB } from "idb";
 
 import { approveAccount } from "#src/data/library/updates/account.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";
+import { accountKey } from "#src/data/models/account.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
@@ -46,20 +47,20 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
             publishedAt: null,
         },
     };
-    await applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, [partial]);
+    await applyDynamics(await testLibrary(storage), accountKey({ integration: "bilibili", id: "1" }), next, [partial]);
     const [saved] = await readItems(storage);
     assert.equal(saved?.status.state, "watch_later");
     assert.equal(saved?.metadata.title, "New title");
     assert.equal(saved?.metadata.publishedAt, original.metadata.publishedAt);
     assert.equal(saved?.metadata.parts.complete, true);
     assert.deepEqual((await readAccountStatus(storage, { integration: "bilibili", id: "1" }))?.dynamics.coverage?.endAt, 100);
-    await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, []), /changed/);
-    await assert.rejects(applyDynamics(await testLibrary(storage), { integration: "bilibili", id: "unknown" }, next, []), /Confirm/);
+    await assert.rejects(applyDynamics(await testLibrary(storage), accountKey({ integration: "bilibili", id: "1" }), next, []), /changed/);
+    await assert.rejects(applyDynamics(await testLibrary(storage), accountKey({ integration: "bilibili", id: "unknown" }), next, []), /Confirm/);
     const fresh = { ...partial, bvid: "BVnew" };
     await assert.rejects(
         applyDynamics(
             await testLibrary(storage),
-            { integration: "bilibili", id: "1" },
+            accountKey({ integration: "bilibili", id: "1" }),
             { ...next, revision: 2, dynamics: { coverage: { startAt: 0, endAt: 200, olderOffset: null }, pending: null } },
             [fresh, { ...fresh, bvid: "" }],
         ),

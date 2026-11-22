@@ -7,6 +7,7 @@ import { deleteDB } from "idb";
 
 import { approveAccount } from "#src/data/library/updates/account.ts";
 import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
+import { accountKey } from "#src/data/models/account.ts";
 import { feedKey } from "#src/data/models/feed.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
@@ -31,7 +32,7 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
         const feeds = ids.map((id) => bilibiliUp(id, `Creator ${id}`));
         await applyFollowedFeeds(
             await testLibrary(storage),
-            { integration: "bilibili", id: accountId },
+            accountKey({ integration: "bilibili", id: accountId }),
             {
                 ...previous,
                 revision: previous.revision + 1,
@@ -57,7 +58,7 @@ test("follow memberships combine across accounts and preserve local preferences"
     const { db, storage, save } = await setup(context);
     await save("1", ["10", "20"]);
     await setFeedPreferences(testWriter(storage), {
-        feedId: '["bilibili","10"]',
+        key: feedKey({ integration: "bilibili", id: "10" }),
         priority: 3,
         categoryId: "coding",
     });
@@ -86,7 +87,7 @@ test("stale updates and failures roll back membership, metadata, and account sta
     await assert.rejects(
         applyFollowedFeeds(
             await testLibrary(storage),
-            { integration: "bilibili", id: "1" },
+            accountKey({ integration: "bilibili", id: "1" }),
             {
                 ...previous,
                 revision: 1,
@@ -117,7 +118,7 @@ test("stale updates and failures roll back membership, metadata, and account sta
     await assert.rejects(
         applyFollowedFeeds(
             await testLibrary(storage),
-            { integration: "bilibili", id: "1" },
+            accountKey({ integration: "bilibili", id: "1" }),
             {
                 ...current,
                 revision: current.revision + 1,

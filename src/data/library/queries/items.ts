@@ -1,7 +1,7 @@
-import { type AppItemRecord, itemKey, type ItemState } from "#src/data/models/item.ts";
+import { type AppItemRecord, type ItemKey, itemKey, type ItemState } from "#src/data/models/item.ts";
 
-export function itemById(library: { readonly items: readonly AppItemRecord[] }, id: string): AppItemRecord | null {
-    return library.items.find((record) => itemKey(record.identity) === id) ?? null;
+export function itemByKey(library: { readonly items: readonly AppItemRecord[] }, key: ItemKey): AppItemRecord | null {
+    return library.items.find((record) => itemKey(record.identity) === key) ?? null;
 }
 
 export function countStatuses(library: { readonly items: readonly AppItemRecord[] }): Record<"all" | ItemState, number> {

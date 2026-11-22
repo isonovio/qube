@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { deleteDB } from "idb";
 
-import { itemById } from "#src/data/library/queries/items.ts";
+import { itemByKey } from "#src/data/library/queries/items.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
@@ -26,8 +26,8 @@ test("the same local ID in two integrations remains independent; a mismatched re
             await access.saveItemRecord(second);
         });
         await setItemState(testWriter(storage), itemKey(first.identity), "watched");
-        assert.equal(itemById(await storage.snapshot(), itemKey(first.identity))?.status.state, "watched");
-        assert.deepEqual(itemById(await storage.snapshot(), itemKey(second.identity)), second);
+        assert.equal(itemByKey(await storage.snapshot(), itemKey(first.identity))?.status.state, "watched");
+        assert.deepEqual(itemByKey(await storage.snapshot(), itemKey(second.identity)), second);
         await assert.rejects(
             (await testLibrary(storage)).update((records) => records.item(itemKey(first.identity), () => second)),
             /identity/i,

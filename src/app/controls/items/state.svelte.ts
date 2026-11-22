@@ -1,40 +1,40 @@
 import type { ItemActions } from "#src/app/contracts/item-actions.ts";
 import { setItemState, setItemStates } from "#src/data/library/updates/item.ts";
 import type { LibraryWriter } from "#src/data/library/updates/records.ts";
-import type { ItemState } from "#src/data/models/item.ts";
+import type { ItemKey, ItemState } from "#src/data/models/item.ts";
 
 export function createItemControls(library: LibraryWriter): ItemActions {
-    let pending = $state<string[]>([]);
+    let pending = $state<ItemKey[]>([]);
     let error = $state("");
-    async function changeItem(id: string, operation: () => Promise<unknown>): Promise<void> {
-        if (pending.includes(id)) return;
-        pending = [...pending, id];
+    async function changeItem(key: ItemKey, operation: () => Promise<unknown>): Promise<void> {
+        if (pending.includes(key)) return;
+        pending = [...pending, key];
         error = "";
         try {
             await operation();
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not update video.";
         } finally {
-            pending = pending.filter((itemId) => itemId !== id);
+            pending = pending.filter((pendingKey) => pendingKey !== key);
         }
     }
 
-    async function updateState(id: string, state: ItemState): Promise<void> {
-        await changeItem(id, async () => setItemState(library, id, state));
+    async function updateState(key: ItemKey, state: ItemState): Promise<void> {
+        await changeItem(key, async () => setItemState(library, key, state));
     }
 
-    async function updateStateMany(ids: string[], state: ItemState): Promise<void> {
+    async function updateStateMany(keys: ItemKey[], state: ItemState): Promise<void> {
         if (pending.length) throw new Error("Wait for the current item update to finish.");
-        pending = [...ids];
-        const changedIds = new Set(ids);
+        pending = [...keys];
+        const changed = new Set(keys);
         error = "";
         try {
-            await setItemStates(library, ids, state);
+            await setItemStates(library, keys, state);
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not update selected videos.";
             throw cause;
         } finally {
-            pending = pending.filter((id) => !changedIds.has(id));
+            pending = pending.filter((key) => !changed.has(key));
         }
     }
 

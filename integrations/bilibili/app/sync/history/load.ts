@@ -1,5 +1,5 @@
 import type { Library } from "#src/data/library/library.ts";
-import type { AccountIdentity } from "#src/data/models/account.ts";
+import type { AccountKey } from "#src/data/models/account.ts";
 import { historyVideoUpdate } from "#integrations/bilibili/api/adapters/history/convert.ts";
 import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
 import { historyCursorKey, type HistoryPage } from "#integrations/bilibili/api/endpoints/history.ts";
@@ -7,7 +7,7 @@ import { type BilibiliSession } from "#integrations/bilibili/api/endpoints/sessi
 import { fetchAccountHistoryPage } from "#integrations/bilibili/app/accounts/history-page.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
 import type { BilibiliAccountStatus } from "#integrations/bilibili/data/models/account.ts";
-import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
+import { bilibiliAccountKey } from "#integrations/bilibili/data/models/account.ts";
 import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
 import { applyVideoUpdates } from "#integrations/bilibili/data/updates/history.ts";
 
@@ -18,7 +18,7 @@ export type HistoryLoadResult = {
 };
 export type HistoryLoadRequest = {
     mode: "recent" | "older" | "resume";
-    previous?: { identity: AccountIdentity; status: BilibiliAccountStatus };
+    previous?: { key: AccountKey; status: BilibiliAccountStatus };
 };
 
 export function nextAccountStatus(previous: BilibiliAccountStatus, page: HistoryPage, restart: boolean): BilibiliAccountStatus {
@@ -49,9 +49,9 @@ export function nextAccountStatus(previous: BilibiliAccountStatus, page: History
 export async function loadHistory(library: Library, input: HistoryLoadRequest): Promise<HistoryLoadResult> {
     await library.ready();
     const account = await fetchAccount();
-    const current = accountStatus(library, accountIdentity(account.id));
+    const current = accountStatus(library, bilibiliAccountKey(account.id));
     if (!current) throw new UnknownAccountError(account);
-    if (input.mode === "older" && (input.previous?.identity.integration !== "bilibili" || input.previous.identity.id !== account.id)) {
+    if (input.mode === "older" && input.previous?.key !== bilibiliAccountKey(account.id)) {
         throw new Error("The Bilibili account changed. Load recent history or resume this account's history.");
     }
     const previous = input.mode === "older" ? input.previous!.status : current;
@@ -61,13 +61,13 @@ export async function loadHistory(library: Library, input: HistoryLoadRequest): 
     const restart = input.mode === "recent" || previous.history.pages === 0;
     const fetchedAt = Date.now();
     const fetched = await fetchAccountHistoryPage(
-        async (session) => accountStatus(library, accountIdentity(session.id)) !== null,
+        async (session) => accountStatus(library, bilibiliAccountKey(session.id)) !== null,
         restart ? null : previous.history.cursor,
         account.id,
     );
     const status = nextAccountStatus(previous, fetched.page, restart);
     const updates = fetched.page.records.map((record) => historyVideoUpdate(record, fetchedAt));
-    await applyVideoUpdates(library, accountIdentity(account.id), status, updates);
+    await applyVideoUpdates(library, bilibiliAccountKey(account.id), status, updates);
     return {
         account: fetched.account,
         page: fetched.page,

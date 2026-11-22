@@ -88,8 +88,8 @@ Every aggregate is `{ identity, metadata, status }` with `identity = { integrati
 | `AppAccountRecord` | `name`                        | empty in core; the record's presence means the account is approved      |
 | `FeedCategory`     | `{ id, name }` (id is a UUID) | —                                                                       |
 
-- The storage key of a record is `JSON.stringify([integration, id])`, produced by `itemKey`, `feedKey` and `accountKey` (three identical functions). Category keys are their `id`.
-- Naming hazard: many parameters called `id` or `feedId` hold this composite key, while `identity.id` is the platform-local ID. Check which one a function expects.
+- A record is addressed by its key: `JSON.stringify([integration, id])`, built by `identityKey` and exposed as three branded string types, `ItemKey`, `FeedKey` and `AccountKey`, each minted only by `itemKey`, `feedKey` or `accountKey` (and their schemas `itemKeySchema` and so on). A plain string, a platform ID or the wrong kind of key does not type-check where a key is expected. Category keys are their plain `id`.
+- Naming: `key` always means one of these composite keys; `id` means a platform-local ID (`identity.id`), a category ID, or a render ID on a view model or control (`ItemCardViewModel.id`, `ActionControl.id`). `Library`, `RecordUpdates`, the storage accesses and the queries (`itemByKey`, `feedByKey`, `accountByKey`) all take keys.
 - Item states are mutually exclusive. Unwatched means unlabeled only; it excludes Watch Later.
 - Category names are trimmed and case-insensitively unique; "Unassigned" is reserved. Removing a category sets its feeds' `categoryId` to null in the same transaction.
 - Schemas are Zod Mini `looseObject`s defined beside their models; TypeScript types are inferred from them. Unknown extension fields are preserved, which is how integrations keep their own fields on core records.
@@ -114,13 +114,13 @@ Record migration infrastructure is kept on purpose, with no migration registered
 Mutations go through one path:
 
 - `LibraryWriter.update(reconcile)` runs `reconcile(records: RecordUpdates)` inside a single write transaction.
-- `RecordUpdates` offers `item`, `feed`, `account` and `category`, each taking a key (or identity for accounts) and a `previous => next` callback, and rejecting a changed identity. It also offers `feeds()`, `categories()`, `accounts()` reads and `feedMetadata(feed, fetchedAt, onlyMissing)`, which only overwrites older feed metadata.
+- `RecordUpdates` offers `item`, `feed`, `account` and `category`, each taking a key and a `previous => next` callback, and rejecting a changed identity. It also offers `feeds()`, `categories()`, `accounts()` reads and `feedMetadata(feed, fetchedAt, onlyMissing)`, which only overwrites older feed metadata.
 - Finish all network requests before calling `update`. Callbacks must not await network or timers, or the IndexedDB transaction auto-commits.
 - Reads used for decisions before a fetch can be stale by the time of the write, so revision and cursor assumptions are re-validated inside the transaction.
 
 Reading:
 
-- `Library` (`src/data/library/library.ts`) gives `ready()`, synchronous `item(key)`, `feed(key)`, `account(identity)` from memory, and `update`. Integrations receive it through `IntegrationDefinition.create(library)`.
+- `Library` (`src/data/library/library.ts`) gives `ready()`, synchronous `item(key)`, `feed(key)`, `account(key)` from memory, and `update`. Integrations receive it through `IntegrationDefinition.create(library)`.
 - `createLibraryState` subscribes to committed updates, loads one snapshot, then applies consecutive deltas in memory. A revision gap or an invalidation triggers a fresh snapshot. Unchanged records keep their object identity.
 - `app/services/storage/connection.ts` holds the one storage connection. `notifications.ts` fans committed updates out locally and over `BroadcastChannel("qube:commits")`; incoming messages are schema-validated. A revision check every 60 s and on tab visibility recovers missed messages by publishing `null`, which means "reload a snapshot".
 - `createLibraryService` (`app/services/library/state.svelte.ts`) holds the collections in `$state.raw` and projects each record to an `ItemView` or `FeedView` through the integration registry, caching per record object in a `WeakMap`.
@@ -131,7 +131,7 @@ Naming: a View is an integration-neutral projection of a record; a ViewModel des
 
 - Control descriptors (`contracts/controls.ts`): `ActionControl`, `TextControl`, `InputControl`, `ToggleControl`, grouped into `ControlGroup { id, title?, controls, error? }`. Header, sidebar and queue header are all lists of these; the UI renders them generically, so integrations add buttons without touching UI code. `action(id, label, run, available, selected)` builds an action.
 - Integration contract (`contracts/integration.ts`): `IntegrationDefinition { snapshotValidator, recordMigration?, library: LibraryProvider, create(library) }`. The runtime provides `id`, `controls()`, `feedControls(identity)`, `openFeed(identity | null)`, `needsMetadata(record)`, `loadMetadata(record)`, `start()`, `dispose()`. `LibraryProvider` provides `projectItem(record)` and `feedLoadState(record)`.
-- Views (`contracts/library.ts`): `ItemView { identity, metadata { title, url, thumbnailUrl, publishedAt }, status, feeds [{ id: feedKey, name }], sortTime, playback }` and `FeedView { identity, metadata, status { followed, priority, categoryId, itemsLoadState } }`.
+- Views (`contracts/library.ts`): `ItemView { identity, metadata { title, url, thumbnailUrl, publishedAt }, status, feeds [{ key: FeedKey, name }], sortTime, playback }` and `FeedView { identity, metadata, status { followed, priority, categoryId, itemsLoadState } }`.
 - Jobs: `services/jobs/state.svelte.ts` is a global reactive map shown in the header's right column. `setJob(id, job | null)` sets one directly; `createJobControl(id)` adds phases (idle, running, disposed), an optional Stop, and `shouldStop()`. IDs in use: `library`, `backup`, `details`, `export`, `restore`, `backup-recovery`, `bilibili`, `feed:<feedKey>`.
 - `runExclusive(name, op, locks, skipIfBusy)` wraps a Web Lock so an operation runs in one tab at a time.
 - Controls: `items` (single and bulk state changes), `feeds` (priority, category), `categories` (create, rename, remove; two instances, one for the queue header and one for the sidebar), `metadata` (serialized, deduplicated detail loading), `backup`, `export`, `restore` (shared by file restore and folder recovery).
@@ -202,7 +202,7 @@ Validation style is mixed: video details, followings and history rows use Zod sc
 - Creator feed: `identity.id` is the MID. Status adds optional `uploads { revision, fetchedAt, headIds, history { pageSize, nextPage, total, seenIds } }`.
 - Account: `identity.id` is the MID. Status adds optional `revision`, `followings { feedIds, fetchedAt }`, `history { latestViewedAt, cursor, seenCursors, pages, stopReason }`, and `dynamics { coverage { startAt, endAt, olderOffset }, pending }`.
 - These extensions are optional when persisted. Read them through `normalizeFeedStatus` and `normalizeAccountStatus`, which supply defaults without changing the stored shape. `asBilibiliVideoRecord` narrows an item with a shallow check.
-- `feedIds`, `headIds` and `seenIds` hold composite keys, not raw platform IDs.
+- `feedIds` holds `FeedKey`s and `headIds` and `seenIds` hold `ItemKey`s, typed that way by their schemas. The field names still say "Ids" because renaming them would change the persisted shape. `videoKey(bvid)` and `bilibiliAccountKey(mid)` build keys from platform IDs.
 - Transient inputs, never persisted: `VideoSnapshot` (one observation of a video, with `creatorsComplete` and `partsComplete` flags), `PlaybackUpdate`, `HistoryVideoUpdate`, `FeedVideoBatch`.
 
 ### Reconciliation rules
@@ -267,7 +267,6 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
 
 - Module-level singletons (`jobs`, the storage connection and its migration config, the notification channel) sit outside the composition root.
-- Composite keys and platform IDs are both plain strings and both often named `id`.
 - The four collections are enumerated by hand in roughly ten modules.
 - Controls repeat the same busy flag, error message and getter boilerplate.
 - State is often a combination of flags with more than one owner (for example backup busy and error in both the service and the control; Bilibili `busy` + `pending` + `pendingMode` + `error`). New state should be one typed union with one owner.

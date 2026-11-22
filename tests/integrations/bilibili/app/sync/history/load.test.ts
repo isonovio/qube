@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { accountKey } from "#src/data/models/account.ts";
 import { loadAllHistory } from "#integrations/bilibili/app/sync/history/load-all.ts";
 import { refreshHistory } from "#integrations/bilibili/app/sync/history/refresh.ts";
 import { accountLibrary, seedAccount } from "#tests/integrations/bilibili/library.ts";
@@ -265,7 +266,10 @@ test("older-history requests reject another account's cursor before fetching his
         requested.push(String(input));
         return Response.json(nav);
     });
-    await assert.rejects(loadHistory(state.store, { mode: "older", previous: { identity: { integration: "bilibili", id: "2" }, status: state.current() } }), /account changed/);
+    await assert.rejects(
+        loadHistory(state.store, { mode: "older", previous: { key: accountKey({ integration: "bilibili", id: "2" }), status: state.current() } }),
+        /account changed/,
+    );
     assert.equal(requested.length, 1);
     assert.ok(requested[0]!.endsWith("/nav"));
 });

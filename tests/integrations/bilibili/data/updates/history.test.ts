@@ -8,6 +8,7 @@ import { deleteDB } from "idb";
 import type { Storage } from "#src/data/library/access.ts";
 import { approveAccount } from "#src/data/library/updates/account.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";
+import { accountKey } from "#src/data/models/account.ts";
 import { itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
@@ -44,7 +45,7 @@ async function applyPage(storage: Storage, accountId: string, page: HistoryPage,
     const next = nextAccountStatus(previous ?? initial, page, restart);
     await applyVideoUpdates(
         await testLibrary(storage),
-        { integration: "bilibili", id: accountId },
+        accountKey({ integration: "bilibili", id: accountId }),
         next,
         page.records.map((row) => historyVideoUpdate(row, fetchedAt)),
     );
@@ -233,6 +234,6 @@ test("invalid incoming snapshots roll back earlier history writes and the accoun
         source,
         true,
     );
-    await assert.rejects(applyVideoUpdates(await testLibrary(storage), { integration: "bilibili", id: "1" }, next, [...updates, invalid]), /Invalid video snapshot/);
+    await assert.rejects(applyVideoUpdates(await testLibrary(storage), accountKey({ integration: "bilibili", id: "1" }), next, [...updates, invalid]), /Invalid video snapshot/);
     assert.deepEqual(await Promise.all([db.getAll("itemRecords"), db.getAll("feedRecords"), db.getAll("accountRecords")]), before);
 });

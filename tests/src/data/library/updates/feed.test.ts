@@ -74,7 +74,7 @@ test("repeated saves deduplicate feeds and preserve feed preferences", async (co
     };
     await db.put("feedRecords", { ...(await db.get("feedRecords", feedId))!, status: extended }, feedId);
     await setFeedPreferences(testWriter(createStorage(db)), {
-        feedId,
+        key: feedId,
         followed: true,
         priority: 2,
         categoryId: "coding",
@@ -93,7 +93,7 @@ test("repeated saves deduplicate feeds and preserve feed preferences", async (co
     assert.equal(await db.count("itemRecords"), 1);
     await assert.rejects(
         setFeedPreferences(testWriter(createStorage(db)), {
-            feedId,
+            key: feedId,
             followed: true,
             priority: 0,
             categoryId: null,
@@ -122,9 +122,9 @@ test("partial preference edits preserve concurrent follow changes and preserve c
     await seedItemAndFeeds(await testLibrary(storage), first);
     const feedId = feedKey(first.feeds[0]!.identity);
     await Promise.all([
-        setFeedPreferences(testWriter(storage), { feedId, followed: true }),
+        setFeedPreferences(testWriter(storage), { key: feedId, followed: true }),
         setFeedPreferences(testWriter(storage), {
-            feedId,
+            key: feedId,
             priority: 3,
             categoryId: "coding",
         }),
@@ -135,15 +135,15 @@ test("partial preference edits preserve concurrent follow changes and preserve c
         priority: 3,
         categoryId: "coding",
     });
-    await setFeedPreferences(testWriter(storage), { feedId, priority: null });
+    await setFeedPreferences(testWriter(storage), { key: feedId, priority: null });
     assert.deepEqual((await db.get("feedRecords", feedId))?.status, {
         metadataFetchedAt: 200,
         followed: true,
         priority: null,
         categoryId: "coding",
     });
-    await assert.rejects(setFeedPreferences(testWriter(storage), { feedId, priority: 1.5 }), /positive integer/);
-    await assert.rejects(setFeedPreferences(testWriter(storage), { feedId, priority: 8 }), /1 to 7/);
+    await assert.rejects(setFeedPreferences(testWriter(storage), { key: feedId, priority: 1.5 }), /positive integer/);
+    await assert.rejects(setFeedPreferences(testWriter(storage), { key: feedId, priority: 8 }), /1 to 7/);
 });
 
 test("saved creators retain metadata and status across reopen", async (context) => {
@@ -153,7 +153,7 @@ test("saved creators retain metadata and status across reopen", async (context) 
     const feed = source.feeds[0]!;
     const key = feedKey(feed.identity);
     await seedItemAndFeeds(await testLibrary(storage), source);
-    await setFeedPreferences(testWriter(storage), { feedId: key, priority: 2, categoryId: "coding" });
+    await setFeedPreferences(testWriter(storage), { key, priority: 2, categoryId: "coding" });
     const name = db.name;
     db.close();
     const reopened = await openLibrary(name);
@@ -178,7 +178,7 @@ test("identical local feed ids from different integrations remain isolated", asy
     await seedItemAndFeeds(await testLibrary(storage), second);
     const firstKey = feedKey(first.feeds[0]!.identity);
     const secondKey = feedKey(second.feeds[0]!.identity);
-    await setFeedPreferences(testWriter(storage), { feedId: firstKey, followed: true, priority: 7 });
+    await setFeedPreferences(testWriter(storage), { key: firstKey, followed: true, priority: 7 });
     assert.equal((await db.get("feedRecords", secondKey))?.status.followed, false);
     assert.equal((await db.get("feedRecords", secondKey))?.status.priority, null);
     assert.equal(await db.count("feedRecords"), 2);

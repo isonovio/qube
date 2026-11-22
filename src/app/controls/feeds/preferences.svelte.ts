@@ -1,18 +1,19 @@
 import type { FeedPreferences } from "#src/app/contracts/feed-preferences.ts";
 import { setFeedPreferences } from "#src/data/library/updates/feed.ts";
 import type { LibraryWriter } from "#src/data/library/updates/records.ts";
+import type { FeedKey } from "#src/data/models/feed.ts";
 
 export function createFeedControls(library: LibraryWriter): FeedPreferences {
     let savingPriority = $state(false);
     let savingCategory = $state(false);
     let error = $state("");
-    async function assignPriority(feedId: string, priority: number | null): Promise<void> {
+    async function assignPriority(key: FeedKey, priority: number | null): Promise<void> {
         if (savingPriority) return;
         savingPriority = true;
         error = "";
         try {
             await setFeedPreferences(library, {
-                feedId,
+                key,
                 priority,
             });
         } catch (cause) {
@@ -22,13 +23,13 @@ export function createFeedControls(library: LibraryWriter): FeedPreferences {
         }
     }
 
-    async function assignCategory(feedId: string, categoryId: string | null): Promise<void> {
+    async function assignCategory(key: FeedKey, categoryId: string | null): Promise<void> {
         if (savingCategory) return;
         savingCategory = true;
         error = "";
         try {
             await setFeedPreferences(library, {
-                feedId,
+                key,
                 categoryId,
             });
         } catch (cause) {

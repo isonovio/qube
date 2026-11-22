@@ -1,3 +1,4 @@
+import { accountKey } from "#src/data/models/account.ts";
 import { testLibrary } from "#tests/src/data/library/fixtures.ts";
 export { testLibrary } from "#tests/src/data/library/fixtures.ts";
 import "fake-indexeddb/auto";
@@ -14,7 +15,7 @@ import { type BilibiliAccountStatus, normalizeAccountStatus } from "#integration
 import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
 
 export async function readAccountStatus(storage: Storage, identity: { integration: string; id: string }): Promise<BilibiliAccountStatus | null> {
-    return accountStatus(await testLibrary(storage), identity);
+    return accountStatus(await testLibrary(storage), accountKey(identity));
 }
 export async function accountLibrary(fields: Partial<BilibiliAccountStatus> = {}, known = true) {
     const db = await openLibrary(`workflow-${crypto.randomUUID()}`);
@@ -32,11 +33,11 @@ export async function accountLibrary(fields: Partial<BilibiliAccountStatus> = {}
     storage.subscribe(() => {
         writes++;
     });
-    return { store, current: () => accountStatus(store, { integration: "bilibili", id: "1" })!, writes: () => writes };
+    return { store, current: () => accountStatus(store, accountKey({ integration: "bilibili", id: "1" }))!, writes: () => writes };
 }
 
 export async function seedAccount(library: Library, identity: { integration: string; id: string }, status: BilibiliAccountStatus, _updates: unknown[]): Promise<void> {
     await library.update(async (records) => {
-        await records.account(identity, (record) => ({ ...record!, status }));
+        await records.account(accountKey(identity), (record) => ({ ...record!, status }));
     });
 }

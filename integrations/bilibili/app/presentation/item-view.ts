@@ -18,7 +18,7 @@ export function itemView(record: BilibiliVideoRecord): ItemView {
             publishedAt: metadata.publishedAt,
         },
         status: { state: status.state },
-        feeds: metadata.creators.map((creator) => ({ id: feedKey(creator.identity), name: creator.metadata.name })),
+        feeds: metadata.creators.map((creator) => ({ key: feedKey(creator.identity), name: creator.metadata.name })),
         sortTime: times.length ? Math.max(...times) : null,
         playback: videoProgress(metadata, status),
     };

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { deleteDB } from "idb";
 
-import { accountByIdentity } from "#src/data/library/queries/accounts.ts";
+import { accountByKey } from "#src/data/library/queries/accounts.ts";
 import { approveAccount } from "#src/data/library/updates/account.ts";
 import { accountKey } from "#src/data/models/account.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
@@ -23,10 +23,10 @@ test("known accounts persist independently across accounts and integrations", as
     const first = { integration: "bilibili", id: "1" };
     const second = { integration: "bilibili", id: "2" };
     const other = { integration: "other", id: "1" };
-    assert.equal(accountByIdentity(await storage.snapshot(), first), null);
+    assert.equal(accountByKey(await storage.snapshot(), accountKey(first)), null);
     const approved = await approveAccount(await testLibrary(storage), first, "First");
-    assert.equal(accountByIdentity(await storage.snapshot(), second), null);
-    assert.equal(accountByIdentity(await storage.snapshot(), other), null);
+    assert.equal(accountByKey(await storage.snapshot(), accountKey(second)), null);
+    assert.equal(accountByKey(await storage.snapshot(), accountKey(other)), null);
     await approveAccount(await testLibrary(storage), second, "Second");
     await approveAccount(await testLibrary(storage), other, null);
     const renamed = await approveAccount(await testLibrary(storage), first, "Renamed");
@@ -35,7 +35,7 @@ test("known accounts persist independently across accounts and integrations", as
     const reopened = await openLibrary(name);
     context.after(() => reopened.close());
     assert.equal(await reopened.count("accountRecords"), 3);
-    for (const identity of [first, second, other]) assert.notEqual(accountByIdentity(await createStorage(reopened).snapshot(), identity), null);
+    for (const identity of [first, second, other]) assert.notEqual(accountByKey(await createStorage(reopened).snapshot(), accountKey(identity)), null);
     assert.equal((await reopened.get("accountRecords", accountKey(first)))?.metadata.name, "Renamed");
 });
 

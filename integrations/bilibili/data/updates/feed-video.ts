@@ -1,5 +1,6 @@
 import type { LibraryWriter } from "#src/data/library/updates/records.ts";
-import { feedKey } from "#src/data/models/feed.ts";
+import { type FeedKey, feedKey } from "#src/data/models/feed.ts";
+import type { ItemKey } from "#src/data/models/item.ts";
 import type { BilibiliUpStatus } from "#integrations/bilibili/data/models/feed.ts";
 import { normalizeFeedStatus } from "#integrations/bilibili/data/models/feed.ts";
 import type { FeedVideoBatch } from "#integrations/bilibili/data/models/feed-video-batch.ts";
@@ -7,9 +8,9 @@ import { videoKey } from "#integrations/bilibili/data/models/video.ts";
 
 import { writeVideoSnapshot } from "./item.ts";
 
-export async function applyFeedVideos(library: LibraryWriter, feedId: string, revision: number, page: FeedVideoBatch, refresh?: { headIds: string[] | null }): Promise<void> {
+export async function applyFeedVideos(library: LibraryWriter, key: FeedKey, revision: number, page: FeedVideoBatch, refresh?: { headIds: ItemKey[] | null }): Promise<void> {
     await library.update(async (records) => {
-        await records.feed(feedId, async (record) => {
+        await records.feed(key, async (record) => {
             const status = record ? normalizeFeedStatus(record.status) : undefined;
             if (!status?.followed) throw new Error("This feed is no longer followed.");
             if (status.uploads.revision !== revision) throw new Error("Feed videos changed during loading. Try again.");
@@ -24,7 +25,7 @@ export async function applyFeedVideos(library: LibraryWriter, feedId: string, re
             const seenIds = new Set(previous?.seenIds ?? []);
             for (const snapshot of page.videos) {
                 if (seenIds.has(videoKey(snapshot.bvid))) throw new Error("The upload list shifted or repeated. Load latest videos to restart pagination.");
-                if (!snapshot.creators.some((creator) => feedKey(creator.identity) === feedId)) throw new Error("Video does not belong to this feed.");
+                if (!snapshot.creators.some((creator) => feedKey(creator.identity) === key)) throw new Error("Video does not belong to this feed.");
                 seenIds.add(videoKey(snapshot.bvid));
             }
             const next: BilibiliUpStatus = {

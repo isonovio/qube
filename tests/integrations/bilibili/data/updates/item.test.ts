@@ -7,7 +7,7 @@ import { deleteDB } from "idb";
 
 import { setItemState, setItemStates } from "#src/data/library/updates/item.ts";
 import { feedKey } from "#src/data/models/feed.ts";
-import { itemKey } from "#src/data/models/item.ts";
+import { type ItemKey, itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
 import { createStorage } from "#src/data/storage/indexeddb/storage.ts";
 import { videoKey } from "#integrations/bilibili/data/models/video.ts";
@@ -187,7 +187,7 @@ test("concurrent state changes are exclusive and preserve current status extensi
         ...first.status,
         state: "unwatched",
     });
-    await assert.rejects(setItemState(testWriter(createStorage(db)), "missing", "watched"), /not saved/);
+    await assert.rejects(setItemState(testWriter(createStorage(db)), "missing" as ItemKey, "watched"), /not saved/);
 });
 test("each state replaces the prior choice and persists without losing playback evidence", async (context) => {
     const db = await database(context);
@@ -254,7 +254,7 @@ test("a missing item rolls back the entire bulk status change", async (context) 
     const storage = createStorage(db);
     const first = update();
     await seedItemAndFeeds(await testLibrary(storage), first);
-    await assert.rejects(setItemStates(testWriter(storage), [itemKey(first.identity), "missing"], "watched"), /not saved/);
+    await assert.rejects(setItemStates(testWriter(storage), [itemKey(first.identity), "missing" as ItemKey], "watched"), /not saved/);
     assert.deepEqual((await db.get("itemRecords", itemKey(first.identity)))?.status, first.status);
 });
 test("first complete details preserve a watched choice made while metadata was incomplete", async (context) => {

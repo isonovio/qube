@@ -1,8 +1,8 @@
-import type { AppItemRecord } from "#src/data/models/item.ts";
+import type { AppItemRecord, ItemKey } from "#src/data/models/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 
 export function createMetadataQueue(load: (record: Pick<AppItemRecord, "identity">) => Promise<void>): (record: Pick<AppItemRecord, "identity">, retry?: boolean) => Promise<void> {
-    const requests = new Map<string, Promise<void>>();
+    const requests = new Map<ItemKey, Promise<void>>();
     let tail = Promise.resolve();
     return (record, retry = false) => {
         if (!retry && requests.has(itemKey(record.identity))) return requests.get(itemKey(record.identity))!;

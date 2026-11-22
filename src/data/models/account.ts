@@ -1,11 +1,14 @@
 import * as z from "zod/mini";
 
-import { type Identity, identitySchema } from "./identity.ts";
+import { type Identity, identityKey, identitySchema } from "./identity.ts";
 
 export type AccountIdentity = Identity;
 
-export function accountKey(identity: AccountIdentity): string {
-    return JSON.stringify([identity.integration, identity.id]);
+export const accountKeySchema = z.string().check(z.minLength(1)).brand<"AccountKey">();
+export type AccountKey = z.infer<typeof accountKeySchema>;
+
+export function accountKey(identity: AccountIdentity): AccountKey {
+    return identityKey(identity) as AccountKey;
 }
 
 export const accountMetadataSchema = z.looseObject({ name: z.nullable(z.string()) });

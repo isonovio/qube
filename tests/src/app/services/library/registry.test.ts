@@ -7,7 +7,7 @@ import { deleteDB } from "idb";
 
 import type { LibraryProvider } from "#src/app/contracts/library-provider.ts";
 import { createLibraryRegistry } from "#src/app/services/library/registry.ts";
-import { itemById } from "#src/data/library/queries/items.ts";
+import { itemByKey } from "#src/data/library/queries/items.ts";
 import { setItemState } from "#src/data/library/updates/item.ts";
 import { itemKey } from "#src/data/models/item.ts";
 import { openLibrary } from "#src/data/storage/indexeddb/open.ts";
@@ -65,7 +65,7 @@ test("an integration can compute the common contract from a different stored sha
         assert.equal(view!.playback.segments[0]!.watched, 30);
         assert.equal("summary" in view!, false);
         await setItemState(testWriter(storage), itemKey(source.identity), "watched");
-        assert.deepEqual(itemById(await storage.snapshot(), itemKey(source.identity)), { ...source, status: { ...source.status, state: "watched" } });
+        assert.deepEqual(itemByKey(await storage.snapshot(), itemKey(source.identity)), { ...source, status: { ...source.status, state: "watched" } });
         const [updated] = (await storage.snapshot()).items.map((record) => registry.projectItem(record));
         assert.equal(updated!.status.state, "watched");
         assert.equal(updated!.playback.segments[0]!.watched, 30);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { emptyLibrary } from "#src/data/library/collections.ts";
-import { createFeedStatus, feedKey } from "#src/data/models/feed.ts";
+import { createFeedStatus, type FeedKey, feedKey } from "#src/data/models/feed.ts";
 import { createSnapshot } from "#src/data/snapshot/arithmetic/snapshot.ts";
 import { snapshotRecords } from "#src/data/snapshot/library/capture.ts";
 import { prepareRestore } from "#src/data/snapshot/library/prepare.ts";
@@ -72,7 +72,7 @@ test("Bilibili restore rejects malformed source fields and broken references", (
         ],
         [
             (library) => {
-                library.accounts[0]!.status.followings.feedIds = ["unknown"];
+                library.accounts[0]!.status.followings.feedIds = ["unknown" as FeedKey];
             },
             /Missing Bilibili followed feed/,
         ],

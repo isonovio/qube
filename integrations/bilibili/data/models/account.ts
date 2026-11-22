@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 
-import type { AccountIdentity, AccountStatus } from "#src/data/models/account.ts";
+import { type AccountIdentity, type AccountKey, accountKey, type AccountStatus } from "#src/data/models/account.ts";
+import { feedKeySchema } from "#src/data/models/feed.ts";
 
 import { historyCursorSchema } from "./history-cursor.ts";
 import { count, strings, time } from "./schema.ts";
@@ -8,7 +9,10 @@ import { count, strings, time } from "./schema.ts";
 export function accountIdentity(id: string): AccountIdentity {
     return { integration: "bilibili", id };
 }
-export const followingsStatusSchema = z.looseObject({ feedIds: strings, fetchedAt: time });
+export function bilibiliAccountKey(id: string): AccountKey {
+    return accountKey(accountIdentity(id));
+}
+export const followingsStatusSchema = z.looseObject({ feedIds: z.array(feedKeySchema), fetchedAt: time });
 export type FollowingsStatus = z.infer<typeof followingsStatusSchema>;
 export const historyStatusSchema = z.looseObject({ latestViewedAt: time, cursor: z.nullable(historyCursorSchema), seenCursors: strings, pages: count, stopReason: z.string() });
 export type HistoryStatus = z.infer<typeof historyStatusSchema>;

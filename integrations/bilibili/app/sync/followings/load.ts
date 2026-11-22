@@ -1,10 +1,10 @@
 import type { Library } from "#src/data/library/library.ts";
-import { feedKey } from "#src/data/models/feed.ts";
+import { type FeedKey, feedKey } from "#src/data/models/feed.ts";
 import { fetchFollowedFeedPage } from "#integrations/bilibili/api/adapters/followings/page.ts";
 import { fetchAccount } from "#integrations/bilibili/api/endpoints/account.ts";
 import { type BilibiliSession } from "#integrations/bilibili/api/endpoints/session.ts";
 import { UnknownAccountError } from "#integrations/bilibili/app/accounts/unknown-account.ts";
-import { accountIdentity } from "#integrations/bilibili/data/models/account.ts";
+import { bilibiliAccountKey } from "#integrations/bilibili/data/models/account.ts";
 import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
 import { accountStatus } from "#integrations/bilibili/data/queries/account.ts";
 import { applyFollowedFeeds } from "#integrations/bilibili/data/updates/followings.ts";
@@ -17,13 +17,13 @@ export async function loadFollowings(
 ): Promise<{ account: BilibiliSession; count: number } | null> {
     await library.ready();
     const account = await fetchAccount();
-    const previous = accountStatus(library, accountIdentity(account.id));
+    const previous = accountStatus(library, bilibiliAccountKey(account.id));
     if (!previous) throw new UnknownAccountError(account);
     const fetchedAt = Date.now();
     if (previous.followings.fetchedAt !== null && fetchedAt - previous.followings.fetchedAt < maxAge) {
         return { account, count: previous.followings.feedIds.length };
     }
-    const feeds = new Map<string, BilibiliCreator>();
+    const feeds = new Map<FeedKey, BilibiliCreator>();
     let total: number | undefined;
     for (let page = 1; ; page++) {
         if (shouldStop()) return null;
@@ -46,7 +46,7 @@ export async function loadFollowings(
     }
     await applyFollowedFeeds(
         library,
-        accountIdentity(account.id),
+        bilibiliAccountKey(account.id),
         {
             ...previous,
             revision: previous.revision + 1,
