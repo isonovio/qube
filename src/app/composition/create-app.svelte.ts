@@ -1,3 +1,5 @@
+import { createRestoreControl } from "../controls/restore/control.svelte.ts";
+import { prepareSnapshotRestore } from "../services/restore/snapshot.ts";
 import { createExportControl } from "../controls/export/control.svelte.ts";
 import { createSnapshotExport } from "../services/export/snapshot.ts";
 import { snapshotGroup } from "../presentation/header/snapshot.ts";
@@ -29,6 +31,15 @@ export function createApp(): DashboardController {
     const metadata = createMetadataControl(library.data, registry, integrations);
     const backup = createBackupControl();
     const snapshotExport = createExportControl(async () => createSnapshotExport(await libraryStorage()));
+    const snapshotRestore = createRestoreControl(
+        async (file) =>
+            prepareSnapshotRestore(
+                file,
+                await libraryStorage(),
+                integrationDefinitions.map((definition) => definition.snapshotValidator),
+            ),
+        () => window.location.reload(),
+    );
     const queueCategories = createCategoryControl(
         library.data,
         () => library.categories,
@@ -61,7 +72,7 @@ export function createApp(): DashboardController {
                     ],
                 },
                 backupGroup(backup),
-                snapshotGroup(snapshotExport),
+                snapshotGroup(snapshotExport, snapshotRestore),
                 ...integrations.flatMap((runtime) => runtime.controls()),
             ];
         },
@@ -84,6 +95,7 @@ export function createApp(): DashboardController {
             queue.dispose();
             backup.dispose();
             snapshotExport.dispose();
+            snapshotRestore.dispose();
             library.dispose();
             stopNotifications?.();
         },

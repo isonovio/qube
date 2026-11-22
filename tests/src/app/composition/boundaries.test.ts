@@ -25,7 +25,7 @@ test("data, UI, and integration dependencies respect their architectural boundar
                 );
             if (file.startsWith("app/services/") || file.startsWith("app/controls/"))
                 assert.ok(!target.startsWith("src/app/presentation/") && !target.startsWith("src/app/composition/"), `${file} imports a higher app layer: ${target}`);
-            if (file.startsWith("app/services/export/") || file.startsWith("app/controls/export/"))
+            if (["app/services/export/", "app/controls/export/", "app/services/restore/", "app/controls/restore/"].some((prefix) => file.startsWith(prefix)))
                 assert.ok(!target.startsWith("src/app/services/backup/") && !target.startsWith("src/app/controls/backup/"), `${file} depends on automatic backup: ${target}`);
             if (file.startsWith("app/services/library/queries/") || file.startsWith("app/services/library/filters/"))
                 assert.ok(

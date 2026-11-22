@@ -1,5 +1,14 @@
 # Qube — AI context
 
+## Single-file restore — checkpoint 5 (2026-11-21)
+
+- The user verified standalone export; its verification item has been removed from TODO.md.
+- Snapshot now offers Restore snapshot. The generic filesystem file picker uses a transient native file input, cleans it up on selection/cancellation, and returns a File or null. It does not interpret snapshots or request a backup-folder connection.
+- `app/services/restore/snapshot.ts` decodes and validates the selected compressed file, then returns preview counts/date and a restore capability holding the decoded snapshot privately. Preview performs no persistence writes; restore revalidates and invokes the shared atomic replacement path with the captured storage session.
+- The independent RestoreControl owns selection/validation/apply state and jobs. Header presentation displays filename, date and item/feed/account/category counts, with Replace library and Cancel actions. Replace library requires explicit native confirmation explaining whole-library replacement rather than merging. Picking another file clears the previous candidate; cancellation and failures do not write. Commit failures retain the candidate for retry.
+- On successful commit, composition reloads the dashboard to initialize fresh storage/library/integration sessions. Other open dashboards are write-fenced by checkpoint 3 and the confirmation tells the user to reload them. Automatic backup configuration remains untouched; normal replacement notification invalidates its queue as previously implemented. Folder recovery and connecting a new chain remain checkpoint 6.
+- All 261 tests and type checking pass, including export-to-restore roundtrip, preview without writes, malformed input, cancellation/confirmation, failure retry and reload only after commit. Formatting and production build are checked. Real-browser restore behavior is pending in TODO.md; no actual user library was restored by these tests.
+
 ## Standalone snapshot export — checkpoint 4 (2026-11-21)
 
 - The Snapshot header group exposes Export snapshot through an independent ExportControl. The control owns busy/error/message state and a visible export job, guards duplicate requests, supports retry, and suppresses downloads after disposal. No UI component contains export logic.
