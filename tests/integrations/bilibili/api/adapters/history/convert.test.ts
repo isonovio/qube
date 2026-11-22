@@ -16,8 +16,6 @@ const row: HistoryRecord = {
     positionSeconds: 60,
     durationSeconds: 60,
     completionReported: true,
-    progress: 1,
-    publishedAt: null,
 };
 test("history contributes typed playback fields without retaining rows or promoting unverified completion", () => {
     const item = reconcileVideoMetadata(null, snapshot());

@@ -1,8 +1,8 @@
 import type { FeedPreferences } from "../../contracts/feed-preferences.ts";
 import { setFeedPreferences } from "../../../data/library/updates/feed.ts";
-import { libraryStorage } from "../../services/storage/connection.ts";
+import type { LibraryWriter } from "../../../data/library/updates/records.ts";
 
-export function createFeedControls(): FeedPreferences {
+export function createFeedControls(library: LibraryWriter): FeedPreferences {
     let savingPriority = $state(false);
     let savingCategory = $state(false);
     let error = $state("");
@@ -11,7 +11,7 @@ export function createFeedControls(): FeedPreferences {
         savingPriority = true;
         error = "";
         try {
-            await setFeedPreferences(await libraryStorage(), {
+            await setFeedPreferences(library, {
                 feedId,
                 priority,
             });
@@ -27,7 +27,7 @@ export function createFeedControls(): FeedPreferences {
         savingCategory = true;
         error = "";
         try {
-            await setFeedPreferences(await libraryStorage(), {
+            await setFeedPreferences(library, {
                 feedId,
                 categoryId,
             });

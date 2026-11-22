@@ -1,3 +1,7 @@
+import { setItemStates } from "../../../../src/data/library/updates/item.ts";
+import { addCategory, removeCategory } from "../../../../src/data/library/updates/category.ts";
+import { setFeedPreferences } from "../../../../src/data/library/updates/feed.ts";
+import type { CommittedUpdate } from "../../../../src/data/library/changes.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
@@ -94,4 +98,55 @@ test("reconciliation failures roll back records, cursor state and notifications 
         /changed item identity/,
     );
     assert.equal(notifications, 0);
+});
+
+test("category identity protection rolls back earlier writes and publishes no partial update", async (context) => {
+    const { storage, db } = await fixture(context);
+    const library = await testLibrary(storage);
+    let commits = 0;
+    storage.subscribe(() => commits++);
+    await assert.rejects(
+        library.update(async (records) => {
+            await records.category("first", () => ({ id: "first", name: "First" }));
+            await records.category("second", () => ({ id: "other", name: "Wrong" }));
+        }),
+        /changed category identity/,
+    );
+    assert.equal(await db.count("categories"), 0);
+    assert.equal(commits, 0);
+    await library.update(async (records) => {
+        await records.category("first", () => ({ id: "first", name: "First" }));
+        assert.deepEqual(await records.categories(), [{ id: "first", name: "First" }]);
+    });
+    assert.equal(commits, 1);
+});
+
+test("core actions use one committed writer path for memory and backup subscribers", async (context) => {
+    const { storage } = await fixture(context);
+    const library = await testLibrary(storage);
+    const item = itemRecord();
+    const identity = { integration: "example", id: "creator" };
+    await library.update(async (records) => {
+        await records.item(itemKey(item.identity), () => item);
+        await records.feedMetadata({ identity, metadata: { name: "Creator", url: "", thumbnailUrl: null } }, 1000);
+    });
+    const category = await addCategory(library, "News");
+    await setFeedPreferences(library, { feedId: feedKey(identity), categoryId: category.id, priority: 3 });
+    const commits: CommittedUpdate[] = [];
+    storage.subscribe((update) => commits.push(update));
+    await setItemStates(library, [itemKey(item.identity), itemKey(item.identity)], "watch_later");
+    await library.ready();
+    assert.equal(library.item(itemKey(item.identity))?.status.state, "watch_later");
+    assert.equal(commits.length, 1);
+    assert.equal(commits[0]!.items.upserts.length, 1);
+    await removeCategory(library, category.id);
+    await library.ready();
+    assert.equal(library.feed(feedKey(identity))?.status.categoryId, null);
+    assert.equal(library.feed(feedKey(identity))?.status.priority, 3);
+    assert.equal(commits.length, 2);
+    assert.deepEqual(commits[1]!.categories.deleted, [category.id]);
+    assert.equal(commits[1]!.feeds.upserts[0]?.status.categoryId, null);
+    await assert.rejects(setItemStates(library, [itemKey(item.identity), "missing"], "watched"), /not saved/);
+    assert.equal(commits.length, 2);
+    assert.equal(library.item(itemKey(item.identity))?.status.state, "watch_later");
 });

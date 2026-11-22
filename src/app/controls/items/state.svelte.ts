@@ -1,9 +1,9 @@
 import type { ItemActions } from "../../contracts/item-actions.ts";
 import type { ItemState } from "../../../data/models/item.ts";
 import { setItemState, setItemStates } from "../../../data/library/updates/item.ts";
-import { libraryStorage } from "../../services/storage/connection.ts";
+import type { LibraryWriter } from "../../../data/library/updates/records.ts";
 
-export function createItemControls(): ItemActions {
+export function createItemControls(library: LibraryWriter): ItemActions {
     let pending = $state<string[]>([]);
     let error = $state("");
     async function changeItem(id: string, operation: () => Promise<unknown>): Promise<void> {
@@ -20,7 +20,7 @@ export function createItemControls(): ItemActions {
     }
 
     async function updateState(id: string, state: ItemState): Promise<void> {
-        await changeItem(id, async () => setItemState(await libraryStorage(), id, state));
+        await changeItem(id, async () => setItemState(library, id, state));
     }
 
     async function updateStateMany(ids: string[], state: ItemState): Promise<void> {
@@ -29,7 +29,7 @@ export function createItemControls(): ItemActions {
         const changedIds = new Set(ids);
         error = "";
         try {
-            await setItemStates(await libraryStorage(), ids, state);
+            await setItemStates(library, ids, state);
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not update selected videos.";
             throw cause;

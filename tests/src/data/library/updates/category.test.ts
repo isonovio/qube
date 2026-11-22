@@ -1,3 +1,4 @@
+import { testWriter } from "../fixtures.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
@@ -22,21 +23,21 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
 }
 test("category assignment is exclusive, rename retains identity, and removal unassigns while retaining preferences", async (context) => {
     const { db, storage, feed } = await setup(context);
-    const first = await addCategory(storage, " Coding ");
-    const second = await addCategory(storage, "Music");
+    const first = await addCategory(testWriter(storage), " Coding ");
+    const second = await addCategory(testWriter(storage), "Music");
     assert.equal(first.name, "Coding");
-    await setFeedPreferences(storage, {
+    await setFeedPreferences(testWriter(storage), {
         feedId: feedKey(feed.identity),
         categoryId: first.id,
         followed: true,
         priority: 3,
     });
-    await setFeedPreferences(storage, {
+    await setFeedPreferences(testWriter(storage), {
         feedId: feedKey(feed.identity),
         categoryId: second.id,
     });
     assert.equal((await db.get("feedRecords", feedKey(feed.identity)))?.status?.categoryId, second.id);
-    await renameCategory(storage, second.id, "Audio");
+    await renameCategory(testWriter(storage), second.id, "Audio");
     assert.deepEqual(sortedCategories(await storage.snapshot()), [{ id: second.id, name: "Audio" }, first]);
     const before = ((await db.get("feedRecords", feedKey(feed.identity)))?.status)!;
     const extended = {
@@ -49,13 +50,13 @@ test("category assignment is exclusive, rename retains identity, and removal una
         },
     };
     await db.put("feedRecords", { ...(await db.get("feedRecords", feedKey(feed.identity)))!, status: extended }, feedKey(feed.identity));
-    await removeCategory(storage, second.id);
+    await removeCategory(testWriter(storage), second.id);
     assert.deepEqual((await db.get("feedRecords", feedKey(feed.identity)))?.status, {
         ...extended,
         categoryId: null,
     });
     assert.deepEqual(sortedCategories(await storage.snapshot()), [first]);
-    await assert.rejects(setFeedPreferences(storage, { feedId: feedKey(feed.identity), categoryId: second.id }), /no longer exists/);
+    await assert.rejects(setFeedPreferences(testWriter(storage), { feedId: feedKey(feed.identity), categoryId: second.id }), /no longer exists/);
     db.close();
     const reopened = await openLibrary(db.name);
     context.after(() => reopened.close());
@@ -64,20 +65,20 @@ test("category assignment is exclusive, rename retains identity, and removal una
 });
 test("blank, reserved and duplicate category names fail; simultaneous create permits only one name", async (context) => {
     const { storage } = await setup(context);
-    await assert.rejects(addCategory(storage, "  "), /Enter/);
-    await assert.rejects(addCategory(storage, "Unassigned"), /reserved/);
-    const results = await Promise.allSettled([addCategory(storage, "News"), addCategory(storage, " news ")]);
+    await assert.rejects(addCategory(testWriter(storage), "  "), /Enter/);
+    await assert.rejects(addCategory(testWriter(storage), "Unassigned"), /reserved/);
+    const results = await Promise.allSettled([addCategory(testWriter(storage), "News"), addCategory(testWriter(storage), " news ")]);
     assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
-    const other = await addCategory(storage, "Other");
-    await assert.rejects(renameCategory(storage, other.id, "NEWS"), /already exists/);
-    await assert.rejects(renameCategory(storage, "missing", "Missing"), /no longer exists/);
+    const other = await addCategory(testWriter(storage), "Other");
+    await assert.rejects(renameCategory(testWriter(storage), other.id, "NEWS"), /already exists/);
+    await assert.rejects(renameCategory(testWriter(storage), "missing", "Missing"), /no longer exists/);
 });
 test("category removal and a concurrent assignment cannot leave a dangling reference", async (context) => {
     const { storage, db, feed } = await setup(context);
-    const category = await addCategory(storage, "News");
+    const category = await addCategory(testWriter(storage), "News");
     const results = await Promise.allSettled([
-        removeCategory(storage, category.id),
-        setFeedPreferences(storage, {
+        removeCategory(testWriter(storage), category.id),
+        setFeedPreferences(testWriter(storage), {
             feedId: feedKey(feed.identity),
             categoryId: category.id,
         }),

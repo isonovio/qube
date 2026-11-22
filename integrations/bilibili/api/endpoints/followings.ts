@@ -1,3 +1,4 @@
+import { followingsSchema } from "../schemas/followings.ts";
 import { request } from "../transport/request.ts";
 import { object } from "../transport/response.ts";
 
@@ -13,15 +14,11 @@ export function normalizeFollowings(payload: unknown): FollowingPage {
     const response = object(payload);
     if (response.code === -101) throw new Error("Sign in to Bilibili, then load followed feeds again.");
     if (response.code !== 0) throw new Error(`Could not load followed feeds (Bilibili code ${response.code ?? "unknown"}).`);
-    const data = object(response.data);
-    if (!Array.isArray(data.list) || typeof data.total !== "number" || !Number.isSafeInteger(data.total) || data.total < 0) {
-        throw new Error("Bilibili returned an incomplete follow list. Saved follows were not changed.");
-    }
-    const feeds = data.list.map((value) => {
-        const row = object(value);
-        if (typeof row.mid !== "number" || !Number.isSafeInteger(row.mid) || row.mid <= 0 || typeof row.uname !== "string" || !row.uname.trim())
-            throw new Error("Bilibili returned an invalid followed creator.");
-        const thumbnail = typeof row.face === "string" && /^(https?:)?\/\//.test(row.face) ? row.face.replace(/^http:/, "https:").replace(/^\/\//, "https://") : null;
+    const parsed = followingsSchema.safeParse(response.data);
+    if (!parsed.success) throw new Error(parsed.error.issues[0]!.message);
+    const data = parsed.data;
+    const feeds = data.list.map((row) => {
+        const thumbnail = row.face !== null && /^(https?:)?\/\//.test(row.face) ? row.face.replace(/^http:/, "https:").replace(/^\/\//, "https://") : null;
         return {
             mid: String(row.mid),
             name: row.uname,

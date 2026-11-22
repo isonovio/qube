@@ -1,3 +1,4 @@
+import { testWriter } from "../../../../src/data/library/fixtures.ts";
 import { testLibrary, readAccountStatus } from "../../library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
@@ -52,7 +53,7 @@ async function setup(context: { after: (callback: () => Promise<void>) => void }
 test("follow memberships combine across accounts and preserve local preferences", async (context) => {
     const { db, storage, save } = await setup(context);
     await save("1", ["10", "20"]);
-    await setFeedPreferences(storage, {
+    await setFeedPreferences(testWriter(storage), {
         feedId: '["bilibili","10"]',
         priority: 3,
         categoryId: "coding",

@@ -1,3 +1,4 @@
+import { testWriter } from "../../../../src/data/library/fixtures.ts";
 import { testLibrary, readAccountStatus } from "../../library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
@@ -28,7 +29,7 @@ test("loading by selected feed identity keeps UI proxies out of persisted snapsh
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feed = initial.creators[0]!;
-    await setFeedPreferences(storage, { feedId: feedKey(feed.identity), followed: true });
+    await setFeedPreferences(testWriter(storage), { feedId: feedKey(feed.identity), followed: true });
     const selectedFeed = new Proxy({ ...feed, metadata: new Proxy(feed.metadata, {}) }, {});
     assert.throws(() => structuredClone(selectedFeed), {
         name: "DataCloneError",
@@ -82,13 +83,13 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feedId = feedKey(initial.creators[0]!.identity);
     await db.put("categories", { id: "Test", name: "Test" });
-    await setFeedPreferences(storage, {
+    await setFeedPreferences(testWriter(storage), {
         feedId,
         followed: true,
         priority: 3,
         categoryId: "Test",
     });
-    await setItemState(storage, videoKey(initial.bvid), "ignored");
+    await setItemState(testWriter(storage), videoKey(initial.bvid), "ignored");
     const partial = {
         ...snapshot(2000),
         parts: [],
@@ -150,7 +151,7 @@ test("feed pages preserve richer metadata and flags and atomically advance the c
     assert.equal(await db.count("itemRecords"), 2);
     assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.history?.nextPage, null);
     assert.equal((await db.get("itemRecords", videoKey(fresh.bvid)))?.status?.state, "unwatched");
-    await setFeedPreferences(storage, { feedId, priority: 7 });
+    await setFeedPreferences(testWriter(storage), { feedId, priority: 7 });
     assert.equal(((await db.get("feedRecords", feedId))?.status as BilibiliUpStatus).uploads.revision, 2);
 });
 test("load all feeds pages until the end and catch-up retains the older cursor", async (context) => {
@@ -164,7 +165,7 @@ test("load all feeds pages until the end and catch-up retains the older cursor",
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feedId = feedKey(initial.creators[0]!.identity);
-    await setFeedPreferences(storage, { feedId, followed: true });
+    await setFeedPreferences(testWriter(storage), { feedId, followed: true });
     let refresh = false;
     let keyRequests = 0;
     const requested: number[] = [];
@@ -261,7 +262,7 @@ test("interrupted automatic feed refresh retries the gap without advancing its h
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feedId = feedKey(initial.creators[0]!.identity);
-    await setFeedPreferences(storage, { feedId, followed: true });
+    await setFeedPreferences(testWriter(storage), { feedId, followed: true });
     await applyFeedVideos(await testLibrary(storage), feedId, 0, {
         videos: [initial],
         page: 1,
@@ -326,7 +327,7 @@ test("older uploads retain the page size of an existing cursor", async (context)
     const initial = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), initial);
     const feedId = feedKey(initial.creators[0]!.identity);
-    await setFeedPreferences(storage, { feedId, followed: true });
+    await setFeedPreferences(testWriter(storage), { feedId, followed: true });
     await applyFeedVideos(await testLibrary(storage), feedId, 0, {
         videos: [initial],
         page: 1,

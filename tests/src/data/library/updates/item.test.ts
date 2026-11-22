@@ -1,3 +1,4 @@
+import { testWriter } from "../fixtures.ts";
 import { testLibrary } from "../fixtures.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
@@ -20,7 +21,7 @@ test("the same local ID in two integrations remains independent; a mismatched re
             await access.saveItemRecord(first);
             await access.saveItemRecord(second);
         });
-        await setItemState(storage, itemKey(first.identity), "watched");
+        await setItemState(testWriter(storage), itemKey(first.identity), "watched");
         assert.equal((await storage.read((access) => access.loadItemRecord(itemKey(first.identity))))?.status.state, "watched");
         assert.deepEqual(await storage.read((access) => access.loadItemRecord(itemKey(second.identity))), second);
         await assert.rejects(

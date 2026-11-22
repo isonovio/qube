@@ -1,3 +1,4 @@
+import type { LibraryWriter } from "../../../data/library/updates/records.ts";
 import { searchFilter } from "../../services/library/filters/search.ts";
 import { byStatusFilter } from "../../services/library/filters/status.ts";
 import { countStatuses } from "../../../data/library/queries/items.ts";
@@ -29,7 +30,7 @@ export interface QueueController {
 }
 
 export function createQueueController(
-    library: LibraryView,
+    library: LibraryView & { data: LibraryWriter },
     items: ItemActions,
     feeds: FeedPreferences,
     details: Pick<MetadataControl, "ensure">,

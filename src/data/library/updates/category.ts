@@ -1,42 +1,42 @@
 import type { FeedCategory } from "../../models/feed-category.ts";
-import type { Storage, ReadAccess } from "../access.ts";
+import type { LibraryWriter, RecordUpdates } from "./records.ts";
+import { feedKey } from "../../models/feed.ts";
 
-async function categoryName(access: ReadAccess, name: string, id?: string): Promise<string> {
+async function categoryName(records: RecordUpdates, name: string, id?: string): Promise<string> {
     const trimmed = name.trim();
     if (!trimmed) throw new Error("Enter a category name.");
     if (trimmed.toLowerCase() === "unassigned") throw new Error("Unassigned is reserved for feeds without a category.");
-    if ((await access.loadCategories()).some((category) => category.id !== id && category.name.toLowerCase() === trimmed.toLowerCase())) {
+    if ((await records.categories()).some((category) => category.id !== id && category.name.toLowerCase() === trimmed.toLowerCase())) {
         throw new Error("A category with this name already exists.");
     }
     return trimmed;
 }
 
-export async function addCategory(storage: Storage, name: string): Promise<FeedCategory> {
-    return storage.write(async (access) => {
+export async function addCategory(library: LibraryWriter, name: string): Promise<FeedCategory> {
+    return library.update(async (records) => {
         const category = {
             id: crypto.randomUUID(),
-            name: await categoryName(access, name),
+            name: await categoryName(records, name),
         };
-        await access.saveCategory(category);
+        await records.category(category.id, () => category);
         return category;
     });
 }
 
-export async function renameCategory(storage: Storage, id: string, name: string): Promise<void> {
-    await storage.write(async (access) => {
-        if (!(await access.loadCategory(id))) throw new Error("This category no longer exists.");
-        await access.saveCategory({
-            id,
-            name: await categoryName(access, name, id),
+export async function renameCategory(library: LibraryWriter, id: string, name: string): Promise<void> {
+    await library.update(async (records) => {
+        await records.category(id, async (previous) => {
+            if (!previous) throw new Error("This category no longer exists.");
+            return { ...previous, name: await categoryName(records, name, id) };
         });
     });
 }
 
-export async function removeCategory(storage: Storage, id: string): Promise<void> {
-    await storage.write(async (access) => {
-        for (const feed of await access.loadFeeds()) {
-            if (feed.status.categoryId === id) await access.saveFeed({ ...feed, status: { ...feed.status, categoryId: null } });
+export async function removeCategory(library: LibraryWriter, id: string): Promise<void> {
+    await library.update(async (records) => {
+        for (const feed of await records.feeds()) {
+            if (feed.status.categoryId === id) await records.feed(feedKey(feed.identity), (current) => ({ ...current!, status: { ...current!.status, categoryId: null } }));
         }
-        await access.removeCategory(id);
+        await records.category(id, () => null);
     });
 }

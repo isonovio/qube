@@ -1,3 +1,4 @@
+import type { LibraryWriter } from "../../../data/library/updates/records.ts";
 import { feedKey } from "../../../data/models/feed.ts";
 import type { SidebarViewModel, SidebarEntry, FilterEntry } from "../../contracts/sidebar.ts";
 import type { PageLibrary, QueuePage } from "../../contracts/queue-page.ts";
@@ -14,7 +15,7 @@ import { categoryPage } from "../queue/pages/category.ts";
 import { feedPage } from "../queue/pages/feed.ts";
 
 export function createSidebarViewModel(
-    library: PageLibrary & { readonly items: readonly ItemView[] },
+    library: PageLibrary & { data: LibraryWriter; readonly items: readonly ItemView[] },
     selected: () => QueuePage,
     select: (filter: QueuePage) => void,
 ): SidebarViewModel {
@@ -30,6 +31,7 @@ export function createSidebarViewModel(
         };
     }
     const categories = createCategoryControl(
+        library.data,
         () => library.categories,
         () => false,
     );

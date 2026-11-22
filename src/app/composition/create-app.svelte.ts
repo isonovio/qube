@@ -20,8 +20,8 @@ export function createApp(): DashboardController {
     const registry = createLibraryRegistry(integrationDefinitions.map((definition) => definition.library));
     const library = createLibraryService(registry);
     const integrations = integrationDefinitions.map((definition) => definition.create(library.data));
-    const items = createItemControls();
-    const feeds = createFeedControls();
+    const items = createItemControls(library.data);
+    const feeds = createFeedControls(library.data);
     const metadata = createMetadataControl(library.data, registry, integrations);
     const backup = createBackupControl();
     const queue = createQueueController(library, items, feeds, metadata, integrations);

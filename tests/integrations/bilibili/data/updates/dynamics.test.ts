@@ -1,3 +1,4 @@
+import { testWriter } from "../../../../src/data/library/fixtures.ts";
 import { testLibrary, readAccountStatus } from "../../library.ts";
 import { feedKey } from "../../../../../src/data/models/feed.ts";
 import "fake-indexeddb/auto";
@@ -24,7 +25,7 @@ test("dynamic snapshots and account cursor commit together, preserve state, and 
     await approveAccount(await testLibrary(storage), { integration: "bilibili", id: "1" }, "One");
     const original = snapshot();
     await saveVideoSnapshot(await testLibrary(storage), original);
-    await setItemState(storage, videoKey(original.bvid), "watch_later");
+    await setItemState(testWriter(storage), videoKey(original.bvid), "watch_later");
     const previous = (await readAccountStatus(storage, { integration: "bilibili", id: "1" }))!;
     const next = {
         ...previous,

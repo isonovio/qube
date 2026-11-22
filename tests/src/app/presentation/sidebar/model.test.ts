@@ -37,7 +37,14 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     const library = { feeds: [feed], items: [item], categories: [{ id: "science", name: "Science" }] };
     let selected = allPage();
     const sidebar = createSidebarViewModel(
-        library,
+        {
+            ...library,
+            data: {
+                update: async () => {
+                    throw new Error("Unexpected write");
+                },
+            },
+        },
         () => selected,
         (page) => {
             selected = page;

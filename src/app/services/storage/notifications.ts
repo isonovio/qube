@@ -1,3 +1,4 @@
+import { committedUpdateSchema } from "./notification-schema.ts";
 import type { CommittedUpdate } from "../../../data/library/changes.ts";
 import type { Storage } from "../../../data/library/access.ts";
 
@@ -34,13 +35,9 @@ export function publishCommittedUpdate(update: CommittedUpdate): void {
 
 export function startStorageNotifications(storage: () => Promise<Storage>): () => void {
     channel = new BroadcastChannel("qube:commits");
-    channel.onmessage = (event: MessageEvent<CommittedUpdate>) => {
-        const update = event.data;
-        if (!Number.isSafeInteger(update?.revision) || update.revision < 1) return;
-        for (const changes of [update.items, update.feeds, update.accounts, update.categories]) {
-            if (!Array.isArray(changes?.upserts) || !Array.isArray(changes?.deleted) || !changes.deleted.every((id) => typeof id === "string")) return;
-        }
-        publish(update);
+    channel.onmessage = (event: MessageEvent<unknown>) => {
+        const parsed = committedUpdateSchema.safeParse(event.data);
+        if (parsed.success) publish(parsed.data);
     };
     let stopped = false;
     async function recover(): Promise<void> {

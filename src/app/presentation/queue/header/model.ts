@@ -1,3 +1,4 @@
+import type { LibraryWriter } from "../../../../data/library/updates/records.ts";
 import { feedKey } from "../../../../data/models/feed.ts";
 import type { LibraryView, FeedView } from "../../../contracts/library.ts";
 import type { FeedPreferences } from "../../../contracts/feed-preferences.ts";
@@ -26,12 +27,13 @@ interface HeaderContext {
 }
 
 export function createQueueHeaderViewModel(
-    library: Pick<LibraryView, "categories" | "loading">,
+    library: Pick<LibraryView, "categories" | "loading"> & { data: LibraryWriter },
     feeds: FeedPreferences,
     integrations: readonly Pick<IntegrationRuntime, "feedControls">[],
     context: HeaderContext,
 ): QueueHeaderViewModel {
     const categories = createCategoryControl(
+        library.data,
         () => library.categories,
         () => feeds.savingCategory,
     );

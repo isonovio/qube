@@ -1,3 +1,4 @@
+import type { FeedCategory } from "../../models/feed-category.ts";
 import type { Storage, WriteAccess } from "../access.ts";
 import type { AccountIdentity, AppAccountRecord } from "../../models/account.ts";
 import { accountKey } from "../../models/account.ts";
@@ -6,6 +7,9 @@ import { itemKey, type AppItemRecord } from "../../models/item.ts";
 import { saveFeedMetadata } from "./feed.ts";
 
 export interface RecordUpdates {
+    feeds(): Promise<AppFeedRecord[]>;
+    categories(): Promise<FeedCategory[]>;
+    category(id: string, reconcile: (previous: FeedCategory | null) => FeedCategory | null | Promise<FeedCategory | null>): Promise<FeedCategory | null>;
     accounts(): Promise<AppAccountRecord[]>;
     item<R extends AppItemRecord>(id: string, reconcile: (previous: AppItemRecord | null) => R | Promise<R>): Promise<R>;
     feed(id: string, reconcile: (previous: AppFeedRecord | null) => AppFeedRecord | Promise<AppFeedRecord>): Promise<AppFeedRecord>;
@@ -24,6 +28,16 @@ export function updateRecords<T>(storage: Storage, reconcile: (records: RecordUp
 
 function recordUpdates(access: WriteAccess): RecordUpdates {
     return {
+        feeds: () => access.loadFeeds(),
+        categories: () => access.loadCategories(),
+        async category(id, reconcile) {
+            const category = await reconcile(await access.loadCategory(id));
+            if (category) {
+                if (category.id !== id) throw new Error("Reconciliation changed category identity.");
+                await access.saveCategory(category);
+            } else await access.removeCategory(id);
+            return category;
+        },
         accounts: () => access.loadAccountRecords(),
         async item(id, reconcile) {
             const record = await reconcile(await access.loadItemRecord(id));

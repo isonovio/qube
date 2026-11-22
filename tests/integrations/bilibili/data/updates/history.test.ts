@@ -1,3 +1,4 @@
+import { testWriter } from "../../../../src/data/library/fixtures.ts";
 import { testLibrary, readAccountStatus } from "../../library.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
@@ -67,9 +68,8 @@ function page(): HistoryPage {
                 positionSeconds: 60,
                 durationSeconds: 60,
                 completionReported: true,
-                progress: 1,
+
                 viewedAt: 1000,
-                publishedAt: null,
             },
         ],
     };
@@ -92,7 +92,7 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
     assert.equal(record!.metadata.publishedAt, null);
     assert.equal(record!.metadata.parts.complete, false);
     assert.equal((await db.get("feedRecords", '["bilibili","10"]'))?.status?.followed, false);
-    await setItemState(storage, itemKey(record!.identity), "ignored");
+    await setItemState(testWriter(storage), itemKey(record!.identity), "ignored");
     const next = await applyPage(storage, "1", page(), first, true, 3000);
     assert.equal(next.revision, 2);
     db.close();
@@ -106,7 +106,7 @@ test("history, account checkpoint and flags survive reopening; repeated imports 
 test("history preserves richer metadata and watch later; accounts share items but not cursors", async (context) => {
     const { db, storage } = await setup(context);
     const saved = await saveVideoSnapshot(await testLibrary(storage), snapshot());
-    await setItemState(storage, itemKey(saved.identity), "watch_later");
+    await setItemState(testWriter(storage), itemKey(saved.identity), "watch_later");
     const first = await applyPage(storage, "1", page(), null, true, 2000);
     await approveAccount(await testLibrary(storage), { integration: "bilibili", id: "2" }, "Two");
     const otherPage = page();

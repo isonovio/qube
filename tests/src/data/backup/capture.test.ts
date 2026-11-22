@@ -1,3 +1,4 @@
+import { testWriter } from "../library/fixtures.ts";
 import { testLibrary } from "../library/fixtures.ts";
 import { prepare } from "../../../../src/data/backup/planning/prepare.ts";
 import { feedKey } from "../../../../src/data/models/feed.ts";
@@ -25,7 +26,7 @@ test("consistent capture retains all domain collections and integration fields t
     });
     const storage = createStorage(db);
     const video = await saveVideoSnapshot(await testLibrary(storage), snapshot());
-    await setItemState(storage, itemKey(video.identity), "watch_later");
+    await setItemState(testWriter(storage), itemKey(video.identity), "watch_later");
     await storage.write(async (access) => {
         await access.saveCategory({ id: "category", name: "Category" });
         const feed = (await access.loadFeed(feedKey(video.metadata.creators[0]!.identity)))!;

@@ -67,7 +67,14 @@ function fixture() {
         },
     };
     const header = createQueueHeaderViewModel(
-        library,
+        {
+            ...library,
+            data: {
+                update: async () => {
+                    throw new Error("Unexpected write");
+                },
+            },
+        },
         preferences,
         [
             {

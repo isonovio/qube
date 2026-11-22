@@ -1,3 +1,4 @@
+import { testWriter } from "../library/fixtures.ts";
 import { testLibrary } from "../library/fixtures.ts";
 import "fake-indexeddb/auto";
 import { deleteDB } from "idb";
@@ -30,10 +31,10 @@ test("changes describe committed records and failed batches publish nothing", as
     assert.deepEqual(events[0]!.categories, { upserts: [], deleted: [] });
     assert.equal(events[0]!.revision, 1);
     assert.deepEqual((await db.get("itemRecords", itemKey(saved.identity)))?.identity, saved.identity);
-    await assert.rejects(setItemStates(storage, [itemKey(saved.identity), "missing"], "watched"));
+    await assert.rejects(setItemStates(testWriter(storage), [itemKey(saved.identity), "missing"], "watched"));
     assert.equal(events.length, 1);
     assert.equal((await db.get("itemRecords", itemKey(saved.identity)))?.status?.state, "unwatched");
-    await setItemStates(storage, [itemKey(saved.identity), itemKey(saved.identity)], "watch_later");
+    await setItemStates(testWriter(storage), [itemKey(saved.identity), itemKey(saved.identity)], "watch_later");
     assert.equal(events.length, 2);
     assert.deepEqual(
         events[1]!.items.upserts.map((record) => itemKey(record.identity)),

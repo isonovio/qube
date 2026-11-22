@@ -1,23 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fetchHistoryPage, normalizeHistory, normalizeProgress } from "../../../../../integrations/bilibili/api/endpoints/history.ts";
-
-test("progress requires valid evidence and never rounds partial viewing to completion", () => {
-    assert.equal(normalizeProgress(-1, undefined), 1);
-    assert.equal(normalizeProgress(0, 100), 0);
-    assert.equal(normalizeProgress(99.9, 100), 99.9 / 100);
-    assert.equal(normalizeProgress(100, 100), 1);
-    for (const [position, duration] of [
-        [undefined, 100],
-        [5, 0],
-        [5, undefined],
-        [-2, 100],
-        [101, 100],
-        [NaN, 100],
-    ]) {
-        assert.equal(normalizeProgress(position, duration), null);
-    }
-});
+import { fetchHistoryPage, normalizeHistory } from "../../../../../integrations/bilibili/api/endpoints/history.ts";
 
 test("history retains part identity, leaves publication unknown, and counts skipped rows", () => {
     const result = normalizeHistory({
@@ -62,9 +45,8 @@ test("history retains part identity, leaves publication unknown, and counts skip
                 positionSeconds: null,
                 durationSeconds: null,
                 completionReported: true,
-                progress: 1,
+
                 viewedAt: 1700000000000,
-                publishedAt: null,
             },
         ],
     });
@@ -154,5 +136,27 @@ test("history retains covers without inventing publication dates", () => {
         result.records.map((record) => record.thumbnailUrl),
         ["https://i0.hdslb.com/cover.jpg", "https://i0.hdslb.com/fallback.jpg", null],
     );
-    assert.ok(result.records.every((record) => record.publishedAt === null));
+    assert.ok(result.records.every((record) => !("publishedAt" in record) && !("progress" in record)));
+});
+
+test("history skips malformed rows while preserving valid rows with malformed optional fields", () => {
+    const result = normalizeHistory({
+        code: 0,
+        data: {
+            list: [
+                { title: "Valid", history: { business: "archive", bvid: "BVvalid", cid: "bad" }, progress: "bad", duration: Infinity, view_at: null },
+                { title: 123, history: { business: "archive", bvid: "BVbad" } },
+                { history: { business: "live" } },
+                null,
+            ],
+        },
+    });
+    assert.equal(result.received, 4);
+    assert.equal(result.invalid, 2);
+    assert.equal(result.unsupported, 1);
+    assert.equal(result.records.length, 1);
+    assert.equal(result.records[0]?.contentId, null);
+    assert.equal(result.records[0]?.positionSeconds, null);
+    assert.equal(result.records[0]?.durationSeconds, null);
+    assert.equal(result.records[0]?.viewedAt, null);
 });

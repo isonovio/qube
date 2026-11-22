@@ -1,3 +1,4 @@
+import { testWriter } from "../../../data/library/fixtures.ts";
 import type { LibraryProvider } from "../../../../../src/app/contracts/library-provider.ts";
 import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
@@ -59,7 +60,7 @@ test("an integration can compute the common contract from a different stored sha
         assert.equal(view!.playback.total, 90);
         assert.equal(view!.playback.segments[0]!.watched, 30);
         assert.equal("summary" in view!, false);
-        await setItemState(storage, itemKey(source.identity), "watched");
+        await setItemState(testWriter(storage), itemKey(source.identity), "watched");
         assert.deepEqual(await storage.read((access) => access.loadItemRecord(itemKey(source.identity))), { ...source, status: { ...source.status, state: "watched" } });
         const [updated] = (await storage.snapshot()).items.map((record) => registry.projectItem(record));
         assert.equal(updated!.status.state, "watched");

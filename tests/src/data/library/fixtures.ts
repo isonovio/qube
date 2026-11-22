@@ -1,3 +1,4 @@
+import { updateRecords, type LibraryWriter } from "../../../../src/data/library/updates/records.ts";
 import { after } from "node:test";
 import type { Storage } from "../../../../src/data/library/access.ts";
 import { createLibrary, type Library } from "../../../../src/data/library/library.ts";
@@ -28,4 +29,8 @@ export async function testLibrary(storage: Storage): Promise<Library> {
     }
     await library.ready();
     return library;
+}
+
+export function testWriter(storage: Storage): LibraryWriter {
+    return { update: (reconcile) => updateRecords(storage, reconcile) };
 }

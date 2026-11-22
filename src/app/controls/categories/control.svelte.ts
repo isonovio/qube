@@ -1,6 +1,6 @@
 import type { FeedCategory } from "../../../data/models/feed-category.ts";
 import { addCategory, renameCategory, removeCategory } from "../../../data/library/updates/category.ts";
-import { libraryStorage } from "../../services/storage/connection.ts";
+import type { LibraryWriter } from "../../../data/library/updates/records.ts";
 
 export interface CategoryControl {
     newName: string;
@@ -13,7 +13,7 @@ export interface CategoryControl {
     cancel(): void;
 }
 
-export function createCategoryControl(categories: () => readonly FeedCategory[], isBusy: () => boolean): CategoryControl {
+export function createCategoryControl(library: LibraryWriter, categories: () => readonly FeedCategory[], isBusy: () => boolean): CategoryControl {
     let newName = $state("");
     let editing = $state<{ id: string; name: string } | null>(null);
     let saving = $state(false);
@@ -24,12 +24,11 @@ export function createCategoryControl(categories: () => readonly FeedCategory[],
         saving = true;
         error = "";
         try {
-            const storage = await libraryStorage();
             if (rename && editing) {
-                await renameCategory(storage, editing.id, editing.name);
+                await renameCategory(library, editing.id, editing.name);
                 editing = null;
             } else {
-                await addCategory(storage, newName);
+                await addCategory(library, newName);
                 newName = "";
             }
         } catch (cause) {
@@ -46,7 +45,7 @@ export function createCategoryControl(categories: () => readonly FeedCategory[],
         saving = true;
         error = "";
         try {
-            await removeCategory(await libraryStorage(), id);
+            await removeCategory(library, id);
             if (editing?.id === id) editing = null;
         } catch (cause) {
             error = cause instanceof Error ? cause.message : "Could not remove category.";

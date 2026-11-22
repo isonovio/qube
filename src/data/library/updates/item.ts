@@ -1,23 +1,23 @@
 import { itemStates, type ItemState } from "../../models/item.ts";
-import type { Storage, WriteAccess } from "../access.ts";
+import type { LibraryWriter, RecordUpdates } from "./records.ts";
 import type { AppItemRecord } from "../../models/item.ts";
 
-async function setItemStateWithAccess(access: WriteAccess, itemId: string, state: ItemState): Promise<AppItemRecord["status"]> {
-    const record = await access.loadItemRecord(itemId);
-    if (!record) throw new Error("This item is not saved.");
-    const status = { ...record.status, state };
-    await access.saveItemRecord({ ...record, status });
-    return status;
+async function setItemStateInUpdate(records: RecordUpdates, itemId: string, state: ItemState): Promise<AppItemRecord["status"]> {
+    const record = await records.item(itemId, (previous) => {
+        if (!previous) throw new Error("This item is not saved.");
+        return { ...previous, status: { ...previous.status, state } };
+    });
+    return record.status;
 }
 
-export async function setItemState(storage: Storage, itemId: string, state: ItemState): Promise<AppItemRecord["status"]> {
+export async function setItemState(library: LibraryWriter, itemId: string, state: ItemState): Promise<AppItemRecord["status"]> {
     if (!itemStates.includes(state)) throw new Error("Invalid item state.");
-    return storage.write((access) => setItemStateWithAccess(access, itemId, state));
+    return library.update((records) => setItemStateInUpdate(records, itemId, state));
 }
 
-export async function setItemStates(storage: Storage, itemIds: string[], state: ItemState): Promise<void> {
+export async function setItemStates(library: LibraryWriter, itemIds: string[], state: ItemState): Promise<void> {
     if (!itemStates.includes(state)) throw new Error("Invalid item state.");
-    await storage.write(async (access) => {
-        for (const itemId of new Set(itemIds)) await setItemStateWithAccess(access, itemId, state);
+    await library.update(async (records) => {
+        for (const itemId of new Set(itemIds)) await setItemStateInUpdate(records, itemId, state);
     });
 }

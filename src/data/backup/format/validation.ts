@@ -1,24 +1,15 @@
 import type { BackupFile } from "../models/file.ts";
-import { collections, recordKey } from "../models/record.ts";
+import { recordKey } from "../models/record.ts";
 import { checksum } from "./checksum.ts";
+import { backupFileSchema } from "./schema.ts";
 
 export function validateBackup(value: unknown): BackupFile {
+    const parsed = backupFileSchema.safeParse(value);
+    if (!parsed.success) throw new Error("Backup is invalid or its checksum does not match.");
+    // Validate structure without replacing the original, checksummed payload or its extensions.
     const file = value as BackupFile;
-    const payload = file?.payload;
+    const payload = file.payload;
     if (
-        !payload ||
-        payload.format !== "qube-backup" ||
-        (payload.version !== 1 && payload.version !== 2 && payload.version !== 3 && payload.version !== 4 && payload.version !== 5 && payload.version !== 6) ||
-        !/^[a-f0-9-]{36}$/.test(payload.chainId) ||
-        !Number.isSafeInteger(payload.sequence) ||
-        payload.sequence < 1 ||
-        !Number.isSafeInteger(payload.createdAt) ||
-        payload.createdAt < 0 ||
-        !["snapshot", "increment"].includes(payload.kind) ||
-        !Array.isArray(payload.records) ||
-        !Array.isArray(payload.deleted) ||
-        payload.records.some((record) => !record || !collections.includes(record.collection) || typeof record.id !== "string" || !record.id || record.value === undefined) ||
-        payload.deleted.some((key) => typeof key !== "string") ||
         (payload.kind === "snapshot" ? payload.previousChecksum !== null || payload.deleted.length > 0 : typeof payload.previousChecksum !== "string") ||
         file.checksum !== checksum(payload)
     )
