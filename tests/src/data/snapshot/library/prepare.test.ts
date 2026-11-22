@@ -40,8 +40,8 @@ test("restore preparation returns detached collections and preview counts withou
     assert.equal("revision" in prepared.records, false);
     assert.deepEqual(prepared.records.accounts[0]!.status, { source: { cursor: "saved" } });
     assert.deepEqual(prepared.records.items[0], itemRecord());
-    prepared.records.items[0]!.status.state = "watched";
-    (prepared.records.accounts[0]!.status as { source: { cursor: string } }).source.cursor = "changed";
+    prepared.records.items[0].status.state = "watched";
+    prepared.records.accounts[0]!.status.source.cursor = "changed";
     assert.deepEqual(source, original);
     assert.deepEqual(prepareRestore(createSnapshot([], "00000000-0000-0000-0000-000000000000", 1, 100).file, []).records, { items: [], feeds: [], accounts: [], categories: [] });
 });

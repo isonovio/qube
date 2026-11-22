@@ -76,7 +76,7 @@ test("consistent capture retains all domain collections and integration fields t
             ),
         ),
     );
-    const prepared = prepareSnapshot(captured, null, crypto.randomUUID(), Date.now())!;
+    const prepared = prepareSnapshot(captured, null, crypto.randomUUID(), Date.now());
     const recovered = replayChain([await decodeSnapshot(await encodeSnapshot(prepared.file))]);
     assert.deepEqual(recovered, captured);
     const byKey = new Map(recovered.map((record) => [recordKey(record), record.value]));
@@ -97,7 +97,7 @@ test("a version-one backup chain can continue with aggregate item records and re
         null,
         chain,
         1000,
-    )!;
+    );
     old.file.payload.version = 1;
     old.file.checksum = checksum(old.file.payload);
     old.checkpoint.checksum = old.file.checksum;
@@ -125,7 +125,7 @@ test("version-two feed backups continue with aggregate feed records and no legac
         null,
         chain,
         1000,
-    )!;
+    );
     old.file.payload.version = 2;
     old.file.checksum = checksum(old.file.payload);
     old.checkpoint.checksum = old.file.checksum;
@@ -178,7 +178,7 @@ test("version-three backup chains continue with aggregate accounts without legac
         null,
         chain,
         1000,
-    )!;
+    );
     old.file.payload.version = 3;
     old.file.checksum = checksum(old.file.payload);
     old.checkpoint.checksum = old.file.checksum;
@@ -199,7 +199,7 @@ test("version-four feed backups can continue after freshness moves into status",
     const { checksum } = await import("#src/data/snapshot/format/checksum.ts");
     const chain = crypto.randomUUID();
     const feed = { identity: { integration: "example", id: "one" }, metadata: { name: "Creator", fetchedAt: 100 }, status: { followed: true, priority: 2, categoryId: null } };
-    const old = prepareSnapshot([{ collection: "feedRecords", id: feedKey(feed.identity), value: feed }], null, chain, 1000)!;
+    const old = prepareSnapshot([{ collection: "feedRecords", id: feedKey(feed.identity), value: feed }], null, chain, 1000);
     old.file.payload.version = 4;
     old.file.checksum = checksum(old.file.payload);
     old.checkpoint.checksum = old.file.checksum;

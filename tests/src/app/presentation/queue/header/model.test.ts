@@ -95,7 +95,7 @@ test("secondary category actions preserve editing state across rebuilt section d
     const f = fixture();
     const category = f.group("feed-categories").controls[0] as ActionControl;
     assert.equal(category.actions?.length, 2);
-    category.actions![0]!.run();
+    void category.actions[0]!.run();
     const input = f.group("rename-category").controls[0] as InputControl;
     assert.equal(input.value, "Science");
     assert.equal(f.categories.renaming?.name, "Science");
@@ -103,7 +103,7 @@ test("secondary category actions preserve editing state across rebuilt section d
     assert.equal(f.categories.renaming?.name, "New name");
     f.queue.searchFor("title");
     assert.equal((f.group("rename-category").controls[0] as InputControl).value, "New name");
-    (f.group("rename-category").controls[2] as ActionControl).run();
+    void (f.group("rename-category").controls[2] as ActionControl).run();
     assert.equal(
         f.header.sections.some((section) => section.id === "rename-category"),
         false,
@@ -142,7 +142,7 @@ test("changing pages removes feed-only controls and shows category members or th
         f.header.sections.map((section) => section.id),
         ["title", "category-members", "queue-search", "watch-status", "Queue selection"],
     );
-    (f.group("category-members").controls[0] as ActionControl).run();
+    void (f.group("category-members").controls[0] as ActionControl).run();
     assert.ok(f.header.sections.some((section) => section.id === "feed-priority"));
     f.queue.select(allPage());
     assert.deepEqual(

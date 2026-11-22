@@ -24,7 +24,7 @@ test("restore selection, cancellation, confirmation and retry keep writes explic
     Object.defineProperty(globalThis, "window", { configurable: true, value: { confirm: () => confirmed } });
     context.after(() =>
         globals.forEach((name, index) => {
-            if (previous[index]) Object.defineProperty(globalThis, name, previous[index]!);
+            if (previous[index]) Object.defineProperty(globalThis, name, previous[index]);
             else Reflect.deleteProperty(globalThis, name);
         }),
     );

@@ -30,7 +30,7 @@ export interface HistoryPage {
 
 type HistoryRow = z.infer<typeof historyRowSchema>;
 
-function describeFailure(code: unknown): string {
+function describeFailure(code: number | null): string {
     return code === -101 ? "Sign in to Bilibili in this Brave profile, then try again. Your session was not accepted." : unexpectedCode(code);
 }
 

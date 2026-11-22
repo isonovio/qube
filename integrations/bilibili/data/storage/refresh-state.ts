@@ -10,14 +10,15 @@ export function readRefreshState(storage: Pick<Storage, "getItem">): RefreshStat
         lastError: "",
     };
     try {
-        const value = JSON.parse(storage.getItem(refreshStateKey) ?? "null");
+        const value: unknown = JSON.parse(storage.getItem(refreshStateKey) ?? "null");
         if (!value || typeof value !== "object") return defaults;
+        const saved: Partial<Record<keyof RefreshState, unknown>> = value;
         const timestamp = (value: unknown): number | null => (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null);
         return {
-            lastFinishedAt: timestamp(value.lastFinishedAt),
-            lastSuccessAt: timestamp(value.lastSuccessAt),
-            lastFailureAt: timestamp(value.lastFailureAt),
-            lastError: typeof value.lastError === "string" ? value.lastError : "",
+            lastFinishedAt: timestamp(saved.lastFinishedAt),
+            lastSuccessAt: timestamp(saved.lastSuccessAt),
+            lastFailureAt: timestamp(saved.lastFailureAt),
+            lastError: typeof saved.lastError === "string" ? saved.lastError : "",
         };
     } catch {
         return defaults;

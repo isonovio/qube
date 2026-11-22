@@ -13,13 +13,13 @@ const importGroups = [["^\\u0000"], ["^node:"], ["^@?\\w"], ["^#src/", "^#integr
 export default defineConfig(
     globalIgnores([".output/", ".wxt/"]),
     js.configs.recommended,
-    ts.configs.recommended,
+    ts.configs.recommendedTypeChecked,
     svelte.configs.recommended,
     prettier,
     svelte.configs.prettier,
     {
         languageOptions: {
-            parserOptions: { extraFileExtensions: [".svelte"] },
+            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname, extraFileExtensions: [".svelte"] },
             globals: { ...globals.browser, ...globals.node },
         },
     },
@@ -32,6 +32,11 @@ export default defineConfig(
         rules: {
             "simple-import-sort/imports": ["error", { groups: importGroups }],
             "@typescript-eslint/no-import-type-side-effects": "error",
+            "@typescript-eslint/switch-exhaustiveness-check": "error",
+            "@typescript-eslint/unbound-method": "off",
+            "@typescript-eslint/require-await": "off",
+            "@typescript-eslint/prefer-promise-reject-errors": ["error", { allowThrowingUnknown: true }],
+            "@typescript-eslint/no-floating-promises": ["error", { allowForKnownSafeCalls: [{ from: "package", name: "test", package: "node:test" }] }],
             "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true }],
             "no-empty": ["error", { allowEmptyCatch: true }],
             // Sets here are immutable derived values or deliberately non-reactive bookkeeping.
@@ -46,6 +51,14 @@ export default defineConfig(
             ],
         },
     },
+    {
+        files: ["tests/**"],
+        rules: {
+            "@typescript-eslint/no-base-to-string": "off",
+            "@typescript-eslint/only-throw-error": "off",
+        },
+    },
+    { files: ["**/*.js", "**/*.svelte"], extends: [ts.configs.disableTypeChecked] },
     {
         files: ["src/ui/**"],
         rules: {

@@ -25,7 +25,7 @@ export async function migrateIntegrationRecords(db: LibraryDatabase, migrations:
                         const value = transform(cursor.value as never);
                         if (value.identity.integration !== cursor.value.identity.integration || value.identity.id !== cursor.value.identity.id)
                             throw new Error("A record migration changed its identity.");
-                        await cursor.update(value as never);
+                        await cursor.update(value);
                         changed = true;
                     }
                     cursor = await cursor.continue();

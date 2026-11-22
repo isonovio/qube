@@ -3,7 +3,7 @@ import { type VideoDetails, videoDetailsSchema } from "#integrations/bilibili/ap
 import { request } from "#integrations/bilibili/api/transport/request.ts";
 import { responseData, unexpectedCode } from "#integrations/bilibili/api/transport/response.ts";
 
-function describeFailure(code: unknown): string {
+function describeFailure(code: number | null): string {
     if (code === -101) return "Sign in to Bilibili in this Brave profile, then try again.";
     if (code === -404 || code === 62002) return "This video is unavailable or private.";
     return unexpectedCode(code);

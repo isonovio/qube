@@ -9,7 +9,8 @@ test("a successful response yields its data and any other code is described by t
         { a: 1 },
     );
     assert.throws(() => responseData({ code: -101 }, (code) => `failed ${code}`), /failed -101/);
-    assert.throws(() => responseData(null, (code) => `failed ${code}`), /failed undefined/);
+    assert.throws(() => responseData(null, (code) => `failed ${code}`), /failed null/);
+    assert.throws(() => responseData({ code: "oops" }, (code) => `failed ${code}`), /failed null/);
     assert.equal(unexpectedCode(-412), "Bilibili returned error -412. Try again later.");
-    assert.equal(unexpectedCode("oops"), "Unexpected Bilibili response.");
+    assert.equal(unexpectedCode(null), "Unexpected Bilibili response.");
 });

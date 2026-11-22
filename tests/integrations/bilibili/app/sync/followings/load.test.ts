@@ -103,8 +103,8 @@ test("stopping and a verified empty list have distinct outcomes", async (context
 test("automatic follow refresh reuses recent coverage but manual refresh still fetches", async (context) => {
     const state = await access();
     const status = state.current();
-    status!.followings.fetchedAt = Date.now();
-    status!.followings.feedIds = [feedKey({ integration: "bilibili", id: "10" })];
+    status.followings.fetchedAt = Date.now();
+    status.followings.feedIds = [feedKey({ integration: "bilibili", id: "10" })];
     let requests = 0;
     context.mock.method(globalThis, "fetch", async (input: string) => {
         requests++;

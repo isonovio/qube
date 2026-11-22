@@ -111,7 +111,7 @@ test("a connected folder gets a full snapshot at once and an increment one secon
     context.mock.timers.tick(1);
     await world.until(() => world.disk.size === 2 && world.status.run.phase === "idle");
     assert.equal(world.saved?.checkpoint?.sequence, 2);
-    const written = await decodeSnapshot(world.disk.get(world.saved!.checkpoint!.filename)!);
+    const written = await decodeSnapshot(world.disk.get(world.saved.checkpoint.filename)!);
     assert.equal(written.payload.kind, "increment");
     assert.equal(written.payload.records.length, 1);
     assert.equal(world.planners, 1);

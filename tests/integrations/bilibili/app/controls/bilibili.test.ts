@@ -43,7 +43,7 @@ test("disposed controls do not begin work when a pending lock callback arrives",
         configurable: true,
         value: {
             locks: {
-                request: (_name: string, _options: LockOptions, callback: LockGrantedCallback<void>) =>
+                request: (_name: string, _options: LockOptions, callback: LockGrantedCallback<Promise<void>>) =>
                     new Promise<void>((resolve, reject) => {
                         grant = async () => {
                             try {

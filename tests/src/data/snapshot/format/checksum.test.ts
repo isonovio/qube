@@ -30,7 +30,7 @@ test("JSON transformations are applied before canonical key ordering", () => {
         omitted: () => 1,
         array: [Symbol("ignored"), () => 1],
     };
-    const encoded = JSON.parse(JSON.stringify(source));
+    const encoded: unknown = JSON.parse(JSON.stringify(source));
     assert.equal(canonical(source), canonical(encoded));
     assert.equal(checksum(source), checksum(encoded));
     assert.equal(canonical(source.custom), '{"a":1,"z":2}');

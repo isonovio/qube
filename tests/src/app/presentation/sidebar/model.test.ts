@@ -46,9 +46,9 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     assert.equal(categories.group.filters.length, 1);
     assert.equal(categories.group.filters[0]!.action.actions?.length, 2);
     assert.equal(categories.group.controls?.[0]?.controls[0]?.kind, "input");
-    categories.group.filters[0]!.action.actions![0]!.run();
+    void categories.group.filters[0]!.action.actions[0]!.run();
     assert.equal(categoryControl.renaming?.name, "Science");
-    categories.group.filters[0]!.action.run();
+    void categories.group.filters[0]!.action.run();
     assert.equal(resolvePage(selected, library)?.title, "Science");
     sidebar.toggle.change(true);
     const expanded = sidebar.entries.find((entry) => entry.kind === "group" && entry.group.id === "categories");
