@@ -1,18 +1,22 @@
 import { browseBackupDirectory } from "#src/app/services/backup/directory.ts";
 import { backupErrorMessage } from "#src/app/services/backup/errors.ts";
-import { type BackupService, type BackupStatus, clearOldBackups, disconnectBackupDirectory, selectBackupDirectory, startBackups } from "#src/app/services/backup/service.ts";
+import {
+    type BackupService,
+    type BackupStatus,
+    clearOldBackups,
+    disconnectBackupDirectory,
+    disconnectedBackup,
+    selectBackupDirectory,
+    startBackups,
+} from "#src/app/services/backup/service.ts";
 import type { Jobs } from "#src/app/services/jobs/state.svelte.ts";
 import { createOperation, isRunning, type OperationState } from "#src/app/services/operations/operation.svelte.ts";
 import type { StorageConnection } from "#src/app/services/storage/connection.ts";
 import { chooseDirectory, folderPickerAvailable } from "#src/data/filesystem/directory.ts";
 
 export interface BackupActions {
-    readonly status: {
-        readonly directory: { readonly name: string } | null;
-        readonly lastSavedAt: number | null;
-        readonly busy: boolean;
-        readonly error: string;
-    };
+    // The connected folder and the state of automatic backup runs, both owned by the backup service.
+    readonly status: BackupStatus;
     readonly supported: boolean;
     // The folder action the user last started; automatic backup runs report through status.
     readonly action: OperationState;
@@ -24,13 +28,13 @@ export interface BackupActions {
 }
 
 export function createBackupControl(connection: Pick<StorageConnection, "storage" | "subscribe">, jobs: Jobs): BackupActions & { start(): void; dispose(): void } {
-    let status = $state.raw<BackupStatus>({ directory: null, lastSavedAt: null, busy: false, error: "" });
+    let status = $state.raw(disconnectedBackup);
     let service: BackupService | undefined;
     const action = createOperation();
     const supported = folderPickerAvailable();
     const cleanup = $effect.root(() => {
         $effect(() => {
-            jobs.set("backup", isRunning(action.state) || status.busy ? { label: "Back up library" } : null);
+            jobs.set("backup", isRunning(action.state) || status.run.phase === "running" ? { label: "Back up library" } : null);
         });
     });
 
@@ -55,9 +59,7 @@ export function createBackupControl(connection: Pick<StorageConnection, "storage
     }
 
     async function forgetFolder(): Promise<string> {
-        await disconnectBackupDirectory();
-        status = { directory: null, lastSavedAt: null, busy: false, error: "" };
-        service?.request();
+        await (service ? service.disconnect() : disconnectBackupDirectory());
         return "Disconnected. Existing backup files were kept.";
     }
 
@@ -83,14 +85,14 @@ export function createBackupControl(connection: Pick<StorageConnection, "storage
             await action.run(chooseFolder, describe("Could not select backup folder."));
         },
         async reconnect() {
-            const directory = status.directory;
+            const directory = status.connection?.directory;
             if (directory) await action.run(() => regainFolder(directory), describe("Could not reconnect."));
         },
         async disconnect() {
             await action.run(forgetFolder, describe("Could not disconnect the backup folder."));
         },
         async openFolder() {
-            const directory = status.directory;
+            const directory = status.connection?.directory;
             if (directory) await action.run(() => browseBackupDirectory(directory), describe("Could not open the backup folder."));
         },
         async clear() {

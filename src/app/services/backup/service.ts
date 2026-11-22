@@ -12,11 +12,12 @@ import { prepareBackupDirectory } from "./selection.ts";
 import { createBackupPlanner } from "./worker/client.ts";
 
 export type BackupStatus = {
-    directory: FileSystemDirectoryHandle | null;
-    lastSavedAt: number | null;
-    busy: boolean;
-    error: string;
+    connection: { directory: FileSystemDirectoryHandle; lastSavedAt: number | null } | null;
+    // Automatic backup runs only; folder actions the user starts are reported by the control.
+    run: { phase: "idle" } | { phase: "running" } | { phase: "failed"; message: string };
 };
+
+export const disconnectedBackup: BackupStatus = { connection: null, run: { phase: "idle" } };
 
 export async function selectBackupDirectory(directory: FileSystemDirectoryHandle): Promise<void> {
     await navigator.locks.request(backupLockName, async () => {
@@ -38,6 +39,7 @@ export async function clearOldBackups(): Promise<number> {
 
 export interface BackupService {
     request(): void;
+    disconnect(): Promise<void>;
     stop(): void;
 }
 
@@ -48,12 +50,7 @@ export function startBackups(connection: Pick<StorageConnection, "storage" | "su
     let revision = 0;
     const queue = createBackupQueue();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let status: BackupStatus = {
-        directory: null,
-        lastSavedAt: null,
-        busy: false,
-        error: "",
-    };
+    let status = disconnectedBackup;
 
     function publish(update: Partial<BackupStatus>): void {
         status = { ...status, ...update };
@@ -68,15 +65,12 @@ export function startBackups(connection: Pick<StorageConnection, "storage" | "su
             await navigator.locks.request(backupLockName, async () => {
                 if (stopped) return;
                 const backupState = await loadBackupState();
-                publish({
-                    directory: backupState?.directory ?? null,
-                    lastSavedAt: backupState?.lastSavedAt ?? null,
-                });
                 if (!backupState) {
-                    publish({ error: "" });
+                    publish(disconnectedBackup);
                     queue.invalidate();
                     return;
                 }
+                publish({ connection: { directory: backupState.directory, lastSavedAt: backupState.lastSavedAt } });
                 const now = Date.now();
                 const storage = await connection.storage();
                 await updateBackup(
@@ -84,7 +78,7 @@ export function startBackups(connection: Pick<StorageConnection, "storage" | "su
                         storage,
                         queue,
                         files: async () => {
-                            publish({ busy: true, error: "" });
+                            publish({ run: { phase: "running" } });
                             return openBackupFiles(backupState.directory);
                         },
                         prepare: (input) => {
@@ -97,24 +91,21 @@ export function startBackups(connection: Pick<StorageConnection, "storage" | "su
                                 checkpoint,
                                 lastSavedAt: now,
                             });
-                            publish({ lastSavedAt: now });
+                            publish({ connection: { directory: backupState.directory, lastSavedAt: now } });
                         },
                     },
                     backupState.checkpoint,
                     backupState.chainId,
                     now,
                 );
-                publish({ error: "" });
+                publish({ run: { phase: "idle" } });
             });
         } catch (cause) {
             planner?.stop();
             planner = undefined;
-            publish({
-                error: backupErrorMessage(cause, "Backup failed. Changes will be retried."),
-            });
+            publish({ run: { phase: "failed", message: backupErrorMessage(cause, "Backup failed. Changes will be retried.") } });
         } finally {
             running = false;
-            publish({ busy: false });
             if (revision !== current) schedule();
         }
     }
@@ -133,6 +124,12 @@ export function startBackups(connection: Pick<StorageConnection, "storage" | "su
         schedule();
     }
 
+    async function disconnect(): Promise<void> {
+        await disconnectBackupDirectory();
+        publish(disconnectedBackup);
+        request();
+    }
+
     const unsubscribe = connection.subscribe((update) => {
         queue.push(update);
         revision++;
@@ -144,6 +141,7 @@ export function startBackups(connection: Pick<StorageConnection, "storage" | "su
     void run();
     return {
         request,
+        disconnect,
         stop() {
             stopped = true;
             unsubscribe();

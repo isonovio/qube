@@ -8,14 +8,13 @@ Steps from the repository audit, in order. One reviewable checkpoint each.
 - [ ] Verify in Brave after the operation state: Export snapshot reports its download; assigning a feed priority and category works and disables its buttons while saving; Choose folder, Reconnect, Open backup folder, Clear older backups and Disconnect each report success or failure
 - [ ] Verify in Brave after the restore state: Restore snapshot shows its preview, Cancel clears it, a malformed file reports an error, and Recover (with no folder connected) previews the same way
 - [ ] Verify in Brave after the Bilibili state: Refresh updates and each Load button run and disable the others meanwhile; a feed page's load buttons do the same; a second tab reports that a load is running elsewhere; the periodic refresh still runs after five minutes
+- [ ] Verify in Brave after the category and backup state: create, rename and remove a category from both the sidebar and a feed page; Disconnect clears the folder name at once; a failed automatic backup shows its error and a later success clears it
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Direct tests for the backup service loop and the library service, now that the connection and jobs are injected (the backup loop still reaches for `navigator.locks`, its IndexedDB state and the planner worker directly)
 - [ ] Typed states with one owner instead of flag combinations
     - [ ] Apply the shared operation state to the remaining hand-rolled busy and error pairs: item control, queue selection, library service
-    - [ ] Backup: one owner for busy and error (today both the service status and the control hold them)
-    - [ ] Category control: idle, editing, saving
 - [ ] Inject typed objects instead of callback bags (`CardContext`, `HeaderContext`, the selection controller's arguments, `createLibraryState`'s `changed` / `failed`)
 - [ ] One level of logic per function: extract inner details into helpers
     - [ ] `normalizeDynamics`, `normalizeHistory` (row parsing versus page assembly)

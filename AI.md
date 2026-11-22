@@ -138,6 +138,8 @@ Where types live: what a factory provides is an explicit interface declared in t
 - `runExclusive(name, op, locks, skipIfBusy)` wraps a Web Lock so an operation runs in one tab at a time.
 - Operation state (`services/operations/operation.svelte.ts`): `createOperation()` owns one user-started async action as a typed state, `idle`, `running`, `succeeded { message }` or `failed { message }`. `run(work, failure)` ignores a call while one is in flight, stores the outcome, and tells the caller whether the work completed. Controls expose that state (`ExportControl.state`, `BackupActions.action`, `FeedPreferences.priority` and `.category`) and presentation reads it through `isRunning`, `failureMessage` and `successMessage`. Use it for new controls in place of a busy flag plus an error string.
 - A control with a richer lifecycle defines its own union beside its factory. `RestoreControl.state` is `idle`, `preparing`, `failed { message }`, `ready { selection, failure }` (awaiting confirmation; `failure` reports an attempt that did not commit, and the selection stays for a retry) or `restoring { selection }`. Presentation reads it through `restoreBusy`, `restoreFailure` and `restoreSelection`.
+- Backup has two states with one owner each. `BackupActions.status` is written only by the backup service: `connection` (the folder and last save time, or null) and `run` (`idle`, `running` or `failed { message }`) for automatic runs. `BackupActions.action` is the operation state of the folder action the user last started.
+- `CategoryControl` holds the two drafts (`newName`, and `renaming` while a rename is open) and one operation state shared by `create`, `rename` and `remove`.
 - Controls: `items` (single and bulk state changes), `feeds` (priority, category), `categories` (create, rename, remove; two instances, one for the queue header and one for the sidebar), `metadata` (serialized, deduplicated detail loading), `backup`, `export`, `restore` (shared by file restore and folder recovery).
 - `createApp` builds jobs and the storage connection → registry → library service → integration runtimes → controls → queue controller and sidebar view model, and owns `start()` and `dispose()`. No module holds mutable state at top level; shared state is created here and passed down.
 
@@ -272,8 +274,7 @@ Status (`data/reconciliation/video/status.ts` and `snapshot.ts`):
 These exist today; avoid copying them into new code. The cleanup order is in TODO.md.
 
 - The four collections are enumerated by hand in roughly ten modules.
-- The item, category and selection controls and the library service still pair a busy flag with an error string by hand; the export, feed-preference, backup, restore and Bilibili controls use typed states.
-- Some state is still a combination of flags with more than one owner (backup busy and error live in both the service status and the control's action; the category control has `editing` + `saving` + `error`). New state should be one typed union with one owner.
+- The item control, the queue selection and the library service still pair a busy flag with an error string by hand; the other controls use typed states.
 - Dependencies are often injected as bags of getter and setter callbacks (`CardContext`, `HeaderContext`), which hides the call path. Inject a typed object instead.
 - Several functions mix levels of logic in one long body (`normalizeDynamics`, `normalizeHistory`, the sidebar `entries` getter, `prepareRestore`).
 - Bilibili endpoint validation is split between Zod and hand-written checks, with small normalizers (thumbnail URL, BVID pattern, time bounds) duplicated.

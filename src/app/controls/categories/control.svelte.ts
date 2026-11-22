@@ -1,83 +1,69 @@
+import { createOperation, type OperationState } from "#src/app/services/operations/operation.svelte.ts";
 import { addCategory, removeCategory, renameCategory } from "#src/data/library/updates/category.ts";
 import type { LibraryWriter } from "#src/data/library/updates/records.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
 
 export interface CategoryControl {
-    newName: string;
-    readonly editing: { id: string; name: string } | null;
-    readonly saving: boolean;
-    readonly error: string;
-    save(rename?: boolean): Promise<void>;
-    remove(id: string): Promise<void>;
-    edit(category: FeedCategory): void;
-    cancel(): void;
+    // The name being typed for a new category.
+    readonly newName: string;
+    // The category being renamed, with the name as typed so far.
+    readonly renaming: { readonly id: string; readonly name: string } | null;
+    // Creating, renaming and removing share one operation.
+    readonly state: OperationState;
+    draft(name: string): void;
+    create(): Promise<void>;
+    startRename(category: FeedCategory): void;
+    draftRename(name: string): void;
+    rename(): Promise<void>;
+    cancelRename(): void;
+    remove(category: FeedCategory): Promise<void>;
 }
 
-export function createCategoryControl(library: LibraryWriter, categories: () => readonly FeedCategory[], isBusy: () => boolean): CategoryControl {
+export function createCategoryControl(library: LibraryWriter): CategoryControl {
     let newName = $state("");
-    let editing = $state<{ id: string; name: string } | null>(null);
-    let saving = $state(false);
-    let error = $state("");
+    let renaming = $state.raw<{ id: string; name: string } | null>(null);
+    const operation = createOperation();
 
-    async function save(rename: boolean = false): Promise<void> {
-        if (saving || isBusy() || (rename && !editing)) return;
-        saving = true;
-        error = "";
-        try {
-            if (rename && editing) {
-                await renameCategory(library, editing.id, editing.name);
-                editing = null;
-            } else {
-                await addCategory(library, newName);
-                newName = "";
-            }
-        } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not save category.";
-        } finally {
-            saving = false;
-        }
-    }
-
-    async function remove(id: string): Promise<void> {
-        if (saving || isBusy()) return;
-        const category = categories().find((category) => category.id === id);
-        if (!category || !window.confirm(`Remove category "${category.name}"? Its feeds will become Unassigned. No feeds or videos will be deleted.`)) return;
-        saving = true;
-        error = "";
-        try {
-            await removeCategory(library, id);
-            if (editing?.id === id) editing = null;
-        } catch (cause) {
-            error = cause instanceof Error ? cause.message : "Could not remove category.";
-        } finally {
-            saving = false;
-        }
+    function confirmedRemoval(category: FeedCategory): boolean {
+        return window.confirm(`Remove category "${category.name}"? Its feeds will become Unassigned. No feeds or videos will be deleted.`);
     }
 
     return {
-        save,
-        remove,
-        edit: (category: FeedCategory) => {
-            editing = { id: category.id, name: category.name };
-            error = "";
-        },
-        cancel: () => {
-            editing = null;
-        },
         get newName() {
             return newName;
         },
-        set newName(value: string) {
-            newName = value;
+        get renaming() {
+            return renaming;
         },
-        get editing() {
-            return editing;
+        get state() {
+            return operation.state;
         },
-        get saving() {
-            return saving;
+        draft(name) {
+            newName = name;
         },
-        get error() {
-            return error;
+        async create() {
+            const created = await operation.run(async () => void (await addCategory(library, newName)), "Could not save category.");
+            if (created) newName = "";
+        },
+        startRename(category) {
+            renaming = { id: category.id, name: category.name };
+        },
+        draftRename(name) {
+            if (renaming) renaming = { ...renaming, name };
+        },
+        async rename() {
+            const target = renaming;
+            if (!target) return;
+            const renamed = await operation.run(() => renameCategory(library, target.id, target.name), "Could not save category.");
+            if (renamed) renaming = null;
+        },
+        cancelRename() {
+            renaming = null;
+        },
+        async remove(category) {
+            if (operation.state.phase === "running" || !confirmedRemoval(category)) return;
+            const removed = await operation.run(() => removeCategory(library, category.id), "Could not remove category.");
+            if (removed && renaming?.id === category.id) renaming = null;
         },
     };
 }

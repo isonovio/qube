@@ -8,21 +8,22 @@ import { failureMessage, isRunning, successMessage } from "#src/app/services/ope
 import { restorePreviewControls } from "./restore.ts";
 
 export function backupGroup(control: BackupActions, recovery: RestoreControl): ControlGroup {
-    const status = control.status;
-    const available = !isRunning(control.action) && !status.busy && !restoreBusy(recovery.state);
+    const { connection, run } = control.status;
+    const lastSavedAt = connection?.lastSavedAt ?? null;
+    const available = !isRunning(control.action) && run.phase !== "running" && !restoreBusy(recovery.state);
     const message = successMessage(control.action);
     return {
         id: "backup",
         title: "Backup",
-        error: restoreFailure(recovery.state) || failureMessage(control.action) || status.error,
+        error: restoreFailure(recovery.state) || failureMessage(control.action) || (run.phase === "failed" ? run.message : ""),
         controls: [
             {
                 kind: "text",
                 id: "folder",
-                text: status.directory?.name ?? "No folder selected",
+                text: connection?.directory.name ?? "No folder selected",
             },
             ...(control.supported
-                ? [action("choose", status.directory ? "Change folder" : "Choose folder", control.select, available)]
+                ? [action("choose", connection ? "Change folder" : "Choose folder", control.select, available)]
                 : [
                       {
                           kind: "text" as const,
@@ -30,25 +31,25 @@ export function backupGroup(control: BackupActions, recovery: RestoreControl): C
                           text: "Folder access is unavailable. In Brave, enable File System Access API at brave://flags/#file-system-access-api, then relaunch.",
                       },
                   ]),
-            ...(control.supported && !status.directory ? [action("recover", "Recover", recovery.select, available)] : []),
-            ...(!status.directory ? restorePreviewControls(recovery, available) : []),
-            ...(restoreSelection(recovery.state) && !status.directory
+            ...(control.supported && !connection ? [action("recover", "Recover", recovery.select, available)] : []),
+            ...(!connection ? restorePreviewControls(recovery, available) : []),
+            ...(restoreSelection(recovery.state) && !connection
                 ? [{ kind: "text" as const, id: "recovery-info", text: "After restoring, connect this folder and start a new backup chain. Existing files will be kept." }]
                 : []),
-            ...(control.supported && status.directory
+            ...(control.supported && connection
                 ? [
                       action("reconnect", "Reconnect", control.reconnect, available),
                       { ...action("open", "Open backup folder", control.openFolder, available), title: "Browse backup files in a native file dialog." },
                       action("disconnect", "Disconnect", control.disconnect, available),
-                      action("clear", "Clear older backups", control.clear, available && status.lastSavedAt !== null),
+                      action("clear", "Clear older backups", control.clear, available && lastSavedAt !== null),
                   ]
                 : []),
-            ...(status.lastSavedAt !== null
+            ...(lastSavedAt !== null
                 ? [
                       {
                           kind: "text" as const,
                           id: "last",
-                          text: `Last backup: ${formatDateTime(status.lastSavedAt)}`,
+                          text: `Last backup: ${formatDateTime(lastSavedAt)}`,
                       },
                   ]
                 : []),

@@ -23,15 +23,11 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     };
     const library = { feeds: [feed], items: [item], categories: [{ id: "science", name: "Science" }] };
     let selected = allPage();
-    const categoryControl = createCategoryControl(
-        {
-            update: async () => {
-                throw new Error("Unexpected write");
-            },
+    const categoryControl = createCategoryControl({
+        update: async () => {
+            throw new Error("Unexpected write");
         },
-        () => library.categories,
-        () => false,
-    );
+    });
     const sidebar = createSidebarViewModel(
         library,
         categoryControl,
@@ -50,7 +46,7 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     assert.equal(categories.group.filters[0]!.action.actions?.length, 2);
     assert.equal(categories.group.controls?.[0]?.controls[0]?.kind, "input");
     categories.group.filters[0]!.action.actions![0]!.run();
-    assert.equal(categoryControl.editing?.name, "Science");
+    assert.equal(categoryControl.renaming?.name, "Science");
     categories.group.filters[0]!.action.run();
     assert.equal(selected.resolve(library)?.title, "Science");
     sidebar.toggle.change(true);

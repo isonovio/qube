@@ -1,6 +1,7 @@
 import type { ActionControl, ControlGroup } from "#src/app/contracts/controls.ts";
 import { action } from "#src/app/contracts/controls.ts";
 import type { CategoryControl } from "#src/app/controls/categories/control.svelte.ts";
+import { failureMessage, isRunning } from "#src/app/services/operations/operation.svelte.ts";
 import type { FeedCategory } from "#src/data/models/feed-category.ts";
 
 export function categoryAction(
@@ -11,62 +12,49 @@ export function categoryAction(
     busy: boolean,
 ): ActionControl {
     const id = category?.id ?? null;
-    const available = !busy && !control.saving;
+    const available = !busy && !isRunning(control.state);
     return {
         ...action(id ?? "unassigned", category?.name ?? "Unassigned", () => select(id), available, selected === id),
         ...(category
             ? {
                   actions: [
-                      { ...action(`rename:${id}`, "Rename", () => control.edit(category), available), title: `Rename ${category.name}` },
-                      { ...action(`remove:${id}`, "Remove", () => control.remove(category.id), available), title: `Remove ${category.name}` },
+                      { ...action(`rename:${id}`, "Rename", () => control.startRename(category), available), title: `Rename ${category.name}` },
+                      { ...action(`remove:${id}`, "Remove", () => control.remove(category), available), title: `Remove ${category.name}` },
                   ],
               }
             : {}),
     };
 }
 
+function renameGroup(control: CategoryControl, name: string, available: boolean): ControlGroup {
+    return {
+        id: "rename-category",
+        controls: [
+            { kind: "input", id: "rename-category", label: "Rename category", value: name, available, change: control.draftRename, submit: control.rename },
+            action("rename", "Save", control.rename, available),
+            action("cancel", "Cancel", control.cancelRename, !isRunning(control.state)),
+        ],
+    };
+}
+
 export function categoryEditorGroups(control: CategoryControl, busy: boolean): [ControlGroup, ...ControlGroup[]] {
-    const available = !busy && !control.saving;
-    const groups: [ControlGroup, ...ControlGroup[]] = [
-        {
-            id: "create-category",
-            error: control.error,
-            controls: [
-                {
-                    kind: "input",
-                    id: "new-category",
-                    label: "New category",
-                    placeholder: "New category",
-                    value: control.newName,
-                    available,
-                    change: (value) => {
-                        control.newName = value;
-                    },
-                    submit: () => control.save(),
-                },
-                action("save-category", "Save", () => control.save(), available && !!control.newName.trim()),
-            ],
-        },
-    ];
-    const editing = control.editing;
-    if (editing)
-        groups.push({
-            id: "rename-category",
-            controls: [
-                {
-                    kind: "input",
-                    id: "rename-category",
-                    label: "Rename category",
-                    value: editing.name,
-                    available,
-                    change: (value) => {
-                        editing.name = value;
-                    },
-                    submit: () => control.save(true),
-                },
-                action("rename", "Save", () => control.save(true), available),
-                action("cancel", "Cancel", control.cancel, !control.saving),
-            ],
-        });
-    return groups;
+    const available = !busy && !isRunning(control.state);
+    const create: ControlGroup = {
+        id: "create-category",
+        error: failureMessage(control.state),
+        controls: [
+            {
+                kind: "input",
+                id: "new-category",
+                label: "New category",
+                placeholder: "New category",
+                value: control.newName,
+                available,
+                change: control.draft,
+                submit: control.create,
+            },
+            action("save-category", "Save", control.create, available && !!control.newName.trim()),
+        ],
+    };
+    return control.renaming ? [create, renameGroup(control, control.renaming.name, available)] : [create];
 }

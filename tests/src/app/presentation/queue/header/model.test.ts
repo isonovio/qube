@@ -54,15 +54,11 @@ function fixture() {
             resets++;
         },
     };
-    const categories = createCategoryControl(
-        {
-            update: async () => {
-                throw new Error("Unexpected write");
-            },
+    const categories = createCategoryControl({
+        update: async () => {
+            throw new Error("Unexpected write");
         },
-        () => library.categories,
-        () => false,
-    );
+    });
     const header = createQueueHeaderViewModel(
         library,
         preferences,
@@ -122,9 +118,9 @@ test("secondary category actions preserve editing state across rebuilt section d
     category.actions![0]!.run();
     const input = f.group("rename-category").controls[0] as InputControl;
     assert.equal(input.value, "Science");
-    assert.equal(f.categories.editing?.name, "Science");
+    assert.equal(f.categories.renaming?.name, "Science");
     input.change("New name");
-    assert.equal(f.categories.editing?.name, "New name");
+    assert.equal(f.categories.renaming?.name, "New name");
     f.context.searchFor("title");
     assert.equal((f.group("rename-category").controls[0] as InputControl).value, "New name");
     (f.group("rename-category").controls[2] as ActionControl).run();
