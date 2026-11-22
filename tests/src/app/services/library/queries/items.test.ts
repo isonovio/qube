@@ -12,11 +12,11 @@ import { selectedItemsFilter } from "../../../../../../src/app/services/library/
 function item(id: string, title: string, state: ItemView["status"]["state"], feed: string, time: number): ItemView {
     return {
         identity: { integration: "example", id },
-        metadata: { title, url: "", thumbnailUrl: null, publishedAt: time, parts: () => [] },
-        status: { state, parts: () => [] },
+        metadata: { title, url: "", thumbnailUrl: null, publishedAt: time },
+        status: { state },
         feeds: [{ id: feed, name: feed }],
         sortTime: time,
-        duration: () => null,
+        playback: { segments: [], watched: null, total: null },
     };
 }
 

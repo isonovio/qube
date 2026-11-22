@@ -28,11 +28,11 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     };
     const item: ItemView = {
         identity: { integration: "example", id: "video" },
-        metadata: { title: "Video", url: "", thumbnailUrl: null, publishedAt: 1, parts: () => [] },
-        status: { state: "unwatched", parts: () => [] },
+        metadata: { title: "Video", url: "", thumbnailUrl: null, publishedAt: 1 },
+        status: { state: "unwatched" },
         feeds: [{ id: feedKey(feed.identity), name: "Creator" }],
         sortTime: 1,
-        duration: () => null,
+        playback: { segments: [], watched: null, total: null },
     };
     const library = { feeds: [feed], items: [item], categories: [{ id: "science", name: "Science" }] };
     let selected = allPage();

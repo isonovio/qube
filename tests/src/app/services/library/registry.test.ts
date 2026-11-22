@@ -29,12 +29,23 @@ test("an integration can compute the common contract from a different stored sha
                     url: "https://example.com",
                     thumbnailUrl: null,
                     publishedAt: null,
-                    parts: () => [{ duration: saved.metadata.milliseconds / 1000, position: 1 }],
                 },
-                status: { state: saved.status.state, parts: () => [{ position: saved.status.elapsed }] },
+                status: { state: saved.status.state },
                 feeds: [],
                 sortTime: null,
-                duration: () => saved.metadata.milliseconds / 1000,
+                playback: {
+                    segments: [
+                        {
+                            id: "part",
+                            position: 1,
+                            total: saved.metadata.milliseconds / 1000,
+                            watched: saved.status.elapsed,
+                            fraction: saved.status.elapsed / (saved.metadata.milliseconds / 1000),
+                        },
+                    ],
+                    watched: saved.status.elapsed,
+                    total: saved.metadata.milliseconds / 1000,
+                },
             };
         },
         feedLoadState() {
@@ -45,14 +56,14 @@ test("an integration can compute the common contract from a different stored sha
         await storage.write((access) => access.saveItemRecord(source));
         const registry = createLibraryRegistry([provider]);
         const [view] = (await storage.snapshot()).items.map((record) => registry.projectItem(record));
-        assert.equal(view!.duration(), 90);
-        assert.equal(view!.status.parts()[0]!.position, 30);
+        assert.equal(view!.playback.total, 90);
+        assert.equal(view!.playback.segments[0]!.watched, 30);
         assert.equal("summary" in view!, false);
         await setItemState(storage, itemKey(source.identity), "watched");
         assert.deepEqual(await storage.read((access) => access.loadItemRecord(itemKey(source.identity))), { ...source, status: { ...source.status, state: "watched" } });
         const [updated] = (await storage.snapshot()).items.map((record) => registry.projectItem(record));
         assert.equal(updated!.status.state, "watched");
-        assert.equal(updated!.status.parts()[0]!.position, 30);
+        assert.equal(updated!.playback.segments[0]!.watched, 30);
     } finally {
         db.close();
         await deleteDB(name);

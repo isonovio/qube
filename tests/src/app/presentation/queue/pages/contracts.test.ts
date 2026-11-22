@@ -46,11 +46,11 @@ test("unfollowing a selected feed invalidates its panel and falls back to all", 
 test("custom matching behavior works without registering another filter variant", () => {
     const items: ItemView[] = [null, 10, 20].map((time, index) => ({
         identity: { integration: "example", id: String(index) },
-        metadata: { title: "Example", url: "", thumbnailUrl: null, publishedAt: time, parts: () => [] },
-        status: { state: "unwatched", parts: () => [] },
+        metadata: { title: "Example", url: "", thumbnailUrl: null, publishedAt: time },
+        status: { state: "unwatched" },
         feeds: [],
         sortTime: time,
-        duration: () => null,
+        playback: { segments: [], watched: null, total: null },
     }));
     const result = sortItems(
         applyFilters(items, {

@@ -62,7 +62,7 @@ export function createItemCardViewModel(record: ItemView, context: CardContext):
                 title: status.state === state ? `${label} — click to mark unwatched` : label,
             }));
         },
-        playback: createPlaybackViewModel(record),
+        playback: createPlaybackViewModel(record.playback),
         get selecting() {
             return context.selecting();
         },

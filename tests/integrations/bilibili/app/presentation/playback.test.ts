@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { videoProgress } from "../../../../../integrations/bilibili/app/presentation/playback.ts";
 import { reconcileVideoMetadata } from "../../../../../integrations/bilibili/data/reconciliation/video/metadata.ts";
-import { formatDuration } from "../../../../../src/app/presentation/queue/items/playback.ts";
 import { snapshot, status } from "../../fixtures.ts";
 function setup() {
     const item = reconcileVideoMetadata(null, snapshot());
@@ -70,8 +69,8 @@ test("missing metadata uses known part evidence without claiming a complete inve
     item.parts.entries = [];
     item.parts.complete = false;
     const progress = videoProgress(item, state);
-    assert.equal(progress.completeInventory, false);
-    assert.equal(progress.total, 60);
+    assert.equal(progress.total, null);
+    assert.equal(progress.segments[0]!.total, 60);
     assert.equal(progress.watched, 30);
     state.playback.parts = {};
     assert.equal(videoProgress(item, state).total, null);
@@ -84,10 +83,16 @@ test("missing metadata uses known part evidence without claiming a complete inve
     assert.equal(videoProgress(item, state).watched, 15);
     assert.equal(videoProgress(item, state).total, null);
 });
-test("duration labels cover seconds, minutes, hours, and unknown values", () => {
-    assert.equal(formatDuration(0), "0:00");
-    assert.equal(formatDuration(65.9), "1:05");
-    assert.equal(formatDuration(3661), "1:01:01");
-    assert.equal(formatDuration(null), "—");
-    assert.equal(formatDuration(NaN), "—");
+test("completion with unknown duration does not invent elapsed time or a display fraction", () => {
+    const { item, state } = setup();
+    item.parts.entries[0]!.durationSeconds = null;
+    const evidence = state.playback.parts["101"]!.latestPlayback!;
+    evidence.durationSeconds = null;
+    evidence.positionSeconds = null;
+    evidence.completionReported = true;
+    const progress = videoProgress(item, state);
+    assert.equal(progress.segments[0]!.fraction, null);
+    assert.equal(progress.segments[0]!.watched, null);
+    assert.equal(progress.watched, null);
+    assert.equal(progress.total, null);
 });

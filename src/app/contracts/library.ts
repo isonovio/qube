@@ -1,6 +1,7 @@
+import type { PlaybackView } from "./playback.ts";
 import type { FeedCategory } from "../../data/models/feed-category.ts";
-import type { ItemMetadata, ItemStatusView } from "./item.ts";
-import type { ItemIdentity } from "../../data/models/item.ts";
+import type { ItemMetadata } from "./item.ts";
+import type { ItemIdentity, ItemStatus } from "../../data/models/item.ts";
 import type { FeedIdentity, FeedMetadata, FeedStatus } from "../../data/models/feed.ts";
 
 export interface FeedStatusView extends Pick<FeedStatus, "followed" | "priority" | "categoryId"> {
@@ -16,11 +17,10 @@ export interface FeedView {
 export interface ItemView {
     identity: ItemIdentity;
     metadata: ItemMetadata;
-    status: ItemStatusView;
+    status: ItemStatus;
     feeds: { id: string; name: string }[];
     sortTime: number | null;
-    // Whole-item duration; null when the integration cannot establish it.
-    duration(): number | null;
+    playback: PlaybackView;
 }
 
 export interface LibraryView {

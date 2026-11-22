@@ -1,21 +1,19 @@
-import type { ItemView } from "../../../contracts/library.ts";
+import type { PlaybackView } from "../../../contracts/playback.ts";
 import type { PlaybackViewModel } from "../../../contracts/cards.ts";
-import { playbackParts, formatDuration } from "./playback.ts";
+import { formatDuration } from "../../format/duration.ts";
 
-export function createPlaybackViewModel(view: ItemView): PlaybackViewModel | null {
-    const parts = playbackParts(view.metadata, view.status);
+export function createPlaybackViewModel(playback: PlaybackView): PlaybackViewModel | null {
+    const parts = playback.segments;
     if (!parts.length) return null;
-    const metadataParts = view.metadata.parts();
-    const weighted = parts.every((part) => part.duration !== null && part.duration > 0);
-    const watched = parts.every((part) => part.watched !== null) ? parts.reduce((sum, part) => sum + part.watched!, 0) : null;
+    const weighted = parts.every((part) => part.total !== null && part.total > 0);
     return {
-        text: `${formatDuration(watched)} / ${formatDuration(view.duration())}`,
-        segments: parts.map((part, index) => ({
-            id: String(index),
-            label: `Part ${metadataParts[index]!.position}`,
-            weight: weighted ? part.duration! : 1,
+        text: `${formatDuration(playback.watched)} / ${formatDuration(playback.total)}`,
+        segments: parts.map((part) => ({
+            id: part.id,
+            label: `Part ${part.position}`,
+            weight: weighted ? part.total! : 1,
             fraction: part.fraction,
-            text: part.fraction === null ? "Progress unknown" : `${formatDuration(part.watched)} / ${formatDuration(part.duration)} recorded`,
+            text: part.fraction === null ? "Progress unknown" : `${formatDuration(part.watched)} / ${formatDuration(part.total)} recorded`,
         })),
     };
 }
