@@ -40,20 +40,27 @@ test("data, UI, and integration dependencies respect their architectural boundar
                     target.startsWith("src/data/library/queries/") || target === "src/data/library/collections.ts" || target.startsWith("src/data/models/"),
                     `${file} imports a persistence or mutation dependency: ${target}`,
                 );
-            for (const layer of ["models", "format", "planning"]) {
-                if (!file.startsWith(`data/backup/${layer}/`)) continue;
-                const allowed = layer === "models" ? ["models"] : layer === "format" ? ["models", "format"] : ["models", "format", "planning"];
+            for (const layer of ["models", "format", "arithmetic"]) {
+                if (!file.startsWith(`data/snapshot/${layer}/`)) continue;
+                const allowed = layer === "models" ? ["models"] : layer === "format" ? ["models", "format"] : ["models", "arithmetic"];
                 assert.ok(
-                    allowed.some((folder) => target.startsWith(`src/data/backup/${folder}/`)),
-                    `${file} imports a higher backup layer: ${target}`,
+                    allowed.some((folder) => target.startsWith(`src/data/snapshot/${folder}/`)) || (layer === "arithmetic" && target === "src/data/snapshot/format/checksum.ts"),
+                    `${file} imports outside snapshot arithmetic/format: ${target}`,
                 );
             }
-            if (file.startsWith("data/backup/flows/")) {
+            if (file.startsWith("data/snapshot/library/"))
                 assert.ok(
-                    !["worker", "filesystem", "indexeddb"].some((folder) => target.startsWith(`src/data/backup/${folder}/`)),
+                    ["src/data/snapshot/", "src/data/library/", "src/data/models/"].some((prefix) => target.startsWith(prefix)),
+                    `${file} imports a concrete persistence or filesystem implementation: ${target}`,
+                );
+            if (file.startsWith("data/filesystem/")) assert.ok(target.startsWith("src/data/filesystem/"), `${file} imports domain logic: ${target}`);
+            if (file.startsWith("app/services/backup/flows/"))
+                assert.ok(
+                    !["worker", "indexeddb"].some((folder) => target.startsWith(`src/app/services/backup/${folder}/`)) &&
+                        target !== "src/app/services/backup/directory.ts" &&
+                        target !== "src/data/filesystem/directory.ts",
                     `${file} imports a concrete backup implementation: ${target}`,
                 );
-            }
             if (file.startsWith("data/models/")) assert.ok(target.startsWith("src/data/models/"), `${file} imports outside models: ${target}`);
             if (file.startsWith("ui/")) assert.ok(target.startsWith("src/ui/") || target.startsWith("src/app/contracts/"), `${file} imports implementation: ${target}`);
         }

@@ -1,7 +1,7 @@
 import type { BackupActions } from "../../contracts/backup.ts";
 import { setJob } from "../../services/jobs/state.svelte.ts";
 import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus, type BackupService } from "../../services/backup/service";
-import { chooseDirectory, folderPickerAvailable } from "../../../data/backup/filesystem/directory";
+import { chooseDirectory, folderPickerAvailable } from "../../../data/filesystem/directory";
 
 export function createBackupControl(): BackupActions & { start(): void; dispose(): void } {
     let status = $state.raw<BackupStatus>({
@@ -37,7 +37,7 @@ export function createBackupControl(): BackupActions & { start(): void; dispose(
         error = "";
         message = "";
         try {
-            const directory = await chooseDirectory();
+            const directory = await chooseDirectory("qube-backups");
             await selectBackupDirectory(directory);
             service?.request();
         } catch (cause) {

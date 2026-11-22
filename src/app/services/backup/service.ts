@@ -1,22 +1,23 @@
-import type { BackupPlanner } from "../../../data/backup/models/plan.ts";
-import { updateBackup } from "../../../data/backup/flows/update.ts";
-import { createBackupQueue } from "../../../data/backup/queue.ts";
-import { createBackupPlanner } from "../../../data/backup/worker/client.ts";
+import { openBackupFiles } from "./directory.ts";
+import type { BackupPlanner } from "./models/plan.ts";
+import { updateBackup } from "./flows/update.ts";
+import { createBackupQueue } from "./queue.ts";
+import { createBackupPlanner } from "./worker/client.ts";
 import { libraryStorage } from "../storage/connection.ts";
 import { subscribeLibraryChanges } from "../storage/notifications.ts";
-import { directoryFiles, type BackupDirectory } from "../../../data/backup/filesystem/directory.ts";
-import { loadBackupState, saveBackupState } from "../../../data/backup/indexeddb/state.ts";
-import { removeOldBackups } from "../../../data/backup/flows/prune.ts";
+import type { DirectoryHandle } from "../../../data/filesystem/directory.ts";
+import { loadBackupState, saveBackupState } from "./indexeddb/state.ts";
+import { removeOldBackups } from "./flows/prune.ts";
 
 export type BackupStatus = {
-    directory: BackupDirectory | null;
+    directory: DirectoryHandle | null;
     lastSavedAt: number | null;
     busy: boolean;
     error: string;
 };
 const lockName = "qube:backup";
 
-export async function selectBackupDirectory(directory: BackupDirectory): Promise<void> {
+export async function selectBackupDirectory(directory: DirectoryHandle): Promise<void> {
     await navigator.locks.request(lockName, async () => {
         const previous = await loadBackupState();
         if (previous && (await directory.isSameEntry(previous.directory))) {
@@ -36,7 +37,7 @@ export async function clearOldBackups(): Promise<number> {
     return navigator.locks.request(lockName, async () => {
         const backupState = await loadBackupState();
         if (!backupState?.checkpoint) throw new Error("Create a successful snapshot before removing old backups.");
-        return removeOldBackups(await directoryFiles(backupState.directory), backupState.checkpoint);
+        return removeOldBackups(await openBackupFiles(backupState.directory), backupState.checkpoint);
     });
 }
 
@@ -88,7 +89,7 @@ export function startBackups(changed: (status: BackupStatus) => void): BackupSer
                         queue,
                         files: async () => {
                             publish({ busy: true, error: "" });
-                            return directoryFiles(backupState.directory);
+                            return openBackupFiles(backupState.directory);
                         },
                         prepare: (input) => {
                             planner ??= createBackupPlanner();

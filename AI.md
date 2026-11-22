@@ -1,5 +1,20 @@
 # Qube — AI context
 
+## Snapshot export/restore architecture — checkpoint 1 (2026-11-21)
+
+The user approved seven separate checkpoints for export, replacement restore and backup-folder recovery. Export/restore and automatic backup are independent application services using shared operations: capture a library snapshot, create/replay increments, and restore a snapshot. No additive reconciliation or merging. Folder recovery should read a chain, prepare/confirm/restore through the shared path, then connect the folder and start a new chain while preserving old files. File export/restore uses user download/upload; recovery does not round-trip through a downloaded file.
+
+Checkpoint 1 is implemented, preserving existing automatic-backup behavior:
+
+- `src/data/snapshot/models`: SnapshotRecord, SnapshotFile/Payload, SnapshotHead and SnapshotResult. `arithmetic`: createSnapshot, createIncrement and replayChain operate solely on supplied values, hashes and chain metadata; they have no library, app, filesystem or browser dependencies. Daily rollover and filename/checkpoint construction stay in automatic-backup planning.
+- `src/data/snapshot/format`: encoding/decoding, checksum/canonical serialization, validation/schema and filename format. Renamed shared BackupRecord/File/Payload and encode/decode/validate symbols to snapshot names. Serialized format remains qube-backup version 6; filenames and checksums remain compatible.
+- `src/data/snapshot/library`: snapshotRecords/deltaRecords adapt library collections/commits; captureSnapshot reads one consistent persistence snapshot; migrateSnapshot adapts already-verified/replayed records using registered library migration contracts. Pure replay no longer depends on RecordMigration. Restore preparation/application arrive in subsequent checkpoints.
+- `src/data/filesystem`: DirectoryHandle, DirectoryFiles and byte-level folder access/picker helpers. The picker takes its ID from its caller. Generic directoryFiles works directly on its supplied directory; it does not create a backup-specific subfolder or interpret contents.
+- `src/app/services/backup`: automatic-backup scheduling, queue, worker, planning, write/update/prune flows, checkpoint/state types and IndexedDB connection state. directory.ts owns permission checks and the established Qube backups subfolder. These service details no longer live in data/backup; no compatibility re-export modules remain. The existing qube-backup IndexedDB database, settings store, active entry, folder handle and checkpoints are unchanged.
+- Tests moved with their modules. Updated architectural boundary checks enforce arithmetic/library/filesystem separation. Added cross-day arithmetic and backup-subfolder policy coverage. All 242 tests, type checking, formatting and production build pass. No database or backup-file migration is required. Browser behavior verification remains in TODO.md.
+
+Next: checkpoint 2, restore preparation/validation and preview, with no database replacement yet. Subsequent checkpoints are recorded in TODO.md.
+
 ## Simplification verification and follow-up audit (2026-11-21)
 
 The user confirmed behavior after the five-step simplification sequence. Removed its browser-verification checkpoints from TODO.md; remaining planned work is manual export/restore and the existing backlog. Earlier pending-verification notes below are historical and superseded by this confirmation.
