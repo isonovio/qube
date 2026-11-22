@@ -3,11 +3,11 @@
 Steps from the repository audit, in order. One reviewable checkpoint each.
 
 - [ ] Verify in Brave after the backup service change: an edit is backed up about a second later; Choose folder, Disconnect and Clear older backups still work; a second dashboard tab does not write a duplicate file
+- [ ] Verify in Brave after the Bilibili control methods: each of the five header buttons and the three feed-page buttons starts its own load; Stop appears for Refresh updates, Load all history, Load followed feeds and Load all videos only
 - [ ] Add tooling
     - [ ] Replace the two regex boundary tests (core in `boundaries.test.ts`, Bilibili in `runtime.test.ts`) with lint or dependency-cruiser rules
     - [ ] Consider type-aware lint rules: on source they report 46 `unbound-method` (expected with factories, so that rule would be off) and about 20 others (`require-await`, unsafe member access, template expressions); no floating promises
 - [ ] Last loose callbacks: `createLibrary(collections, ready, storage)` and the `HeaderContext` getters (the header could read a queue-state object once selection reset no longer has to be called by hand)
-- [ ] Bilibili control: separate methods instead of `load(mode)`
 - [ ] Describe the four collections once (store name, key, schema) and derive the enumerations from it, as far as the types stay readable
 - [ ] Presentation tidy-up
     - [ ] `action()` takes an options object

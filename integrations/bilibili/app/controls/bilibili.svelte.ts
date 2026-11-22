@@ -15,18 +15,23 @@ import { readRefreshState, saveRefreshState } from "#integrations/bilibili/data/
 
 import { refreshUpdates } from "./refresh.ts";
 
-export type LoadMode = "recent" | "resume" | "all" | "feeds" | "refresh";
+export type BilibiliLoad = "refresh" | "recentHistory" | "olderHistory" | "allHistory" | "followedFeeds";
 
 export type BilibiliState =
     | { phase: "idle" }
-    | { phase: "loading"; mode: LoadMode }
-    // The signed-in account is not approved yet. failure reports an approval that could not be saved.
-    | { phase: "confirming"; account: BilibiliSession; mode: LoadMode; failure: string | null }
+    | { phase: "loading"; load: BilibiliLoad }
+    // The signed-in account is not approved yet; confirming approves it and starts the same load again.
+    // failure reports an approval that could not be saved.
+    | { phase: "confirming"; account: BilibiliSession; load: BilibiliLoad; failure: string | null }
     | { phase: "failed"; message: string };
 
 export interface BilibiliControl {
     readonly state: BilibiliState;
-    load(mode: LoadMode, automatic?: boolean): Promise<void>;
+    refresh(): Promise<void>;
+    loadRecentHistory(): Promise<void>;
+    loadOlderHistory(): Promise<void>;
+    loadAllHistory(): Promise<void>;
+    loadFollowedFeeds(): Promise<void>;
     confirm(): Promise<void>;
     cancel(): void;
     start(): void;
@@ -43,19 +48,29 @@ export function createBilibiliControl(library: Library, jobs: Jobs, gate: LoadGa
     }
 
     function refreshPeriodically(): void {
-        if (!gate.busy && state.phase !== "confirming" && !job.disposed() && refreshIsDue()) void load("refresh", true);
+        if (!gate.busy && state.phase !== "confirming" && !job.disposed() && refreshIsDue()) void run("refresh", true);
     }
 
     async function reportHistory(result: HistoryLoadResult): Promise<void> {
         job.progress(result.accountStatus.history.stopReason || `${result.accountStatus.history.pages} history page(s) loaded for ${result.account.name ?? result.account.id}.`);
     }
 
-    async function perform(mode: LoadMode, automatic: boolean, failures: string[]): Promise<void> {
-        if (mode === "refresh") await refreshUpdates(library, { shouldStop: job.shouldStop, progress: job.progress, failed: (message) => failures.push(message) }, automatic);
-        else if (mode === "feeds") await loadFollowings(library, (loaded, total) => job.progress(`Loading followed feeds: ${loaded} / ${total}`), job.shouldStop);
-        else if (mode === "all") await loadAllHistory(library, reportHistory, job.shouldStop);
-        else await reportHistory(await loadHistory(library, { mode }));
+    function reportFollowings(loaded: number, total: number): void {
+        job.progress(`Loading followed feeds: ${loaded} / ${total}`);
     }
+
+    // What each load does, and whether its job offers Stop. Only a refresh distinguishes an automatic run and collects step failures.
+    const loads: Record<BilibiliLoad, { stoppable: boolean; perform(failures: string[], automatic: boolean): Promise<unknown> }> = {
+        refresh: {
+            stoppable: true,
+            perform: (failures, automatic) =>
+                refreshUpdates(library, { shouldStop: job.shouldStop, progress: job.progress, failed: (message) => failures.push(message) }, automatic),
+        },
+        recentHistory: { stoppable: false, perform: async () => reportHistory(await loadHistory(library, { mode: "recent" })) },
+        olderHistory: { stoppable: false, perform: async () => reportHistory(await loadHistory(library, { mode: "resume" })) },
+        allHistory: { stoppable: true, perform: () => loadAllHistory(library, reportHistory, job.shouldStop) },
+        followedFeeds: { stoppable: true, perform: () => loadFollowings(library, reportFollowings, job.shouldStop) },
+    };
 
     function recordRefresh(outcome: BilibiliState): BilibiliState {
         const summary = outcome.phase === "confirming" ? "Account confirmation required." : bilibiliFailure(outcome);
@@ -71,30 +86,30 @@ export function createBilibiliControl(library: Library, jobs: Jobs, gate: LoadGa
         return failures.length ? { phase: "failed", message: failures.join(" ") } : { phase: "idle" };
     }
 
-    async function runLoad(mode: LoadMode, automatic: boolean): Promise<BilibiliState> {
+    async function runLoad(load: BilibiliLoad, automatic: boolean): Promise<BilibiliState> {
         const failures: string[] = [];
         let outcome: BilibiliState;
-        job.start("Loading Bilibili…", mode === "all" || mode === "feeds" || mode === "refresh");
+        job.start("Loading Bilibili…", loads[load].stoppable);
         try {
             await library.ready();
-            if (!job.shouldStop()) await perform(mode, automatic, failures);
+            if (!job.shouldStop()) await loads[load].perform(failures, automatic);
             outcome = settled(failures);
         } catch (cause) {
-            if (cause instanceof UnknownAccountError) outcome = { phase: "confirming", account: cause.account, mode, failure: null };
+            if (cause instanceof UnknownAccountError) outcome = { phase: "confirming", account: cause.account, load, failure: null };
             else outcome = settled([...failures, errorMessage(cause, "Could not load updates.")]);
         } finally {
             job.finish();
         }
-        return mode === "refresh" ? recordRefresh(outcome) : outcome;
+        return load === "refresh" ? recordRefresh(outcome) : outcome;
     }
 
-    async function load(mode: LoadMode, automatic: boolean = false): Promise<void> {
+    async function run(load: BilibiliLoad, automatic: boolean = false): Promise<void> {
         if (job.disposed()) return;
         try {
             await gate.run(async () => {
                 if (job.disposed() || (automatic && !refreshIsDue())) return;
-                state = { phase: "loading", mode };
-                state = await runLoad(mode, automatic);
+                state = { phase: "loading", load };
+                state = await runLoad(load, automatic);
             }, automatic);
         } catch (cause) {
             state = { phase: "failed", message: errorMessage(cause, "Could not start refresh.") };
@@ -112,21 +127,25 @@ export function createBilibiliControl(library: Library, jobs: Jobs, gate: LoadGa
         get state() {
             return state;
         },
-        load,
+        refresh: () => run("refresh"),
+        loadRecentHistory: () => run("recentHistory"),
+        loadOlderHistory: () => run("olderHistory"),
+        loadAllHistory: () => run("allHistory"),
+        loadFollowedFeeds: () => run("followedFeeds"),
         async confirm() {
             if (state.phase !== "confirming" || gate.busy || job.disposed()) return;
-            const { account, mode } = state;
+            const { account, load } = state;
             let approved = false;
             try {
                 await gate.run(async () => {
                     approved = await approve(account);
                 });
             } catch (cause) {
-                state = { phase: "confirming", account, mode, failure: errorMessage(cause, "Could not save account.") };
+                state = { phase: "confirming", account, load, failure: errorMessage(cause, "Could not save account.") };
             }
             if (!approved) return;
             state = { phase: "idle" };
-            await load(mode);
+            await run(load);
         },
         cancel() {
             if (state.phase === "confirming") state = { phase: "idle" };

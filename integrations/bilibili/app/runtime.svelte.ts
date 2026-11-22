@@ -30,7 +30,7 @@ function createRuntime(library: Library, jobs: Jobs): IntegrationRuntime {
         $effect(() => {
             if (!gate.busy && feedControl && !automaticStarted) {
                 automaticStarted = true;
-                void feedControl.load("refresh");
+                void feedControl.refresh();
             }
         });
     });
