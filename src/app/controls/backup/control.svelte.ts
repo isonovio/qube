@@ -1,7 +1,8 @@
+import { browseBackupDirectory } from "../../services/backup/directory.ts";
 import { backupErrorMessage } from "../../services/backup/errors.ts";
 import type { BackupActions } from "../../contracts/backup.ts";
 import { setJob } from "../../services/jobs/state.svelte.ts";
-import { startBackups, selectBackupDirectory, clearOldBackups, type BackupStatus, type BackupService } from "../../services/backup/service";
+import { startBackups, selectBackupDirectory, disconnectBackupDirectory, clearOldBackups, type BackupStatus, type BackupService } from "../../services/backup/service";
 import { chooseDirectory, folderPickerAvailable } from "../../../data/filesystem/directory";
 
 export function createBackupControl(): BackupActions & { start(): void; dispose(): void } {
@@ -68,6 +69,37 @@ export function createBackupControl(): BackupActions & { start(): void; dispose(
         }
     }
 
+    async function disconnect(): Promise<void> {
+        if (working) return;
+        working = true;
+        error = "";
+        message = "";
+        try {
+            await disconnectBackupDirectory();
+            status = { directory: null, lastSavedAt: null, busy: false, error: "" };
+            message = "Disconnected. Existing backup files were kept.";
+            service?.request();
+        } catch (cause) {
+            error = backupErrorMessage(cause, "Could not disconnect the backup folder.");
+        } finally {
+            working = false;
+        }
+    }
+
+    async function openFolder(): Promise<void> {
+        if (working || !status.directory) return;
+        working = true;
+        error = "";
+        message = "";
+        try {
+            await browseBackupDirectory(status.directory);
+        } catch (cause) {
+            error = backupErrorMessage(cause, "Could not open the backup folder.");
+        } finally {
+            working = false;
+        }
+    }
+
     async function clear(): Promise<void> {
         if (!window.confirm("Delete backups older than the latest snapshot in this Qube backup set? The latest snapshot and all later increments will be kept.")) return;
         working = true;
@@ -88,6 +120,8 @@ export function createBackupControl(): BackupActions & { start(): void; dispose(
         select,
         reconnect,
         clear,
+        disconnect,
+        openFolder,
         supported,
         get status() {
             return status;

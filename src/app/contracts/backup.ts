@@ -12,4 +12,6 @@ export interface BackupActions {
     select(): Promise<void>;
     reconnect(): Promise<void>;
     clear(): Promise<void>;
+    disconnect(): Promise<void>;
+    openFolder(): Promise<void>;
 }

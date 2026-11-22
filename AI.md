@@ -1,5 +1,19 @@
 # Qube — AI context
 
+## Backup/export/restore verification complete (2026-11-21)
+
+The user confirmed all implemented behaviors are verified, including the backup/export/restore sequence. Removed the completed verification checkpoints from TODO.md; only Backlog remains. Earlier pending-verification notes are historical and superseded by this confirmation.
+
+The user noticed an apparently extracted JSON file. Inspection confirms decodeSnapshot decompresses gzip into an in-memory string and parses it; neither file restore nor folder replay writes an extracted JSON file. Folder recovery resumes automatic backup after connecting, which writes compressed .json.gz files under a fresh chain. No source change or file deletion was made for this observation; the origin of the reported plain JSON file is not established.
+
+## Backup disconnect and folder browsing (2026-11-21)
+
+- The user verified the deleted-folder fix; removed its verification checkpoint. Folder recovery remains pending until the user tests it.
+- Added Disconnect and Open backup folder to the connected Backup control group. Disconnect deletes only the saved active connection state, under the same backup lock as writes and folder changes. It waits for an in-flight save before deleting state, so that save cannot reattach the folder. Existing filesystem contents are untouched. Local status clears immediately, Recover becomes available, and background runs clear stale errors when they find no connection.
+- The user explicitly chose a native file dialog as the Open backup folder behavior. Browser file handles do not provide a Finder-reveal action. data/filesystem/browse.ts opens showOpenFilePicker with startIn set to the existing Qube backups subfolder, ignores its returned handles, and treats cancellation as normal. It does not create a missing folder, read selected files, change the connection, or initiate restore. No new extension permissions.
+- The generic browser helper is separate from the backup subfolder convention in services/backup/directory.ts. Public BackupActions exposes the new methods; header presentation renders ordinary shared actions and explains native-dialog behavior in the button title.
+- All 270 tests and type checking pass, including lock ordering around disconnect, idempotent connection removal, existing-subfolder browsing, cancellation, and missing-directory errors. Formatting and production build are checked. Browser verification remains in TODO.md.
+
 ## Deleted backup destination recovery (2026-11-21)
 
 - A deleted saved handle could make isSameEntry throw during explicit folder selection. Reselecting a surviving parent also retained its old checkpoint even if the Qube backups subfolder or checkpoint file was deleted. Reconnect previously only requested permission and retried the same broken chain.

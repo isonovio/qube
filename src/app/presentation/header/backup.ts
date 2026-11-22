@@ -32,7 +32,12 @@ export function backupGroup(control: BackupActions, recovery: RestoreControl): C
                 ? [{ kind: "text" as const, id: "recovery-info", text: "After restoring, connect this folder and start a new backup chain. Existing files will be kept." }]
                 : []),
             ...(control.supported && status.directory
-                ? [action("reconnect", "Reconnect", control.reconnect, available), action("clear", "Clear older backups", control.clear, available && status.lastSavedAt !== null)]
+                ? [
+                      action("reconnect", "Reconnect", control.reconnect, available),
+                      { ...action("open", "Open backup folder", control.openFolder, available), title: "Browse backup files in a native file dialog." },
+                      action("disconnect", "Disconnect", control.disconnect, available),
+                      action("clear", "Clear older backups", control.clear, available && status.lastSavedAt !== null),
+                  ]
                 : []),
             ...(status.lastSavedAt !== null
                 ? [

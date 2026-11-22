@@ -9,7 +9,7 @@ import { createBackupPlanner } from "./worker/client.ts";
 import { libraryStorage } from "../storage/connection.ts";
 import { subscribeLibraryChanges } from "../storage/notifications.ts";
 import type { DirectoryHandle } from "../../../data/filesystem/directory.ts";
-import { loadBackupState, saveBackupState } from "./indexeddb/state.ts";
+import { loadBackupState, saveBackupState, clearBackupState } from "./indexeddb/state.ts";
 import { removeOldBackups } from "./flows/prune.ts";
 
 export type BackupStatus = {
@@ -23,6 +23,10 @@ export async function selectBackupDirectory(directory: DirectoryHandle): Promise
     await navigator.locks.request(backupLockName, async () => {
         await saveBackupState(await prepareBackupDirectory(directory, await loadBackupState()));
     });
+}
+
+export async function disconnectBackupDirectory(): Promise<void> {
+    await navigator.locks.request(backupLockName, clearBackupState);
 }
 
 export async function clearOldBackups(): Promise<number> {
@@ -70,6 +74,7 @@ export function startBackups(changed: (status: BackupStatus) => void): BackupSer
                     lastSavedAt: backupState?.lastSavedAt ?? null,
                 });
                 if (!backupState) {
+                    publish({ error: "" });
                     queue.invalidate();
                     return;
                 }

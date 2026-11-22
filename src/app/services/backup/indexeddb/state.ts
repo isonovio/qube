@@ -30,3 +30,12 @@ export async function saveBackupState(state: BackupState): Promise<void> {
         db.close();
     }
 }
+
+export async function clearBackupState(): Promise<void> {
+    const db = await database();
+    try {
+        await db.delete("settings", "active");
+    } finally {
+        db.close();
+    }
+}
