@@ -168,3 +168,9 @@ test("partial metadata does not renew the full-detail freshness timestamp", () =
     assert.equal(partial.observation.fetchedAt, 2000);
     assert.equal(reconcileVideoMetadata(partial, snapshot(3000)).observation.completeFetchedAt, 3000);
 });
+test("a creator is stored as its identity and metadata only", () => {
+    const creator = bilibiliUp("10", "Creator");
+    const feed = { ...creator, status: { ...createFeedStatus(), followed: true, uploads: { seenIds: ["video"] } } };
+    const stored = reconcileVideoMetadata(null, { ...snapshot(), creators: [feed] });
+    assert.deepEqual(stored.creators, [creator]);
+});

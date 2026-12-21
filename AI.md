@@ -108,9 +108,16 @@ IndexedDB database `qube`, version 13. Stores: `metadata` (numeric values under 
 
 Record migration infrastructure is kept on purpose, with no migration registered at present. Policy: once the user has migrated their data and verified it, remove that specific converter and keep the infrastructure for the next one. Do not flag it as dead code.
 
+Used record migration versions, which stay recorded here after their converters are deleted. A new migration must use a higher version than the integration's last one; reusing a version is skipped as already applied on the user's database.
+
+| Integration | Version | Purpose                                                                                                                                       |
+| ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bilibili`  | 1       | Record shape conversion; removed in `0a471bc`.                                                                                                |
+| `bilibili`  | 2       | Creators reduced to `{ identity, metadata }`, removing feed records the feed-videos loader had copied into items; removed after verification. |
+
 - `RecordMigration { integration, version, item, feed, account }` (`src/data/library/record-migration.ts`) is supplied through `IntegrationDefinition.recordMigration`. `createApp` passes the registered ones to `createStorageConnection`.
 - `openLibrary` runs `migrateIntegrationRecords` after opening, in one transaction: for each migration whose version differs from the marker `integration:<id>:records`, it transforms that integration's item, feed and account records, rejects a changed identity, writes the marker, and bumps the revision once if anything changed. A failure rolls everything back and closes the connection, so it is retried on the next open. A marker newer than the build's version is an error.
-- `migrateSnapshot(records, migrations)` (`src/data/snapshot/library/migrate.ts`) applies the same contract to snapshot records. It has no caller yet.
+- `migrateSnapshot(records, migrations)` (`src/data/snapshot/library/migrate.ts`) applies the same contract to snapshot records. It is deliberately unused: it is wired into restore only when a migration needs it, and that wiring is deleted with the converter once the user has migrated. Do not report restore bypassing migrations as a gap.
 
 `Storage` (`src/data/library/access.ts`) is the persistence contract:
 
@@ -230,6 +237,7 @@ Every endpoint module follows one shape: `responseData(payload, describe)` unwra
 Metadata (`data/reconciliation/video/metadata.ts`):
 
 - A snapshot whose `fetchedAt` is not newer than the stored one is ignored. `fetchedAt` is captured before the request starts.
+- A creator is stored as `{ identity, metadata }` only (`creatorOf` in `data/models/feed.ts`), whatever the snapshot carried.
 - Partial snapshots add or update but never retire parts or remove creators. A complete part list marks missing CIDs inactive and keeps them; a complete creator list replaces the creators.
 - A CID keeps its identity across title, order and duration changes. A changed known duration sets `contentChangedAt`; learning a previously unknown duration does not.
 - Unknown publication date, thumbnail or duration never erase known values. `activityAt` only moves forward. `completeFetchedAt` is set only when both lists were complete.

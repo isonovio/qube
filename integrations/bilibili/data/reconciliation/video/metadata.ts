@@ -1,4 +1,5 @@
 import { feedKey } from "#src/data/models/feed.ts";
+import { creatorOf } from "#integrations/bilibili/data/models/feed.ts";
 import { isBilibili } from "#integrations/bilibili/data/models/integration.ts";
 import { isTimestamp } from "#integrations/bilibili/data/models/timestamp.ts";
 import type { BilibiliPart, BilibiliVideoMetadata, PartMetadata } from "#integrations/bilibili/data/models/video.ts";
@@ -71,7 +72,7 @@ export function reconcileVideoMetadata(previous: BilibiliVideoMetadata | null, s
     for (const part of snapshot.parts) parts.set(part.cid, refreshPart(parts.get(part.cid), part, snapshot.fetchedAt));
 
     const creators = new Map((snapshot.creatorsComplete ? [] : (previous?.creators ?? [])).map((creator) => [feedKey(creator.identity), creator]));
-    for (const creator of snapshot.creators) creators.set(feedKey(creator.identity), structuredClone(creator));
+    for (const creator of snapshot.creators) creators.set(feedKey(creator.identity), structuredClone(creatorOf(creator)));
     return {
         ...previous,
         ...snapshot.metadata,

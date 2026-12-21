@@ -34,6 +34,9 @@ export function normalizeFeedStatus(status: FeedStatus): BilibiliUpStatus {
     const history = uploads.history && { ...uploads.history, pageSize: uploads.history.pageSize ?? legacyUploadPageSize };
     return { ...status, uploads: { ...uploads, history } };
 }
+export function creatorOf(feed: BilibiliCreator): BilibiliCreator {
+    return { identity: feed.identity, metadata: feed.metadata };
+}
 export function bilibiliUp(mid: string, name: string, thumbnailUrl: string | null = null): BilibiliCreator {
     if (!mid || !name.trim()) throw new Error("Invalid Bilibili creator.");
     return { identity: upIdentity(mid), metadata: { url: `https://space.bilibili.com/${encodeURIComponent(mid)}`, name, thumbnailUrl } };

@@ -1,6 +1,6 @@
 import { type FeedUploadPage, fetchFeedUploads } from "#integrations/bilibili/api/endpoints/feed-videos.ts";
 import { fetchWbiKeys } from "#integrations/bilibili/api/transport/wbi.ts";
-import type { BilibiliCreator } from "#integrations/bilibili/data/models/feed.ts";
+import { type BilibiliCreator, creatorOf } from "#integrations/bilibili/data/models/feed.ts";
 import type { FeedVideoBatch } from "#integrations/bilibili/data/models/feed-video-batch.ts";
 import { videoUrl } from "#integrations/bilibili/data/models/video.ts";
 
@@ -16,7 +16,7 @@ export function feedVideoPage(page: FeedUploadPage, feed: BilibiliCreator, fetch
                 thumbnailUrl: video.thumbnailUrl,
                 publishedAt: video.publishedAt,
             },
-            creators: [feed],
+            creators: [creatorOf(feed)],
             creatorsComplete: false,
             parts: [],
             partsComplete: false,
