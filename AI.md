@@ -33,7 +33,7 @@ WXT 0.21 (Manifest V3), Svelte 5 runes, Tailwind 4, strict TypeScript with `noUn
 | Build      | `mise run build`, output in `.output/chrome-mv3`                                |
 
 - Load `.output/chrome-mv3` as an unpacked extension in Brave Beta. After rebuilding, reload it at brave://extensions and refresh the dashboard.
-- Folder backups need the File System Access API: enable brave://flags/#file-system-access-api and relaunch.
+- Folder backups need the File System Access API, which is behind a Brave flag; see README.md.
 
 ## Conventions
 
@@ -77,8 +77,10 @@ dependency-cruiser enforces the layering with the rules in `.dependency-cruiser.
 ## Data model
 
 - Every aggregate is `{ identity, metadata, status }` with `identity = { integration, id }`, addressed by the key `JSON.stringify([integration, id])`. Metadata describes the thing; status is the user's relation to it plus the integration's sync cursors. Derived views are never persisted.
-- Core records: items (`state` is one of `unwatched`, `watched`, `watch_later`, `ignored`, mutually exclusive), feeds (`followed`, `priority` 1–7 or null, `categoryId`), accounts (presence means approved), and categories (trimmed, case-insensitively unique names; "Unassigned" is reserved).
+- Core records: items (`state` is one of `unwatched`, `watched`, `watch_later`, `ignored`, mutually exclusive), feeds (`followed`, `priority` 1–7 or null, `categoryId`), accounts (presence means approved), and categories (trimmed, case-insensitively unique names; "Unassigned" is reserved). Unwatched means unlabeled, so it excludes Watch Later.
 - Schemas are Zod Mini `looseObject`s beside their models, and types are inferred from them. Unknown fields are preserved, which is how integrations keep their own fields on core records. The flip side is in Lessons.
+- Core records hold only what core functions and the shared UI use. Whatever only an integration needs, such as cursors, sync revisions and playback evidence, stays in that integration's fields.
+- Fetched source data is input to the reconciliation of these records. Do not add a persisted entity for each source.
 - `src/data/library/collection-kinds.ts` is the one table of the four collections. Code that does the same to every collection goes through `eachCollection`, `recordsByCollection` or `changesByCollection`. Three places name the collections explicitly on purpose: `ReadAccess` and `WriteAccess` (the typed surface callers use), the database version 13 schema, and the wire formats (`committedUpdateSchema`, the snapshot collection list).
 
 ## Storage
@@ -86,6 +88,9 @@ dependency-cruiser enforces the layering with the rules in `.dependency-cruiser.
 - IndexedDB `qube`, version 13. Older versions are rejected without mutation; there is no schema migration code.
 - One write path: `LibraryWriter.update(reconcile)` runs in a single transaction over all stores. Finish network requests first; a callback that awaits network or timers lets IndexedDB auto-commit. Revision and cursor assumptions read before a fetch are re-checked inside the transaction.
 - A commit publishes one `CommittedUpdate` after it lands; a failed transaction publishes nothing. The storage connection relays commits from other tabs over `BroadcastChannel("qube:commits")` and recovers missed ones with a revision check every 60 s. The library state applies consecutive deltas and reloads a snapshot on any gap.
+- Library queries are synchronous reads of memory and never touch storage. Views update from the committed deltas, so mutation controls do not refresh the UI.
+- There is deliberately no persistent change journal: a restart or a gap in the deltas leads to a full snapshot.
+- Controls that change records take a `LibraryWriter`. Only storage, backup and restore services use `Storage` itself.
 - `replace(records)` bumps `revision` and `generation`. Each storage session captures the generation, so after a restore every open session, including the one that restored, can no longer write, and the dashboard reloads.
 
 ### Record migrations
@@ -104,10 +109,25 @@ A new migration must use a higher version than the integration's last one. A reu
 ## App layer
 
 - Header, sidebar and queue header are lists of control descriptors (`contracts/controls.ts`) that the UI renders generically, so integrations add buttons without touching UI code. `action(id, label, run, options?)` builds an action.
+- An integration turns its playback evidence into one derived `PlaybackView` (ordered segments and total times). Core formats it and never takes it apart.
+- Integrations own their loops: starting state, batching, paging, stopping and retries. There is deliberately no shared sync framework in core, and integrations have no way of their own to store library records.
 - Integration contract (`contracts/integration.ts`): `IntegrationDefinition { snapshotValidator, recordMigration?, library, create(library, jobs) }`.
 - Jobs (`services/jobs/state.svelte.ts`) are the reactive registry shown in the header's right column. Cross-tab exclusion uses Web Locks.
 - Queue: only items linked to at least one followed feed are shown. A page is a tagged union (`presentation/queue/pages/page.ts`), resolved against the library with a fallback when it disappears. `createQueueState` owns page, search, status and selection; its setters are the only way to change the view and each resets the selection. Filters are plain `ItemFilter` predicates (`app/queries/items.ts`). A collaboration appears and counts once per filter.
 - The grid is virtualized by rows with `@tanstack/virtual-core` (`ui/shared/virtual-grid.svelte.ts`). Details load for cards within 200 px of the viewport through a serialized, deduplicated queue.
+
+## UI
+
+The look is plain on purpose. The general rules are in `~/files/workspace/specs/frontend.md`; these are Qube's own.
+
+- Header: the title, then Library, Backup, Snapshot and each integration's operations, stacked at the left without collapse controls. The backup folder's name is its own text beside the Backup heading. Active jobs have a reserved, right-aligned column, so a job that starts or finishes never moves the queue.
+- Sidebar and queue scroll independently below the header. The queue header, with its selection controls, and the sidebar's Show all filters switch stay visible meanwhile.
+- The sidebar shows only filters with unwatched videos until Show all filters is on. Its groups collapse. The two priority columns have a clear gap between them.
+- A feed category is the user's own classification of feeds; a filter group is a group of filter buttons in the sidebar. Do not call the latter a category.
+- A category is created in an input that is always visible, with Enter or Save, and without an Add or Cancel button. Rename and Remove float over the category on hover and keyboard focus: they take no layout space, need no menu, and can be reached by focusing or tapping the category on a device without hover. Removing asks for confirmation that its feeds become Unassigned. Categories are ordinary controls with secondary actions, without a renderer of their own.
+- All integrations share one item card, until one has a concrete need for its own.
+- Card metadata is tinted by age: light red up to 6 hours, light orange up to 24 hours, light yellow up to a week. The thumbnail border and progress are blue for Watched, green for Watch Later, gray for Ignored and black for unset.
+- Thumbnail state buttons are icons with accessible labels: a check mark for Mark Watched, a clock for Watch Later, a slashed circle for Ignored. They have a translucent background; a selected one is solid in its state's color with a white icon, on hover too.
 
 ## Snapshots and backup
 
