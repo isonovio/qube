@@ -2,7 +2,7 @@ import { action, type ActionControl, type ControlGroup, type ToggleControl } fro
 import type { FeedView, ItemView } from "#src/app/contracts/library.ts";
 import type { CategoryControl } from "#src/app/controls/categories/control.svelte.ts";
 import { categoryAction, categoryEditorGroups } from "#src/app/presentation/categories/controls.ts";
-import { priorities } from "#src/app/presentation/filters/choices.ts";
+import { priorities, priorityLabel } from "#src/app/presentation/filters/choices.ts";
 import { allPage, categoryPage, feedPage, pageId, priorityPage, type QueuePage, samePage } from "#src/app/presentation/queue/pages/page.ts";
 import type { PageLibrary } from "#src/app/presentation/queue/pages/resolve.ts";
 import { countUnwatched } from "#src/app/queries/counts.ts";
@@ -17,7 +17,6 @@ export interface FilterEntry {
 export interface FilterGroup {
     id: string;
     title: string;
-    columns?: number;
     filters: readonly FilterEntry[];
     controls?: readonly ControlGroup[];
     emptyText?: string;
@@ -57,8 +56,8 @@ export function createSidebarViewModel(
         const filters = priorities
             .map((priority) => ({ priority, count: counts.priorities.get(priority) ?? 0 }))
             .filter(({ count }) => shown(count))
-            .map(({ priority, count }) => entry(priorityPage(priority), String(priority ?? "None"), count));
-        return filters.length ? [{ kind: "group", group: { id: "priorities", title: "Priority", columns: 2, filters } }] : [];
+            .map(({ priority, count }) => entry(priorityPage(priority), priority === null ? "None" : priorityLabel(priority), count));
+        return filters.length ? [{ kind: "group", group: { id: "priorities", title: "Priority", filters } }] : [];
     }
 
     function selectedCategory(): string | null | undefined {
@@ -88,15 +87,15 @@ export function createSidebarViewModel(
     }
 
     function feedGroup(group: FeedGroup): SidebarEntry {
-        const title = group.priority === null ? "Unassigned" : `Priority ${group.priority}`;
-        return { kind: "group", group: { id: `feeds:${group.priority}`, title, columns: 1, filters: group.feeds.map(feedEntry) } };
+        const title = group.priority === null ? "Unassigned" : priorityLabel(group.priority);
+        return { kind: "group", group: { id: `feeds:${group.priority}`, title, filters: group.feeds.map(feedEntry) } };
     }
 
     function unfinishedGroup(groups: FeedGroup[]): SidebarEntry {
         const unfinished = orderFeeds(
             groups.flatMap((group) => group.feeds).filter((feed) => feed.status.itemsLoadState === "partial" || feed.status.itemsLoadState === "not_started"),
         );
-        return { kind: "group", group: { id: "new", title: "New", columns: 1, filters: unfinished.map(feedEntry), emptyText: "No unfinished feeds match the sidebar filters." } };
+        return { kind: "group", group: { id: "new", title: "New", filters: unfinished.map(feedEntry), emptyText: "No unfinished feeds match the sidebar filters." } };
     }
 
     return {

@@ -45,7 +45,7 @@ WXT 0.21 (Manifest V3), Svelte 5 runes, Tailwind 4, strict TypeScript with `noUn
 - Factories are closures named `createX`, laid out as state, helpers, then the returned object, with an explicit interface declared in the same module. Stateful modules use `$state` and the `.svelte.ts` suffix. No module holds mutable state at top level; `createApp` creates shared state and passes it down. Only `src/data/models` and `src/app/contracts` hold central types.
 - Dependencies are passed as the typed objects that own them, not as bags of callbacks. A consumer that needs part of one writes `Pick` at its own signature; a cut that recurs gets a name declared with the provider, and the provider is composed from it (`Storage` extends `SnapshotReader` and `LibraryReplacer`). Lifecycle that only the composer calls goes on the return type (`StorageConnection & { start; dispose }`).
 - State is a tagged union with one owner. New user-started actions use `createOperation()` (`idle`, `running`, `succeeded`, `failed`) instead of a busy flag plus an error string; richer lifecycles define their own union beside the factory.
-- Shared constants have one home each: durations in `src/data/duration.ts`, feed priorities beside the feed model, item state wording in `presentation/queue/items/states.ts`, Bilibili's `integrationId` in its `data/models/integration.ts`.
+- Shared constants have one home each: durations in `src/data/duration.ts`, feed priorities beside the feed model, their names in `presentation/filters/choices.ts`, item state wording in `presentation/queue/items/states.ts`, Bilibili's `integrationId` in its `data/models/integration.ts`.
 
 ## Layout and dependency rules
 
@@ -122,7 +122,7 @@ The look is plain on purpose. The general rules are in `~/files/workspace/specs/
 
 - Header: the title, then Library, Backup, Snapshot and each integration's operations, stacked at the left without collapse controls. The backup folder's name is its own text beside the Backup heading. Active jobs have a reserved, right-aligned column, so a job that starts or finishes never moves the queue.
 - Sidebar and queue scroll independently below the header. The queue header, with its selection controls, and the sidebar's Show all filters switch stay visible meanwhile.
-- The sidebar shows only filters with unwatched videos until Show all filters is on. Its groups collapse. The two priority columns have a clear gap between them.
+- The sidebar shows only filters with unwatched videos until Show all filters is on. Its groups collapse. A priority is shown as its number and name, such as `1 All Checked`; a number outside 1–7 is shown alone.
 - A feed category is the user's own classification of feeds; a filter group is a group of filter buttons in the sidebar. Do not call the latter a category.
 - A category is created in an input that is always visible, with Enter or Save, and without an Add or Cancel button. Rename and Remove float over the category on hover and keyboard focus: they take no layout space, need no menu, and can be reached by focusing or tapping the category on a device without hover. Removing asks for confirmation that its feeds become Unassigned. Categories are ordinary controls with secondary actions, without a renderer of their own.
 - All integrations share one item card, until one has a concrete need for its own.

@@ -41,6 +41,12 @@ test("sidebar uses ordinary entries and groups, retains category tools, and sele
     assert.equal(first.kind, "filter");
     if (first.kind !== "filter") assert.fail();
     assert.equal(first.entry.count, 1);
+    const groups = sidebar.entries.flatMap((entry) => (entry.kind === "group" ? [entry.group] : []));
+    assert.deepEqual(
+        groups.find((group) => group.id === "priorities")?.filters.map((filter) => filter.action.label),
+        ["1 All Checked"],
+    );
+    assert.equal(groups.find((group) => group.id === "feeds:1")?.title, "1 All Checked");
     const categories = sidebar.entries.find((entry) => entry.kind === "group" && entry.group.id === "categories");
     if (categories?.kind !== "group") assert.fail();
     assert.equal(categories.group.filters.length, 1);

@@ -63,6 +63,13 @@ test("custom matching behavior works without registering another filter variant"
     );
 });
 
+test("priority pages are titled by number and name, by number alone outside 1 to 7, and no priority is unassigned", () => {
+    const library = { feeds: [], categories: [] };
+    assert.equal(resolvePage(priorityPage(7), library)?.title, "7 Other");
+    assert.equal(resolvePage(priorityPage(8), library)?.title, "8");
+    assert.equal(resolvePage(priorityPage(null), library)?.title, "Unassigned");
+});
+
 test("pages are equal by kind and target, and every page has its own render ID", () => {
     const first = feedKey({ integration: "example", id: "1" });
     const second = feedKey({ integration: "example", id: "2" });

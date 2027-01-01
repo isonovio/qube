@@ -1,4 +1,5 @@
 import type { FeedView } from "#src/app/contracts/library.ts";
+import { priorityLabel } from "#src/app/presentation/filters/choices.ts";
 import { orderFeeds } from "#src/app/queries/feeds.ts";
 import { followedFeedsFilter, type ItemFilter } from "#src/app/queries/items.ts";
 import { categoryById } from "#src/data/library/queries/categories.ts";
@@ -23,7 +24,7 @@ export interface ResolvedPage {
 
 function resolvePriority({ feeds }: PageLibrary, priority: number | null): ResolvedPage {
     return {
-        title: priority === null ? "Unassigned" : `Priority ${priority}`,
+        title: priority === null ? "Unassigned" : priorityLabel(priority),
         filter: followedFeedsFilter(feeds, (feed) => feed.status.priority === priority),
         sections: [],
     };

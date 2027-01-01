@@ -27,8 +27,9 @@ export const feedRecordSchema = z.looseObject({ identity: identitySchema, metada
 export type AppFeedRecord<M = FeedMetadata, S extends FeedStatus = FeedStatus> = { identity: FeedIdentity; metadata: M; status: S };
 
 export const feedPriorities = [1, 2, 3, 4, 5, 6, 7] as const;
+export type FeedPriority = (typeof feedPriorities)[number];
 
-export function isFeedPriority(value: number): boolean {
+export function isFeedPriority(value: number): value is FeedPriority {
     return (feedPriorities as readonly number[]).includes(value);
 }
 

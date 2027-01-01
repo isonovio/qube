@@ -6,6 +6,6 @@
 
 ## Usage
 
--  In Brave Browser
+- In Brave Browser
     - folder backups, recover
         - set `brave://flags/#file-system-access-api` to **Enabled**

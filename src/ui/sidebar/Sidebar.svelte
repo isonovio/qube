@@ -20,7 +20,7 @@
                 {:else}
                     <CollapsibleSection title={entry.group.title} count={entry.group.filters.length}>
                         <div class="flex w-full min-w-0 flex-col gap-2">
-                            <div class="grid gap-x-4 gap-y-1" style:grid-template-columns={`repeat(${entry.group.columns ?? 1}, minmax(0, 1fr))`}>
+                            <div class="flex flex-col gap-1">
                                 {#each entry.group.filters as filter (filter.action.id)}<FilterButton entry={filter} />{/each}
                             </div>
                             {#each entry.group.controls ?? [] as group (group.id)}<ControlGroup {group} />{/each}

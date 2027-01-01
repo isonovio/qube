@@ -88,7 +88,12 @@ test("header assembles title, separate priority row, generic categories, integra
         ["action", "action", "input", "action"],
     );
     assert.equal(controls[1]?.kind === "action" && controls[1].label, "Unassigned");
-    assert.equal(f.group("feed-priority").controls.length, 8);
+    const priorities = f.group("feed-priority").controls as ActionControl[];
+    assert.deepEqual(
+        priorities.map((control) => control.label),
+        ["1 All Checked", "2 Check New", "3 Watch Next", "4 Listen Next", "5 Can Watch", "6 Can Listen", "7 Other", "None"],
+    );
+    assert.equal(priorities.find((control) => control.selected)?.title, "Assign priority 2 Check New");
 });
 
 test("secondary category actions preserve editing state across rebuilt section descriptions", () => {
